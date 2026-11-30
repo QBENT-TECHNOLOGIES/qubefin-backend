@@ -17,6 +17,8 @@ public class GeoTagSearchRequest : SearchParam
     public GeoTagKind? Kind { get; set; }
     public Guid? OrganizationUnitId { get; set; }
     public bool OnlyUntagged { get; set; }
+    // Optional: only the groups / members / OD members of this Credit Officer (employee id); ignored for Branch and EmployeeHome
+    public Guid? CoId { get; set; }
 }
 
 public record GetGeoTagsQuery(Guid UserId, GeoTagSearchRequest Request) : IRequest<Result<GeoTagSearchResponse>>;
@@ -57,7 +59,10 @@ public record GeoTagResponse(
     int? RadiusMeters,
     string? PhotoUrl,
     string? TaggedByName,
-    DateTimeOffset? TaggedAt)
+    DateTimeOffset? TaggedAt,
+    // GroupCentre / Member / OdMember only: the Credit Officer holding the group's designation now
+    string? FieldOfficerName,
+    string? FieldOfficerCode)
 {
     // PhotoUrl holds the stored S3 key; it is sent as a signed link
     internal static GeoTagResponse From(GeoTagRow row, IFileStorageRepository fileStorage) => new(
@@ -72,7 +77,9 @@ public record GeoTagResponse(
         row.RadiusMeters,
         fileStorage.GetFileUrl(row.PhotoUrl),
         row.TaggedByName,
-        TrackingClock.WithIndiaOffset(row.TaggedAt));
+        TrackingClock.WithIndiaOffset(row.TaggedAt),
+        row.FieldOfficerName,
+        row.FieldOfficerCode);
 }
 
 public record GeoTagSearchResponse(List<GeoTagResponse> Items, int TotalRecords);
@@ -121,7 +128,8 @@ internal sealed class GetGeoTagsQueryHandler(ITrackingScopeRepository scopeRepos
             SortOn: string.IsNullOrEmpty(request.SortOn) ? null : request.SortOn,
             SortDescending: string.Equals(request.SortDirection, "desc", StringComparison.OrdinalIgnoreCase),
             PageIndex: request.PageIndex,
-            PageSize: request.PageSize), cancellationToken);
+            PageSize: request.PageSize,
+            CoId: request.CoId), cancellationToken);
 
         return Result.Ok(new GeoTagSearchResponse(
             result.Rows.Select(r => GeoTagResponse.From(r, fileStorage)).ToList(),

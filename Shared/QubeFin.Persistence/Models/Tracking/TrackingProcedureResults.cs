@@ -184,7 +184,7 @@ public class PendingPlaceTaskResult
     public DateOnly? EndDate { get; set; }
 }
 
-// Tracking.USP_GetGeoTagPoints; a group fills GroupName, a member FirstName / MiddleName / LastName
+// Tracking.USP_GetGeoTagPoints (v1 GET geo-tags/points); a group fills GroupName, a member FirstName / MiddleName / LastName
 public class GeoTagPointResult
 {
     public string Kind { get; set; } = null!;
@@ -238,6 +238,8 @@ public class GeoTagResult
     public string? LocationPhoto { get; set; }
     public DateTime? TaggedOn { get; set; }
     public string? TaggedByName { get; set; }
+    public string? FieldOfficerName { get; set; }
+    public string? FieldOfficerCode { get; set; }
 }
 
 // Tracking.USP_FindGeoTag

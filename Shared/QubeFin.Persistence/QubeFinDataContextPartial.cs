@@ -68,6 +68,7 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
             entity.HasNoKey().ToView(null);
             entity.Property(e => e.Location).HasColumnType("geography");
         });
+        modelBuilder.Entity<GeoTagPointRowResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<TrackingPlaceResult>(entity =>
         {
             entity.HasNoKey().ToView(null);

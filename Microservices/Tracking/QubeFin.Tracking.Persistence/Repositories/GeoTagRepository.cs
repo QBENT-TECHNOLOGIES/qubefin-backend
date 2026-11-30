@@ -10,6 +10,7 @@ namespace QubeFin.Tracking.Persistence.Repositories;
 public interface IGeoTagRepository
 {
     Task<GeoTagPointsResult> GetPointsAsync(Guid organizationUnitId, IReadOnlyCollection<string> kinds, int? taskLocationMatchInMeters, CancellationToken cancellationToken = default);
+    Task<GeoTagPointQueryResult> QueryPointsAsync(GeoTagPointQuery query, CancellationToken cancellationToken = default);
     Task<Dictionary<Guid, TrackingPlace>> GetPlacesAsync(IEnumerable<Guid> refIds, CancellationToken cancellationToken = default);
     Task<GeoTagSearchResult> GetGeoTagsAsync(GeoTagFilter filter, CancellationToken cancellationToken = default);
     Task<GeoTagTarget?> FindGeoTagAsync(Guid id, Guid? viewerEmployeeId, CancellationToken cancellationToken = default);
@@ -25,7 +26,7 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
     private const string Branch = "Branch";
     private const string EmployeeHome = "EmployeeHome";
 
-    // Tracking.USP_GetGeoTagPoints: groups and member homes of one branch for the task picker. There is no verification
+    // v1 GET geo-tags/points — Tracking.USP_GetGeoTagPoints: groups and member homes of one branch for the task picker. There is no verification
     // column yet, so every place counts as verified; a place without a location is only counted in UntaggedByKind.
     public async Task<GeoTagPointsResult> GetPointsAsync(Guid organizationUnitId, IReadOnlyCollection<string> kinds, int? taskLocationMatchInMeters, CancellationToken cancellationToken = default)
     {
@@ -80,6 +81,77 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
         return new GeoTagPointsResult(points.OrderBy(p => p.Kind).ThenBy(p => p.Name).ToList(), untagged);
     }
 
+    // Tracking.USP_SearchGeoTagPoints: the task picker's places for the list (B5a), the map (B5b) and the selection (B5c).
+    // Filters, search and availability are worked out once in the procedure, so the three calls always agree.
+    public async Task<GeoTagPointQueryResult> QueryPointsAsync(GeoTagPointQuery query, CancellationToken cancellationToken = default)
+    {
+        SqlParameter Id(string name, Guid? value) => new(name, SqlDbType.UniqueIdentifier) { Value = (object?)value ?? DBNull.Value };
+        SqlParameter Int(string name, int? value) => new(name, SqlDbType.Int) { Value = (object?)value ?? DBNull.Value };
+        SqlParameter Float(string name, double? value) => new(name, SqlDbType.Float) { Value = (object?)value ?? DBNull.Value };
+        SqlParameter Date(string name, DateOnly? value) =>
+            new(name, SqlDbType.Date) { Value = value is { } day ? day.ToDateTime(TimeOnly.MinValue) : DBNull.Value };
+        SqlParameter Text(string name, int size, string? value) =>
+            new(name, SqlDbType.NVarChar, size) { Value = (object?)value ?? DBNull.Value };
+
+        var totalRecords = new SqlParameter("@TotalRecords", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        var summaryJson = new SqlParameter("@SummaryJson", SqlDbType.NVarChar, -1) { Direction = ParameterDirection.Output };
+        var mapMode = new SqlParameter("@MapMode", SqlDbType.NVarChar, 20) { Direction = ParameterDirection.Output };
+        var clustersJson = new SqlParameter("@ClustersJson", SqlDbType.NVarChar, -1) { Direction = ParameterDirection.Output };
+        var truncated = new SqlParameter("@Truncated", SqlDbType.Bit) { Direction = ParameterDirection.Output };
+
+        var rows = await context.Set<GeoTagPointRowResult>()
+            .FromSqlRaw(
+                "EXEC [Tracking].[USP_SearchGeoTagPoints] @Mode = @Mode, @OrganizationUnitId = @OrganizationUnitId, @Today = @Today, " +
+                "@Kinds = @Kinds, @SearchText = @SearchText, @CreditOfficerId = @CreditOfficerId, @GroupId = @GroupId, " +
+                "@DpdMin = @DpdMin, @DpdMax = @DpdMax, @Verification = @Verification, @Availability = @Availability, " +
+                "@AssigneeId = @AssigneeId, @StartDate = @StartDate, @EndDate = @EndDate, @JobId = @JobId, " +
+                "@South = @South, @West = @West, @North = @North, @East = @East, @PolygonWkt = @PolygonWkt, " +
+                "@SortOn = @SortOn, @SortDescending = @SortDescending, @PageIndex = @PageIndex, @PageSize = @PageSize, " +
+                "@IncludeSummary = @IncludeSummary, @Zoom = @Zoom, @MaxPoints = @MaxPoints, @Limit = @Limit, " +
+                "@TotalRecords = @TotalRecords OUTPUT, @SummaryJson = @SummaryJson OUTPUT, @MapMode = @MapMode OUTPUT, " +
+                "@ClustersJson = @ClustersJson OUTPUT, @Truncated = @Truncated OUTPUT",
+                Text("@Mode", 10, query.Mode),
+                Id("@OrganizationUnitId", query.OrganizationUnitId),
+                Date("@Today", query.Today),
+                Text("@Kinds", 200, query.Kinds is null ? null : string.Join(',', query.Kinds)),
+                Text("@SearchText", 200, string.IsNullOrWhiteSpace(query.SearchText) ? null : query.SearchText.Trim()),
+                Id("@CreditOfficerId", query.CreditOfficerId),
+                Id("@GroupId", query.GroupId),
+                Int("@DpdMin", query.DpdMin),
+                Int("@DpdMax", query.DpdMax),
+                Text("@Verification", 20, query.Verification),
+                Text("@Availability", 20, query.Availability),
+                Id("@AssigneeId", query.AssigneeId),
+                Date("@StartDate", query.StartDate),
+                Date("@EndDate", query.EndDate),
+                Id("@JobId", query.JobId),
+                Float("@South", query.South),
+                Float("@West", query.West),
+                Float("@North", query.North),
+                Float("@East", query.East),
+                Text("@PolygonWkt", -1, query.PolygonWkt),
+                Text("@SortOn", 30, query.SortOn),
+                new SqlParameter("@SortDescending", SqlDbType.Bit) { Value = query.SortDescending },
+                Int("@PageIndex", query.PageIndex),
+                Int("@PageSize", query.PageSize),
+                new SqlParameter("@IncludeSummary", SqlDbType.Bit) { Value = query.IncludeSummary },
+                Int("@Zoom", query.Zoom),
+                Int("@MaxPoints", query.MaxPoints),
+                Int("@Limit", query.Limit),
+                totalRecords, summaryJson, mapMode, clustersJson, truncated)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        // Output values are read after the result set has been read to the end
+        return new GeoTagPointQueryResult(
+            rows,
+            totalRecords.Value is int count ? count : 0,
+            summaryJson.Value as string,
+            mapMode.Value as string,
+            clustersJson.Value as string,
+            truncated.Value is true);
+    }
+
     // Tracking.USP_GetTrackingPlaces: the place behind each id: a group, a member (also found through one of their loans)
     // or a branch, with its current location. Where one id matches more than one place the later kind wins, as before.
     public async Task<Dictionary<Guid, TrackingPlace>> GetPlacesAsync(IEnumerable<Guid> refIds, CancellationToken cancellationToken = default)
@@ -120,7 +192,7 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
         var places = await context.Set<GeoTagResult>()
             .FromSqlRaw(
                 "EXEC [Tracking].[USP_GetGeoTags] @Kind, @BranchIds, @OrganizationUnitId, @SearchText, @OnlyUntagged, @RefId, " +
-                "@SortOn, @SortDescending, @PageIndex, @PageSize, @TotalRecords OUTPUT",
+                "@SortOn, @SortDescending, @PageIndex, @PageSize, @TotalRecords OUTPUT, @CoId",
                 new SqlParameter("@Kind", SqlDbType.NVarChar, 50) { Value = kind },
                 new SqlParameter("@BranchIds", SqlDbType.NVarChar, -1)
                 {
@@ -134,7 +206,8 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
                 new SqlParameter("@SortDescending", SqlDbType.Bit) { Value = filter.SortDescending },
                 new SqlParameter("@PageIndex", SqlDbType.Int) { Value = (object?)filter.PageIndex ?? DBNull.Value },
                 new SqlParameter("@PageSize", SqlDbType.Int) { Value = (object?)filter.PageSize ?? DBNull.Value },
-                totalRecords)
+                totalRecords,
+                new SqlParameter("@CoId", SqlDbType.UniqueIdentifier) { Value = (object?)filter.CoId ?? DBNull.Value })
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
@@ -149,13 +222,15 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
             }),
             GroupCentre => places.Select(g => new GeoTagRow(GroupCentre, g.RefId, g.Name!, g.Code, g.BranchId, g.BranchName, g.AddressLine1,
                 GeoCoordinates.ToGeoPoint(g.Location), filter.MatchRadiusMeters, g.LocationPhoto,
-                g.Location is null ? null : g.TaggedByName, g.Location is null ? null : g.TaggedOn)),
+                g.Location is null ? null : g.TaggedByName, g.Location is null ? null : g.TaggedOn,
+                g.FieldOfficerName, g.FieldOfficerCode)),
             Member or OdMember => places.Select(m => new GeoTagRow(filter.Kind, m.RefId,
                 string.Join(' ', new[] { m.FirstName, m.MiddleName, m.LastName }.Where(n => !string.IsNullOrWhiteSpace(n))),
                 m.Code, m.BranchId, m.BranchName,
                 string.Join(", ", new[] { m.AddressLine1, m.AddressLine2 }.Where(a => !string.IsNullOrWhiteSpace(a))) is { Length: > 0 } address ? address : null,
                 GeoCoordinates.ToGeoPoint(m.Location), filter.MatchRadiusMeters, m.LocationPhoto,
-                m.Location is null ? null : m.TaggedByName, m.Location is null ? null : m.TaggedOn)),
+                m.Location is null ? null : m.TaggedByName, m.Location is null ? null : m.TaggedOn,
+                m.FieldOfficerName, m.FieldOfficerCode)),
             // EmployeeHome: active employees (IsActive, no SeparationDate), placed in the unit of Tbl_Employee.OrganizationUnitId
             _ => places.Select(e => new GeoTagRow(EmployeeHome, e.RefId, e.Name!, e.Code, e.BranchId, e.BranchName, e.AddressLine1,
                 GeoCoordinates.ToGeoPoint(e.Location), filter.MatchRadiusMeters, e.LocationPhoto,

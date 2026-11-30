@@ -13,7 +13,10 @@ public record GeoTagRow(
     int? RadiusMeters,
     string? PhotoUrl,
     string? TaggedByName,
-    DateTime? TaggedAt);
+    DateTime? TaggedAt,
+    // GroupCentre / Member / OdMember: the current holder of the group's designation (null for Branch and EmployeeHome)
+    string? FieldOfficerName = null,
+    string? FieldOfficerCode = null);
 
 public record GeoTagFilter(
     string Kind,
@@ -29,7 +32,9 @@ public record GeoTagFilter(
     bool SortDescending = false,
     // 0-based; PageSize null = every row
     int? PageIndex = null,
-    int? PageSize = null);
+    int? PageSize = null,
+    // GroupCentre / Member / OdMember of this Credit Officer (employee id) only; null = everyone's
+    Guid? CoId = null);
 
 public record GeoTagSearchResult(List<GeoTagRow> Rows, int TotalRecords);
 
