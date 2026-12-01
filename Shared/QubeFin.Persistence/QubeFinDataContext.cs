@@ -136,6 +136,8 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblGroupCgtTopic> TblGroupCgtTopics { get; set; }
 
+    public virtual DbSet<TblGroupExcelDatum> TblGroupExcelData { get; set; }
+
     public virtual DbSet<TblGroupGrt> TblGroupGrts { get; set; }
 
     public virtual DbSet<TblGroupGrtComponent> TblGroupGrtComponents { get; set; }
@@ -201,6 +203,8 @@ public partial class QubeFinDataContext : DbContext
     public virtual DbSet<TblMemberAddress> TblMemberAddresses { get; set; }
 
     public virtual DbSet<TblMemberDocument> TblMemberDocuments { get; set; }
+
+    public virtual DbSet<TblMemberTransfer> TblMemberTransfers { get; set; }
 
     public virtual DbSet<TblMenu> TblMenus { get; set; }
 
@@ -1881,6 +1885,34 @@ public partial class QubeFinDataContext : DbContext
                 .HasConstraintName("FK_Tbl_GroupCgtTopic_Tbl_GroupCgt");
         });
 
+        modelBuilder.Entity<TblGroupExcelDatum>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToTable("Tbl_GroupExcelData", "BC");
+
+            entity.Property(e => e.Biweeklystartdate).HasColumnName("BIWEEKLYSTARTDATE");
+            entity.Property(e => e.BranchId).HasMaxLength(50);
+            entity.Property(e => e.BranchName).HasMaxLength(50);
+            entity.Property(e => e.Collday)
+                .HasMaxLength(50)
+                .HasColumnName("COLLDAY");
+            entity.Property(e => e.Coname)
+                .HasMaxLength(50)
+                .HasColumnName("CONAME");
+            entity.Property(e => e.Esafgravityid)
+                .HasMaxLength(50)
+                .HasColumnName("ESAFGRAVITYID");
+            entity.Property(e => e.GroupId)
+                .HasMaxLength(50)
+                .HasColumnName("GroupID");
+            entity.Property(e => e.GroupName).HasMaxLength(50);
+            entity.Property(e => e.Installmentfrequency).HasMaxLength(50);
+            entity.Property(e => e.Wegrowid)
+                .HasMaxLength(50)
+                .HasColumnName("WEGROWID");
+        });
+
         modelBuilder.Entity<TblGroupGrt>(entity =>
         {
             entity.ToTable("Tbl_GroupGrt", "Global");
@@ -3015,6 +3047,38 @@ public partial class QubeFinDataContext : DbContext
             entity.HasOne(d => d.Member).WithMany(p => p.TblMemberDocuments)
                 .HasForeignKey(d => d.MemberId)
                 .HasConstraintName("FK_Tbl_MemberDocument_Tbl_Member");
+        });
+
+        modelBuilder.Entity<TblMemberTransfer>(entity =>
+        {
+            entity.ToTable("Tbl_MemberTransfer", "Global");
+
+            entity.HasIndex(e => e.GroupId, "IX_Tbl_MemberTransfer_GroupId");
+
+            entity.HasIndex(e => e.MemberId, "IX_Tbl_MemberTransfer_MemberId");
+
+            entity.HasIndex(e => e.MemberId, "UX_Tbl_MemberTransfer_Current")
+                .IsUnique()
+                .HasFilter("([EffectiveTo] IS NULL)");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.EffectiveFrom).HasColumnType("datetime");
+            entity.Property(e => e.EffectiveTo).HasColumnType("datetime");
+
+            entity.HasOne(d => d.Group).WithMany(p => p.TblMemberTransfers)
+                .HasForeignKey(d => d.GroupId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_MemberTransfer_Tbl_Group");
+
+            entity.HasOne(d => d.Member).WithOne(p => p.TblMemberTransfer)
+                .HasForeignKey<TblMemberTransfer>(d => d.MemberId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_MemberTransfer_Tbl_Member");
+
+            entity.HasOne(d => d.OrganizationUnit).WithMany(p => p.TblMemberTransfers)
+                .HasForeignKey(d => d.OrganizationUnitId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_MemberTransfer_Tbl_OrganizationUnit");
         });
 
         modelBuilder.Entity<TblMenu>(entity =>
