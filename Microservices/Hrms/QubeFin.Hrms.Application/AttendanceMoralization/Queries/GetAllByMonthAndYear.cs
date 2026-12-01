@@ -14,6 +14,7 @@ public record GetAllByMonthAndYearQuery(MoralizationSearch SearchParam) : IReque
 #region --- RESPONSE ---
 public record GetAllByMonthAndYearQueryResponse(IReadOnlyList<EmployeeWiseCalculationResponse> Employees, int TotalRecords);
 #endregion
+
 #region --- VALIDATOR ---
 public class GetAllByMonthAndYearQueryValidator : AbstractValidator<GetAllByMonthAndYearQuery>
 {
@@ -37,8 +38,8 @@ internal sealed class GetAllByMonthAndYearQueryHandler(QubeFinDataContext contex
         var filterEntitiesQuery = context.TblEmployeeLops
             .Include(e => e.TblEmployeeLopDetails).ThenInclude(e => e.LeaveType)
             .Include(e => e.OrganizationUnit)
-            .ThenInclude(e => e.Company)
             .Include(e => e.Employee)
+            .Include(e => e.Employee.Company)
             .Where(e => e.LopYear == request.SearchParam.Year && e.LopMonth == request.SearchParam.Month)
         .AsNoTracking().AsQueryable();
 
@@ -92,7 +93,7 @@ internal sealed class GetAllByMonthAndYearQueryHandler(QubeFinDataContext contex
                 EmployeeName = m.Employee.FullName,
                 OrganizationUnitId = m.OrganizationUnitId,
                 OrganizationUnitName = m.OrganizationUnit.Name,
-                CompanyName = m.OrganizationUnit.Company != null ? m.OrganizationUnit.Company.Name : null,
+                CompanyName = m.Employee.Company != null ? m.Employee.Company.Name : null,
                 HoliDays = m.HoliDays,
                 WorkingDays = m.WorkingDays,
                 LeaveDays = m.LeaveDays,
