@@ -241,6 +241,8 @@ public class GeoTagResult
     public string? TaggedByName { get; set; }
     public string? FieldOfficerName { get; set; }
     public string? FieldOfficerCode { get; set; }
+    public string? GroupCode { get; set; }
+    public string? GroupName { get; set; }
 }
 
 // Tracking.USP_FindGeoTag

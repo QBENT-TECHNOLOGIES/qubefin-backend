@@ -8,6 +8,14 @@ public class UserWiseBranchItem
     public string Code { get; set; } = null!;
 }
 
+// One row of Global.USP_GetCreditOfficerWiseGroups
+public class CreditOfficerGroupItem
+{
+    public Guid Id { get; set; }
+    public string Code { get; set; } = null!;
+    public string Name { get; set; } = null!;
+}
+
 // One row of Global.USP_GetBranchWiseCreditOfficers
 public class BranchCreditOfficerItem
 {

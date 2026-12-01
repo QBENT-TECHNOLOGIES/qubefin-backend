@@ -192,7 +192,7 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
         var places = await context.Set<GeoTagResult>()
             .FromSqlRaw(
                 "EXEC [Tracking].[USP_GetGeoTags] @Kind, @BranchIds, @OrganizationUnitId, @SearchText, @OnlyUntagged, @RefId, " +
-                "@SortOn, @SortDescending, @PageIndex, @PageSize, @TotalRecords OUTPUT, @CoId",
+                "@SortOn, @SortDescending, @PageIndex, @PageSize, @TotalRecords OUTPUT, @CoId, @GroupId",
                 new SqlParameter("@Kind", SqlDbType.NVarChar, 50) { Value = kind },
                 new SqlParameter("@BranchIds", SqlDbType.NVarChar, -1)
                 {
@@ -207,7 +207,8 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
                 new SqlParameter("@PageIndex", SqlDbType.Int) { Value = (object?)filter.PageIndex ?? DBNull.Value },
                 new SqlParameter("@PageSize", SqlDbType.Int) { Value = (object?)filter.PageSize ?? DBNull.Value },
                 totalRecords,
-                new SqlParameter("@CoId", SqlDbType.UniqueIdentifier) { Value = (object?)filter.CoId ?? DBNull.Value })
+                new SqlParameter("@CoId", SqlDbType.UniqueIdentifier) { Value = (object?)filter.CoId ?? DBNull.Value },
+                new SqlParameter("@GroupId", SqlDbType.UniqueIdentifier) { Value = (object?)filter.GroupId ?? DBNull.Value })
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
@@ -230,7 +231,7 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
                 string.Join(", ", new[] { m.AddressLine1, m.AddressLine2 }.Where(a => !string.IsNullOrWhiteSpace(a))) is { Length: > 0 } address ? address : null,
                 GeoCoordinates.ToGeoPoint(m.Location), filter.MatchRadiusMeters, m.LocationPhoto,
                 m.Location is null ? null : m.TaggedByName, m.Location is null ? null : m.TaggedOn,
-                m.FieldOfficerName, m.FieldOfficerCode)),
+                m.FieldOfficerName, m.FieldOfficerCode, m.GroupCode, m.GroupName)),
             // EmployeeHome: active employees (IsActive, no SeparationDate), placed in the unit of Tbl_Employee.OrganizationUnitId
             _ => places.Select(e => new GeoTagRow(EmployeeHome, e.RefId, e.Name!, e.Code, e.BranchId, e.BranchName, e.AddressLine1,
                 GeoCoordinates.ToGeoPoint(e.Location), filter.MatchRadiusMeters, e.LocationPhoto,

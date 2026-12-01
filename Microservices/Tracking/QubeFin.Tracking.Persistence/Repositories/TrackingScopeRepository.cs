@@ -11,6 +11,7 @@ public interface ITrackingScopeRepository
     Task<TrackingViewer?> GetViewerAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<List<TrackingBranch>> GetBranchesAsync(IReadOnlyList<Guid> branchIds, CancellationToken cancellationToken = default);
     Task<List<UserWiseBranchItem>> GetUserWiseBranchesAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<List<CreditOfficerGroupItem>> GetCreditOfficerWiseGroupsAsync(Guid userId, Guid coId, CancellationToken cancellationToken = default);
     Task<List<BranchCreditOfficerItem>> GetBranchWiseCreditOfficersAsync(Guid userId, Guid organizationUnitId, CancellationToken cancellationToken = default);
     Task<TblTrackingSetting?> GetTrackingSettingAsync(CancellationToken cancellationToken = default);
     Task<List<TrackingFieldOfficer>> GetFieldOfficersAsync(TrackingViewer viewer, Guid? organizationUnitId, CancellationToken cancellationToken = default);
@@ -85,6 +86,14 @@ public class TrackingScopeRepository(QubeFinDataContext context) : ITrackingScop
             .AsNoTracking()
             .OrderBy(b => b.Name)
             .ToListAsync(cancellationToken);
+
+    // Global.USP_GetCreditOfficerWiseGroups: the groups whose designation this Credit Officer holds now, in the user's branches
+    public async Task<List<CreditOfficerGroupItem>> GetCreditOfficerWiseGroupsAsync(Guid userId, Guid coId, CancellationToken cancellationToken = default) =>
+        await context.Set<CreditOfficerGroupItem>()
+            .FromSqlInterpolated($"EXEC [Global].[USP_GetCreditOfficerWiseGroups] @UserId = {userId}, @CoId = {coId}")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
     public async Task<List<BranchCreditOfficerItem>> GetBranchWiseCreditOfficersAsync(Guid userId, Guid organizationUnitId, CancellationToken cancellationToken = default) =>
         await context.Set<BranchCreditOfficerItem>()
             .FromSqlInterpolated($"EXEC [Global].[USP_GetBranchWiseCreditOfficers] @UserId = {userId}, @OrganizationUnitId = {organizationUnitId}")

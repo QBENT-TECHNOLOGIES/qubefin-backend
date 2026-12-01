@@ -19,6 +19,8 @@ public class GeoTagSearchRequest : SearchParam
     public bool OnlyUntagged { get; set; }
     // Optional: only the groups / members / OD members of this Credit Officer (employee id); ignored for Branch and EmployeeHome
     public Guid? CoId { get; set; }
+    // Optional: only the members / OD members of this group; ignored for the other kinds. Works alone or with CoId.
+    public Guid? GroupId { get; set; }
 }
 
 public record GetGeoTagsQuery(Guid UserId, GeoTagSearchRequest Request) : IRequest<Result<GeoTagSearchResponse>>;
@@ -62,7 +64,10 @@ public record GeoTagResponse(
     DateTimeOffset? TaggedAt,
     // GroupCentre / Member / OdMember only: the Credit Officer holding the group's designation now
     string? FieldOfficerName,
-    string? FieldOfficerCode)
+    string? FieldOfficerCode,
+    // Member / OdMember only: the member's group
+    string? GroupCode,
+    string? GroupName)
 {
     // PhotoUrl holds the stored S3 key; it is sent as a signed link
     internal static GeoTagResponse From(GeoTagRow row, IFileStorageRepository fileStorage) => new(
@@ -79,7 +84,9 @@ public record GeoTagResponse(
         row.TaggedByName,
         TrackingClock.WithIndiaOffset(row.TaggedAt),
         row.FieldOfficerName,
-        row.FieldOfficerCode);
+        row.FieldOfficerCode,
+        row.GroupCode,
+        row.GroupName);
 }
 
 public record GeoTagSearchResponse(List<GeoTagResponse> Items, int TotalRecords);
@@ -129,7 +136,8 @@ internal sealed class GetGeoTagsQueryHandler(ITrackingScopeRepository scopeRepos
             SortDescending: string.Equals(request.SortDirection, "desc", StringComparison.OrdinalIgnoreCase),
             PageIndex: request.PageIndex,
             PageSize: request.PageSize,
-            CoId: request.CoId), cancellationToken);
+            CoId: request.CoId,
+            GroupId: request.GroupId), cancellationToken);
 
         return Result.Ok(new GeoTagSearchResponse(
             result.Rows.Select(r => GeoTagResponse.From(r, fileStorage)).ToList(),
