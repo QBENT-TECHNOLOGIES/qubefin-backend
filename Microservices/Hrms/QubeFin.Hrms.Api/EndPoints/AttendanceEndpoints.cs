@@ -29,6 +29,20 @@ public class AttendanceEndpoints : IEndpoint
         .RequireAuthorization()
         .DisableAntiforgery();
 
+        app.MapPost("attendances/apply-for-others", async (ClaimsPrincipal principal, [FromForm] AttendanceForOthersRequest request, ISender sender) =>
+        {
+            if (principal.Identity is null)
+            {
+                return Results.Forbid();
+            }
+            var empId = principal.Identity.GetEmployeeId();
+            var result = await sender.Send(new CreateAttendanceForOthersCommand(request));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Attendance For Others")
+        .WithTags("Attendance")
+        .RequireAuthorization()
+        .DisableAntiforgery();
         app.MapGet("attendances", async (ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null)

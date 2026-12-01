@@ -30,4 +30,13 @@ namespace QubeFin.Hrms.Application.Attendances.Models
         public IFormFile? EndMileagePhoto { get; set; }
         public decimal? PersonalUseKm { get; set; }
     }
+    public class AttendanceForOthersRequest
+    {
+        public Guid EmployeeId { get; set; }
+        public DateOnly AttendanceDate { get; set; }
+        public TimeOnly ActualInTime { get; set; }
+        public TimeOnly ActualOutTime { get; set; }
+        public IFormFile? StartMileagePhoto { get; set; }
+        public IFormFile? EndMileagePhoto { get; set; }
+    }
 }

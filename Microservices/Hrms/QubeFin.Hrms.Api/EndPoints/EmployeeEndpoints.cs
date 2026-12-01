@@ -1,4 +1,5 @@
-﻿using MediatR;
+﻿using Amazon.Auth.AccessControlPolicy;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using QubeFin.Core.Endpoint;
 using QubeFin.Core.Identity;
@@ -403,6 +404,19 @@ public class EmployeeEndpoints : IEndpoint
         })
         .WithSummary("Search Employees by Text")
         .RequireAuthorization();
+       
+        app.MapPost("employees/other-designation-employee", async (ClaimsPrincipal principal, IMediator mediator, SearchTextRequest request) =>
+        {
+            if (principal.Identity is null)
+            {
+                return Results.Forbid();
+            }
+            var employeeId = principal.Identity.GetEmployeeId();
+            var result = await mediator.Send(new GetOtherDesignationEmployeesBySearchTextQuery(request.SearchText, employeeId));
+            return result.ToHttpResult();
+        })
+         .WithSummary("Get Other Designation Employees")
+         .RequireAuthorization();
 
         app.MapGet("employees/by-organization-unit/{id:Guid}", async (ISender sender, Guid id) =>
         {
