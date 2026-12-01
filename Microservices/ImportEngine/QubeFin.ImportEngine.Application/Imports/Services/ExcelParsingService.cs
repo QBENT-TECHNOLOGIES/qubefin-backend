@@ -24,6 +24,14 @@ public class ExcelParsingService : IExcelParsingService
             rawHeaders[i] = reader.GetValue(i)?.ToString() ?? string.Empty;
         }
 
+        var headerIndexByColumn = BuildHeaderIndex(rawHeaders, columns, out var missingHeaders);
+        if (missingHeaders.Count > 0)
+        {
+            var headerErrorResult = new ImportParseResult();
+            headerErrorResult.MissingHeaders.AddRange(missingHeaders);
+            return headerErrorResult;
+        }
+
         var rawRows = new List<object?[]>();
         while (reader.Read())
         {
@@ -35,22 +43,38 @@ public class ExcelParsingService : IExcelParsingService
             rawRows.Add(row);
         }
 
-        return ValidateAndMapRows(rawHeaders, rawRows, columns, maxRows);
+        return ValidateAndMapRows(headerIndexByColumn, rawRows, columns, maxRows);
     }
 
     public ImportParseResult ValidateAndMapRows(string[] rawHeaders, IEnumerable<object?[]> rawRows, List<ImportColumnDefinition> columns, int maxRows)
     {
-        var result = new ImportParseResult();
+        var headerIndexByColumn = BuildHeaderIndex(rawHeaders, columns, out var missingHeaders);
+        if (missingHeaders.Count > 0)
+        {
+            var headerErrorResult = new ImportParseResult();
+            headerErrorResult.MissingHeaders.AddRange(missingHeaders);
+            return headerErrorResult;
+        }
 
+        return ValidateAndMapRows(headerIndexByColumn, rawRows, columns, maxRows);
+    }
+
+    private static Dictionary<ImportColumnDefinition, int> BuildHeaderIndex(string[] rawHeaders, List<ImportColumnDefinition> columns, out List<string> missingHeaders)
+    {
         var normalizedHeaders = rawHeaders.Select(NormalizeHeader).ToArray();
+        var looseHeaders = rawHeaders.Select(LooseNormalizeHeader).ToArray();
         var headerIndexByColumn = new Dictionary<ImportColumnDefinition, int>();
+        missingHeaders = [];
 
         foreach (var column in columns)
         {
             var index = Array.IndexOf(normalizedHeaders, NormalizeHeader(column.Header));
             if (index < 0)
             {
-                result.MissingHeaders.Add(column.Header);
+                var looseIndex = Array.IndexOf(looseHeaders, LooseNormalizeHeader(column.Header));
+                missingHeaders.Add(looseIndex >= 0
+                    ? $"{column.Header} (found a similarly spelled column '{rawHeaders[looseIndex]}' in the file)"
+                    : column.Header);
             }
             else
             {
@@ -58,10 +82,17 @@ public class ExcelParsingService : IExcelParsingService
             }
         }
 
-        if (result.MissingHeaders.Count > 0)
-        {
-            return result;
-        }
+        return headerIndexByColumn;
+    }
+
+    private static string LooseNormalizeHeader(string header)
+    {
+        return Regex.Replace(header, @"[^a-zA-Z0-9]", "").ToLowerInvariant();
+    }
+
+    private static ImportParseResult ValidateAndMapRows(Dictionary<ImportColumnDefinition, int> headerIndexByColumn, IEnumerable<object?[]> rawRows, List<ImportColumnDefinition> columns, int maxRows)
+    {
+        var result = new ImportParseResult();
 
         var excelRowNumber = 1;
         foreach (var rawRow in rawRows)

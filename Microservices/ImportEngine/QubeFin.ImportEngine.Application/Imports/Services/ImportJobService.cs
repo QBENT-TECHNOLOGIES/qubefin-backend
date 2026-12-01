@@ -96,7 +96,7 @@ public class ImportJobService(
         }
 
         var dataJson = JsonSerializer.Serialize(parseResult.Rows);
-        await importDataRepository.ExecuteImportSpAsync(importType.SpName, dataJson, cancellationToken);
+        await importDataRepository.ExecuteImportSpAsync(importType.SpName, dataJson, jobId, cancellationToken);
 
         await importJobRepository.CompleteAsync(jobId, "Completed", parseResult.TotalRows, parseResult.TotalRows, 0, null, cancellationToken);
 
