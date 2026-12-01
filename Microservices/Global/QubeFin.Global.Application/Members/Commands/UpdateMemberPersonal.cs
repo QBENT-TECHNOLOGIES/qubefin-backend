@@ -81,11 +81,16 @@ public class UpdateMemberPersonalCommandValidator : AbstractValidator<UpdateMemb
 #region --- HANDLER ---
 internal sealed class UpdateMemberPersonalCommandHandler(
     IMemberRepository memberRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    QubeFin.Persistence.QubeFinDataContext context)
     : IRequestHandler<UpdateMemberPersonalCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(UpdateMemberPersonalCommand request, CancellationToken cancellationToken)
     {
+        // A member made from a group stays locked until the signed Member Application Form is uploaded.
+        if (await MemberApplicationForm.IsLockedAsync(context, request.Id, cancellationToken))
+            return new ValidationError("Upload the signed Member Application Form first.");
+
         var member = await memberRepository.GetByIdAsync(request.Id);
         if (member is null)
         {

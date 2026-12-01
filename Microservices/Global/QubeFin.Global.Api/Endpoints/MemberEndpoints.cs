@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using QubeFin.Core.Endpoint;
 using QubeFin.Core.Identity;
@@ -145,6 +145,41 @@ public class MemberEndpoints : IEndpoint
         })
         .WithSummary("Update Member Addresses")
         .WithTags("Members")
+        .RequireAuthorization();
+
+        // The signed Member Application Form: its status, and the upload by the Credit Officer of the group.
+        app.MapGet("members/{id:guid}/application-form", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
+        {
+            if (principal.Identity is null)
+            {
+                return Results.Forbid();
+            }
+
+            var result = await sender.Send(new GetMemberApplicationFormQuery(id, principal.Identity.GetEmployeeId()));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get The Signed Member Application Form Of A Member")
+        .WithTags("Members")
+        .RequireAuthorization();
+
+        app.MapPost("members/{id:guid}/application-form", async (
+            Guid id,
+            IFormFile file,
+            ClaimsPrincipal principal,
+            ISender sender) =>
+        {
+            if (principal.Identity is null)
+            {
+                return Results.Forbid();
+            }
+
+            var result = await sender.Send(new UploadMemberApplicationFormCommand(
+                id, file, principal.Identity.GetUserId(), principal.Identity.GetEmployeeId()));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Upload The Signed Member Application Form")
+        .WithTags("Members")
+        .DisableAntiforgery()
         .RequireAuthorization();
 
         app.MapPut("members/documents/{id:guid}", async (

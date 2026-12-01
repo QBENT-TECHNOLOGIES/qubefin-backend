@@ -17,7 +17,7 @@ public class MemberSearchResult
     public string? Code { get; set; }
     public string FullName { get; set; } = null!;
     public string? GuardianName { get; set; }
-    public DateOnly DateOfBirth { get; set; }
+    public DateOnly? DateOfBirth { get; set; }
     public string? Gender { get; set; }
     public string MobileNo { get; set; } = null!;
     public DateTime CreatedOn { get; set; }

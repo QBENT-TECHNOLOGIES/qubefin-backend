@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using QubeFin.Core.Endpoint;
 using QubeFin.Core.Identity;
@@ -38,6 +38,26 @@ namespace QubeFin.Report.Api.Endpoints
                 return Results.File(file.FileStream, file.ContentType, file.FileName);
             }).WithSummary("Generate payslip report.");
 
+
+            // Member Application Form (document 4.12): the report Rpt_Member_ApplicationForm, data from [Global].[USP_MemberApplicationForm].
+            app.MapGet("/member-application/{memberId:guid}", [Authorize] async (Guid memberId, ISender sender) =>
+            {
+                var command = new GenerateSSRSReportsCommand(
+                    "Rpt_Member_ApplicationForm",
+                    "PDF",
+                    new Dictionary<string, string>
+                    {
+                        ["MemberId"] = memberId.ToString()
+                    });
+
+                var result = await sender.Send(command);
+
+                if (result.IsFailed)
+                    return result.ToHttpResult();
+
+                var file = result.Value;
+                return Results.File(file.FileStream, file.ContentType, file.FileName);
+            }).WithSummary("Generate the Member Application Form.");
 
             app.MapGet("/employee/{employeeId}/{companyId}", [Authorize] async (Guid employeeId, Guid companyId, IConfiguration configuration, ISender sender) =>
             {

@@ -1,4 +1,4 @@
-﻿using FluentResults;
+using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -58,7 +58,9 @@ internal sealed class GetMemberDocumentsQueryHandler(
         var docs = await context.TblMemberDocuments
             .AsNoTracking()
             .Include(d => d.KycDocument)
-            .Where(d => d.MemberId == request.MemberId && d.CoBorrowerId == null)
+            // The signed Member Application Form is shown on its own box, not in the KYC list.
+            .Where(d => d.MemberId == request.MemberId && d.CoBorrowerId == null
+                && d.KycDocument.Name != MemberApplicationForm.KycDocumentName)
             .OrderBy(d => d.KycDocument.Sequence)
             .ToListAsync(cancellationToken);
 

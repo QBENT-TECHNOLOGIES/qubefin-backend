@@ -6,6 +6,7 @@ using NetTopologySuite.Geometries;
 using QubeFin.Core.Results;
 using QubeFin.Global.Application.Grt;
 using QubeFin.Global.Application.Groups.Models;
+using QubeFin.Global.Application.Members;
 using QubeFin.Global.Application.Mobilization;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
@@ -131,6 +132,14 @@ internal sealed class CreateGroupFromSurveyCommandHandler(
             borrower.AppointmentDate = member.Role is null ? null : member.AppointmentDate;
             borrower.LastModifiedBy = request.UserId;
             borrower.LastModifiedOn = now;
+
+            // The borrower becomes a member with the initial info, and the member's place (branch + group) is written.
+            var (newMember, transfer) = MemberInitialInfo.Build(borrower.Name, borrower.GuardianName, borrower.MobileNo,
+                borrower.MaritalStatus, branchCode.Value, post.BranchId, group.Id, post.DesignationId, request.UserId, now);
+            context.TblMembers.Add(newMember);
+            context.TblMemberTransfers.Add(transfer);
+            borrower.MemberId = newMember.Id;
+            borrower.Status = BorrowerStatuses.MemberCreated;
         }
 
         try

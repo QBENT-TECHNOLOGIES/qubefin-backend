@@ -14,7 +14,7 @@ public class PersonalInfo
     public string? GuardianName { get; private set; }
     public string? MotherName { get; private set; }
     public string? SpouseName { get; private set; }
-    public DateOnly DateOfBirth { get; private set; }
+    public DateOnly? DateOfBirth { get; private set; }
     public string? Gender { get; private set; }
     public string? Religion { get; private set; }
     public string? Caste { get; private set; }
@@ -39,7 +39,7 @@ public class PersonalInfo
         string? guardianName,
         string? motherName,
         string? spouseName,
-        DateOnly dateOfBirth,
+        DateOnly? dateOfBirth,
         string? gender,
         string? religion,
         string? caste,

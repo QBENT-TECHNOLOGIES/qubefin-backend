@@ -28,7 +28,7 @@ public record MemberPersonalDetailsResponse(
     string? GuardianName,
     string? MotherName,
     string? SpouseName,
-    DateOnly DateOfBirth,
+    DateOnly? DateOfBirth,
     string? Gender,
     string? Religion,
     string? Caste,

@@ -1,4 +1,4 @@
-﻿using FluentResults;
+using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
@@ -22,6 +22,8 @@ internal sealed class GetKycDocumentsQueryHandler(QubeFinDataContext context)
     {
         var utilities = await context
             .TblKycDocuments
+            // The type of the signed Member Application Form is not a KYC type to choose.
+            .Where(a => a.Name != QubeFin.Global.Application.Members.MemberApplicationForm.KycDocumentName)
             .OrderBy(a => a.Sequence)
             .Select(a => new GetKycDocumentResponse(a.Id, a.Name,a.IsMandatory, a.IsIdentityProof, a.IsAddressProof, a.IsDateValidate, a.Sequence))
             .ToListAsync(cancellationToken);

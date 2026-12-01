@@ -1,4 +1,4 @@
-﻿using FluentResults;
+using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -97,6 +97,10 @@ internal sealed class UpdateMemberDocumentCommandHandler(
         UpdateMemberDocumentCommand request,
         CancellationToken cancellationToken)
     {
+        // A member made from a group stays locked until the signed Member Application Form is uploaded.
+        if (await MemberApplicationForm.IsLockedAsync(context, request.MemberId, cancellationToken))
+            return new ValidationError("Upload the signed Member Application Form first.");
+
         var existingMember = await memberRepository.GetByIdAsync(request.MemberId);
         if (existingMember is null)
         {
@@ -104,7 +108,9 @@ internal sealed class UpdateMemberDocumentCommandHandler(
         }
 
         var existingDocs = await context.TblMemberDocuments
-            .Where(d => d.MemberId == request.MemberId && d.CoBorrowerId == null)
+            // The signed Member Application Form is kept apart: this screen neither lists nor removes it.
+            .Where(d => d.MemberId == request.MemberId && d.CoBorrowerId == null
+                && d.KycDocument.Name != MemberApplicationForm.KycDocumentName)
             .ToListAsync(cancellationToken);
 
         var matchedExistingIds = new HashSet<Guid>();

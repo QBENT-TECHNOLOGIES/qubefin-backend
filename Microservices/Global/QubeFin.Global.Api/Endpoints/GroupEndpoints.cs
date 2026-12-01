@@ -49,6 +49,27 @@ namespace QubeFin.Global.Api.Endpoints
             .WithTags("Groups")
             .RequireAuthorization();
 
+            app.MapGet("groups/{id:guid}/members", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
+            {
+                var employeeId = principal.Identity.GetEmployeeId();
+                var result = await sender.Send(new GetGroupMembersQuery(id, employeeId));
+                return result.ToHttpResult();
+            })
+            .WithSummary("Get The Members Of A Group")
+            .WithTags("Groups")
+            .RequireAuthorization();
+
+            app.MapPost("groups/{id:guid}/members", async (Guid id, AddGroupMemberRequest request, ClaimsPrincipal principal, ISender sender) =>
+            {
+                var userId = principal.Identity.GetUserId();
+                var employeeId = principal.Identity.GetEmployeeId();
+                var result = await sender.Send(new AddGroupMemberCommand(id, request, userId, employeeId));
+                return result.ToHttpResult();
+            })
+            .WithSummary("Add A Member To A Group With The Initial Info")
+            .WithTags("Groups")
+            .RequireAuthorization();
+
             app.MapPost("groups", async (GroupRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
                 var userId = principal.Identity.GetUserId();

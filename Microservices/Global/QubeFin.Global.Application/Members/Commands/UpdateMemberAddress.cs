@@ -74,6 +74,10 @@ internal sealed class UpdateMemberAddressCommandHandler(
         UpdateMemberAddressCommand request,
         CancellationToken cancellationToken)
     {
+        // A member made from a group stays locked until the signed Member Application Form is uploaded.
+        if (await MemberApplicationForm.IsLockedAsync(context, request.MemberId, cancellationToken))
+            return new ValidationError("Upload the signed Member Application Form first.");
+
         var existingMember = await memberRepository.GetByIdAsync(request.MemberId);
         if (existingMember is null)
         {
