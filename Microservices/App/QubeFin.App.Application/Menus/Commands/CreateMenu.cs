@@ -22,7 +22,7 @@ internal sealed class CreateMenuCommandHandler(IMenuRepository menuRepository, I
     {
         var maxPosition = await menuRepository.GetMaxMenuPositionAsync();
         var menuId = Guid.NewGuid();
-        var menu = Menu.Create(menuId, request.Name, request.Icon, request.Target, request.ParentId, maxPosition + 1, request.UserId, request.Permissions);
+        var menu = Menu.Create(menuId, request.Name, request.Icon, request.Target, request.ParentId == null || request.ParentId == Guid.Empty ? null : request.ParentId, maxPosition + 1, request.UserId, request.Permissions);
         await menuRepository.AddAsync(menu);
         await unitOfWork.SaveChangesAsync();
         return Result.Ok(new CreateMenuResponse(true, menuId));
