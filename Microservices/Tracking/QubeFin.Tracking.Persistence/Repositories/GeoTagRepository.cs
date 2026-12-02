@@ -1,6 +1,8 @@
 using System.Data;
+using System.Security.Cryptography.Xml;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using NetTopologySuite.Geometries;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
 using QubeFin.Persistence.Models.Tracking;
@@ -16,6 +18,8 @@ public interface IGeoTagRepository
     Task<GeoTagTarget?> FindGeoTagAsync(Guid id, Guid? viewerEmployeeId, CancellationToken cancellationToken = default);
     Task UpdateLocationAsync(GeoTagTarget target, GeoPoint location, string? photoKey, Guid userId, DateTime now, CancellationToken cancellationToken = default);
     Task<List<string>> GetPendingTasksAtAsync(GeoTagTarget target, CancellationToken cancellationToken = default);
+    Task<int> FillPendingTaskTargetsAsync(GeoTagTarget target, GeoPoint location, DateTime now, CancellationToken cancellationToken = default);
+    Task<bool> IsLocationAvailable(string kind, Guid originRefId);
 }
 
 public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
@@ -299,6 +303,37 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
     // Pending = Status 'Pending', or no Status and not completed, cancelled or transferred.
     public async Task<List<string>> GetPendingTasksAtAsync(GeoTagTarget target, CancellationToken cancellationToken = default)
     {
+        var tasks = PendingTasksAt(target);
+        if (tasks is null) return [];
+
+        return await tasks
+            .OrderBy(t => t.TaskNo)
+            .Select(t => t.TaskNo + " (" + t.Job.JobCode + ")")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+
+    // A task created while its group or member had no location has no target (TargetLocation NULL). When that group or member
+    // is geo-tagged, its pending tasks without a target get the new location; tasks that already have a target keep it.
+    // The changes are saved with the location (the caller's SaveChanges). Returns how many tasks got the target.
+    public async Task<int> FillPendingTaskTargetsAsync(GeoTagTarget target, GeoPoint location, DateTime now, CancellationToken cancellationToken = default)
+    {
+        var tasks = PendingTasksAt(target);
+        if (tasks is null) return 0;
+
+        var withoutTarget = await tasks.Where(t => t.TargetLocation == null).ToListAsync(cancellationToken);
+        foreach (var task in withoutTarget)
+        {
+            task.TargetLocation = GeoCoordinates.ToGeometry(location);
+            task.ModifiedOn = now;
+        }
+        return withoutTarget.Count;
+    }
+
+    // Pending tasks (in jobs not cancelled) at a group or member; null for other kinds. A member's tasks point at the member or at
+    // one of their loans (an OD follow-up). Pending = Status 'Pending', or no Status and not completed, cancelled or transferred.
+    private IQueryable<TblJobTask>? PendingTasksAt(GeoTagTarget target)
+    {
         IQueryable<TblJobTask> tasks;
         switch (target.Kind)
         {
@@ -311,15 +346,26 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
                     || context.TblBcloans.Any(l => l.Id == t.OriginRefId && l.BcmemberId == target.RefId));
                 break;
             default:
-                return [];
+                return null;
         }
 
-        return await tasks
-            .Where(t => !t.Job.IsCancel
-                && (t.Status == "Pending" || (t.Status == null && !t.IsCompleted && !t.IsTaskCancel && t.TransferTaskId == null)))
-            .OrderBy(t => t.TaskNo)
-            .Select(t => t.TaskNo + " (" + t.Job.JobCode + ")")
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
+        return tasks.Where(t => !t.Job.IsCancel
+            && (t.Status == "Pending" || (t.Status == null && !t.IsCompleted && !t.IsTaskCancel && t.TransferTaskId == null)));
+    }
+
+    public async Task<bool> IsLocationAvailable(string kind, Guid originRefId)
+    {
+        switch (kind)
+        {
+            case GroupCentre:
+                return await context.TblBcgroups.AnyAsync(m => m.Id == originRefId && m.Location != null && !string.IsNullOrWhiteSpace(m.LocationPhoto));
+
+            case Member:
+            case OdMember:
+                return await context.TblBcmembers.AnyAsync(m => m.Id == originRefId && m.Location != null && !string.IsNullOrWhiteSpace(m.LocationPhoto));
+
+            default:
+                return false;
+        }
     }
 }

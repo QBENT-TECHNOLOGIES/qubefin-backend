@@ -78,6 +78,24 @@ public enum JobType
     Assigned
 }
 
+// OD follow-up outcome. PartialPaid = some money received, not the full due: saved with IsEMIReceived = false and the amount.
+public enum PaymentStatus
+{
+    Paid,
+    PartialPaid,
+    NotPaid
+}
+
+// The payment status shown back for a completed OD follow-up: full payment (IsEMIReceived), else partial when an amount was
+// received, else not paid
+public static class PaymentStatuses
+{
+    public static PaymentStatus Of(bool isEmiReceived, decimal? receivedAmount) =>
+        isEmiReceived ? PaymentStatus.Paid
+        : receivedAmount is > 0 ? PaymentStatus.PartialPaid
+        : PaymentStatus.NotPaid;
+}
+
 // Days past due, both ends included (utils/dpd.ts)
 public enum DpdRange
 {
