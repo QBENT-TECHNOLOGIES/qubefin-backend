@@ -88,7 +88,10 @@ internal sealed class UpdateBcLocationCommandHandler(
         }
 
         var location = new GeoPoint(command.Request.Latitude!.Value, command.Request.Longitude!.Value);
-        await geoTagRepository.UpdateLocationAsync(target!, location, photoKey, viewer.UserId, DateTime.Now, cancellationToken);
+        var now = DateTime.Now;
+        await geoTagRepository.UpdateLocationAsync(target!, location, photoKey, viewer.UserId, now, cancellationToken);
+        // Pending tasks created while this group or member had no location (target NULL) get the new location as their target
+        await geoTagRepository.FillPendingTaskTargetsAsync(target!, location, now, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         var updated = await GeoTagRules.ReadBackAsync(scopeRepository, geoTagRepository, target!, cancellationToken);
