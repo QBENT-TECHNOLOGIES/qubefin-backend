@@ -49,7 +49,8 @@ public class SearchOdMembersQueryValidator : AbstractValidator<SearchOdMembersQu
 #endregion
 
 #region --- RESPONSE ---
-public record OdVisitOutcomeResponse(bool MemberAvailable, bool Paid, decimal? AmountCollected, DateOnly? PtpDate);
+// Paid is true only for a full payment; PaymentStatus tells Paid, PartialPaid (an amount, not in full) and NotPaid apart
+public record OdVisitOutcomeResponse(bool MemberAvailable, bool Paid, decimal? AmountCollected, DateOnly? PtpDate, PaymentStatus PaymentStatus);
 
 public record OdFollowUpResponse(
     Guid JobId,
@@ -185,7 +186,8 @@ internal sealed class SearchOdMembersQueryHandler(
 
         var status = Enum.TryParse<JobTaskStatus>(f.Status, true, out var s) ? s : JobTaskStatus.Pending;
         var outcome = status == JobTaskStatus.Completed
-            ? new OdVisitOutcomeResponse(f.MemberAvailable ?? false, f.Paid ?? false, f.AmountCollected, f.PtpDate)
+            ? new OdVisitOutcomeResponse(f.MemberAvailable ?? false, f.Paid ?? false, f.AmountCollected, f.PtpDate,
+                PaymentStatuses.Of(f.Paid ?? false, f.AmountCollected))
             : null;
         return new OdFollowUpResponse(
             f.JobId,

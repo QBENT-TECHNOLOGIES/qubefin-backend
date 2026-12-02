@@ -1,6 +1,8 @@
 using System.Data;
+using System.Security.Cryptography.Xml;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using NetTopologySuite.Geometries;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
 using QubeFin.Persistence.Models.Tracking;
@@ -16,6 +18,7 @@ public interface IGeoTagRepository
     Task<GeoTagTarget?> FindGeoTagAsync(Guid id, Guid? viewerEmployeeId, CancellationToken cancellationToken = default);
     Task UpdateLocationAsync(GeoTagTarget target, GeoPoint location, string? photoKey, Guid userId, DateTime now, CancellationToken cancellationToken = default);
     Task<List<string>> GetPendingTasksAtAsync(GeoTagTarget target, CancellationToken cancellationToken = default);
+    Task<bool> IsLocationAvailable(string kind, Guid originRefId);
 }
 
 public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
@@ -321,5 +324,21 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
             .Select(t => t.TaskNo + " (" + t.Job.JobCode + ")")
             .AsNoTracking()
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> IsLocationAvailable(string kind, Guid originRefId)
+    {
+        switch (kind)
+        {
+            case GroupCentre:
+                return await context.TblBcgroups.AnyAsync(m => m.Id == originRefId && m.Location != null && !string.IsNullOrWhiteSpace(m.LocationPhoto));
+
+            case Member:
+            case OdMember:
+                return await context.TblBcmembers.AnyAsync(m => m.Id == originRefId && m.Location != null && !string.IsNullOrWhiteSpace(m.LocationPhoto));
+
+            default:
+                return false;
+        }
     }
 }

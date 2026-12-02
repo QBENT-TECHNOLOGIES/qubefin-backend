@@ -72,7 +72,8 @@ internal sealed class UpdateBcLocationCommandHandler(
         // A group or member with a pending task keeps its location until that work is done, cancelled or moved
         var place = command.Place == BcPlace.Group ? "group" : "member";
         var pendingTasks = await geoTagRepository.GetPendingTasksAtAsync(target!, cancellationToken);
-        if (pendingTasks.Count > 0)
+        bool isLocationAvailable = await geoTagRepository.IsLocationAvailable(target.Kind, target.RefId);
+        if (pendingTasks.Count > 0 && isLocationAvailable)
         {
             return new ValidationError(
                 $"The location cannot be updated: this {place} is in pending task{(pendingTasks.Count > 1 ? "s" : string.Empty)} {string.Join(", ", pendingTasks)}.");

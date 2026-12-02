@@ -128,11 +128,13 @@ public record JobTaskVerification(
     bool IsLocationMatched,
     string? PhotoUrl);
 
+// IsEmireceived is true only for a full payment; PaymentStatus tells Paid, PartialPaid (an amount, not in full) and NotPaid apart
 public record JobTaskOdOutcome(
     bool IsOdMemberAvailable,
     bool IsEmireceived,
     decimal? ReceivedAmount,
-    DateOnly? Odptpdate);
+    DateOnly? Odptpdate,
+    PaymentStatus PaymentStatus);
 
 public record JobTaskResponse(
     Guid Id,
@@ -198,7 +200,8 @@ public record JobTaskResponse(
                 ? new JobTaskVerification(row.ArriveLocation, row.ArriveDistanceMeters, row.CompletedLocation, row.CompletedDistanceMeter, row.IsLocationMatched, row.PhotoUrl)
                 : null,
             taskType == Enums.TaskType.OdFollowUp && status == JobTaskStatus.Completed
-                ? new JobTaskOdOutcome(row.IsOdMemberAvailable, row.IsEmireceived, row.ReceivedAmount, row.Odptpdate)
+                ? new JobTaskOdOutcome(row.IsOdMemberAvailable, row.IsEmireceived, row.ReceivedAmount, row.Odptpdate,
+                    PaymentStatuses.Of(row.IsEmireceived, row.ReceivedAmount))
                 : null,
             row.IsLate,
             row.TransferredToJobId,
