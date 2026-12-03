@@ -13,6 +13,7 @@ public interface IGeoTagRepository
 {
     Task<GeoTagPointsResult> GetPointsAsync(Guid organizationUnitId, IReadOnlyCollection<string> kinds, int? taskLocationMatchInMeters, CancellationToken cancellationToken = default);
     Task<GeoTagPointQueryResult> QueryPointsAsync(GeoTagPointQuery query, CancellationToken cancellationToken = default);
+    Task<TaskEmployeeQueryResult> SearchTaskEmployeesAsync(TaskEmployeeQuery query, CancellationToken cancellationToken = default);
     Task<Dictionary<Guid, TrackingPlace>> GetPlacesAsync(IEnumerable<Guid> refIds, CancellationToken cancellationToken = default);
     Task<GeoTagSearchResult> GetGeoTagsAsync(GeoTagFilter filter, CancellationToken cancellationToken = default);
     Task<GeoTagTarget?> FindGeoTagAsync(Guid id, Guid? viewerEmployeeId, CancellationToken cancellationToken = default);
@@ -113,7 +114,7 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
                 "@SortOn = @SortOn, @SortDescending = @SortDescending, @PageIndex = @PageIndex, @PageSize = @PageSize, " +
                 "@IncludeSummary = @IncludeSummary, @Zoom = @Zoom, @MaxPoints = @MaxPoints, @Limit = @Limit, " +
                 "@TotalRecords = @TotalRecords OUTPUT, @SummaryJson = @SummaryJson OUTPUT, @MapMode = @MapMode OUTPUT, " +
-                "@ClustersJson = @ClustersJson OUTPUT, @Truncated = @Truncated OUTPUT",
+                "@ClustersJson = @ClustersJson OUTPUT, @Truncated = @Truncated OUTPUT, @Tagging = @Tagging",
                 Text("@Mode", 10, query.Mode),
                 Id("@OrganizationUnitId", query.OrganizationUnitId),
                 Date("@Today", query.Today),
@@ -142,7 +143,8 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
                 Int("@Zoom", query.Zoom),
                 Int("@MaxPoints", query.MaxPoints),
                 Int("@Limit", query.Limit),
-                totalRecords, summaryJson, mapMode, clustersJson, truncated)
+                totalRecords, summaryJson, mapMode, clustersJson, truncated,
+                new SqlParameter("@Tagging", SqlDbType.NVarChar, 20) { Value = query.Tagging })
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
@@ -154,6 +156,35 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
             mapMode.Value as string,
             clustersJson.Value as string,
             truncated.Value is true);
+    }
+
+    // Tracking.USP_SearchTaskEmployees: active employees in the user's units for the task picker (Employee kind), one page by name
+    public async Task<TaskEmployeeQueryResult> SearchTaskEmployeesAsync(TaskEmployeeQuery query, CancellationToken cancellationToken = default)
+    {
+        var totalRecords = new SqlParameter("@TotalRecords", SqlDbType.Int) { Direction = ParameterDirection.Output };
+
+        var rows = await context.Set<TaskEmployeeRowResult>()
+            .FromSqlRaw(
+                "EXEC [Tracking].[USP_SearchTaskEmployees] @ScopeUnitIds = @ScopeUnitIds, @SearchText = @SearchText, " +
+                "@IsLocationTagged = @IsLocationTagged, @PageIndex = @PageIndex, @PageSize = @PageSize, " +
+                "@TotalRecords = @TotalRecords OUTPUT",
+                new SqlParameter("@ScopeUnitIds", SqlDbType.NVarChar, -1)
+                {
+                    Value = query.ScopeUnitIds is null ? DBNull.Value : string.Join(',', query.ScopeUnitIds)
+                },
+                new SqlParameter("@SearchText", SqlDbType.NVarChar, 200)
+                {
+                    Value = string.IsNullOrWhiteSpace(query.SearchText) ? DBNull.Value : query.SearchText.Trim()
+                },
+                new SqlParameter("@IsLocationTagged", SqlDbType.Bit) { Value = (object?)query.IsLocationTagged ?? DBNull.Value },
+                new SqlParameter("@PageIndex", SqlDbType.Int) { Value = query.PageIndex },
+                new SqlParameter("@PageSize", SqlDbType.Int) { Value = query.PageSize },
+                totalRecords)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        // Output values are read after the result set has been read to the end
+        return new TaskEmployeeQueryResult(rows, totalRecords.Value is int count ? count : 0);
     }
 
     // Tracking.USP_GetTrackingPlaces: the place behind each id: a group, a member (also found through one of their loans)
@@ -345,6 +376,10 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
                 tasks = context.TblJobTasks.Where(t => t.OriginRefId == target.RefId
                     || context.TblBcloans.Any(l => l.Id == t.OriginRefId && l.BcmemberId == target.RefId));
                 break;
+            case EmployeeHome:
+                // EmployeeVisit tasks point at the employee
+                tasks = context.TblJobTasks.Where(t => t.OriginRefId == target.RefId);
+                break;
             default:
                 return null;
         }
@@ -363,6 +398,9 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
             case Member:
             case OdMember:
                 return await context.TblBcmembers.AnyAsync(m => m.Id == originRefId && m.Location != null && !string.IsNullOrWhiteSpace(m.LocationPhoto));
+
+            case EmployeeHome:
+                return await context.TblEmployees.AnyAsync(e => e.Id == originRefId && e.PresentLocation != null && !string.IsNullOrWhiteSpace(e.LocationPhoto));
 
             default:
                 return false;

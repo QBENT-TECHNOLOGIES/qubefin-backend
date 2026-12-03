@@ -62,6 +62,7 @@ public class CompleteTaskCommandValidator : AbstractValidator<CompleteTaskComman
 internal sealed class CompleteTaskCommandHandler(
     ITrackingScopeRepository scopeRepository,
     IJobRepository jobRepository,
+    IGeoTagRepository geoTagRepository,
     IFileStorageRepository fileStorage,
     IUnitOfWork unitOfWork) : IRequestHandler<CompleteTaskCommand, Result<string>>
 {
@@ -116,6 +117,10 @@ internal sealed class CompleteTaskCommandHandler(
             }
         }
 
+        // ADDED: an EmployeeVisit created while the employee had no location (no target) tags the employee at the completion point
+        var tagEmployee = task.TaskType == nameof(TaskType.EmployeeVisit) && task.TargetLocation is null && task.OriginRefId is { } employeeId
+            && !await geoTagRepository.IsLocationAvailable(EmployeeHomeKind, employeeId);
+
         var photo = request.Photo!;
         string photoKey;
         await using (var stream = photo.OpenReadStream())
@@ -147,6 +152,17 @@ internal sealed class CompleteTaskCommandHandler(
             task.ReceivedAmount = payment == PaymentStatus.NotPaid ? null : request.AmountCollected;
             task.Odptpdate = payment == PaymentStatus.Paid ? null : request.PtpDate;
         }
+        if (tagEmployee)
+        {
+            // The employee gets this location and the completion photo (TaggedBy / TaggedOn); their other pending tasks without
+            // a target get it too, and this task's target becomes the completion point (distance 0, matched).
+            var employeeTarget = new GeoTagTarget(EmployeeHomeKind, task.OriginRefId!.Value, null, null, null, null, false);
+            await geoTagRepository.UpdateLocationAsync(employeeTarget, location, photoKey, viewer.UserId, now, cancellationToken);
+            await geoTagRepository.FillPendingTaskTargetsAsync(employeeTarget, location, now, cancellationToken);
+            task.TargetLocation = GeoCoordinates.ToGeometry(location);
+            task.CompletedDistanceMeter = 0;
+            task.IsLocationMatched = true;
+        }
         task.ModifiedOn = now;
         job.ModifiedBy = viewer.UserId;
         job.ModifiedOn = now;
@@ -158,12 +174,14 @@ internal sealed class CompleteTaskCommandHandler(
         if (completed is not null) await jobRepository.AddHistoryAsync(completed, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var message = $"Task {task.TaskNo} completed.";
+        var message = tagEmployee ? $"Task {task.TaskNo} completed. Location updated for the employee." : $"Task {task.TaskNo} completed.";
         return Result.Ok(completed is null ? message : $"{message} {job.JobCode} is now completed.");
     }
 
     // Tbl_JobTask.CompletedDistanceMeter is DECIMAL(9, 6): at most 999.999999 m can be stored
     private const int MaxSavedDistance = 999;
+
+    private const string EmployeeHomeKind = "EmployeeHome";
 
     // Great-circle distance (haversine) on the WGS-84 mean radius
     private static double DistanceInMeters(GeoPoint from, GeoPoint to)

@@ -45,7 +45,8 @@ internal sealed class SearchGeoTagPointsQueryHandler(ITrackingScopeRepository sc
             SortDescending = request.SortDirection == Enums.SortDirection.Desc,
             PageIndex = request.PageIndex,
             PageSize = request.PageSize,
-            IncludeSummary = request.IncludeSummary
+            IncludeSummary = request.IncludeSummary,
+            Tagging = request.Tagging.ToString()
         }, cancellationToken);
 
         var radius = setting?.TaskLocationMatchInMeters;

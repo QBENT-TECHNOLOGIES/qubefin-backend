@@ -41,6 +41,8 @@ public class GeoTagPointFilter
 // B5a. SortOn: default (kind, DPD high to low, name) | name | refCode | dpd | overdueAmount
 public class GeoTagPointSearchRequest : GeoTagPointFilter
 {
+    // All (default) | Tagged | Untagged. An untagged place has location null and can still become a task (to capture it).
+    public GeoTagTagging Tagging { get; set; } = GeoTagTagging.All;
     public int PageIndex { get; set; }
     public int PageSize { get; set; } = 50;
     public string? SortOn { get; set; } = "default";
@@ -82,7 +84,8 @@ public record GeoTagPointItem(
     string? LoanAccountNo,
     Guid OrganizationUnitId,
     string? Address,
-    GeoPoint Location,
+    // null for an untagged place (list with tagging Untagged / All)
+    GeoPoint? Location,
     int? TaskLocationMatchInMeters,
     bool Verified,
     Guid? CreditOfficerId,
