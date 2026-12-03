@@ -37,6 +37,9 @@ internal sealed class CreateAttendanceForOthersCommandHandler(
     {
         var request = command.Request;
 
+        if (request.ActualOutTime <= request.ActualInTime) 
+            return Result.Fail("Invalid attendance time. Out Time must be later than In Time.");
+
         var alreadyExists = await context.TblAttendances
             .AsNoTracking()
             .AnyAsync(m => m.EmployeeId == request.EmployeeId
@@ -45,6 +48,21 @@ internal sealed class CreateAttendanceForOthersCommandHandler(
         if (alreadyExists)
         {
             return Result.Fail("Attendance already exists for this employee on the selected date.");
+        }
+
+        var orgUnitId = await context.TblEmployees.AsNoTracking().Where(e => e.Id == request.EmployeeId) .Select(e => e.OrganizationUnitId) .FirstOrDefaultAsync(cancellationToken);
+
+        var isHoliday = await context.TblHolidays.AsNoTracking().AnyAsync(m => m.OrgUnitId == orgUnitId && m.HolidayDate == request.AttendanceDate, cancellationToken);
+
+        if (IsWeekOff(request.AttendanceDate))
+        {
+            return Result.Fail("Attendance cannot be created on a week off.");
+        }
+
+        var isOnLeave = await context.TblLeaveRequests.AsNoTracking().AnyAsync(m => m.EmployeeId == request.EmployeeId && m.CurrentStatus == "Approved" && m.FromDate <= request.AttendanceDate && m.ToDate >= request.AttendanceDate,  cancellationToken);
+        if (isOnLeave)
+        {
+            return Result.Fail("Attendance cannot be created on leave day");
         }
 
         string? startPhoto = null;
@@ -86,6 +104,19 @@ internal sealed class CreateAttendanceForOthersCommandHandler(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Ok("Attendance saved successfully.");
+    }
+    private static bool IsWeekOff(DateOnly date)
+    {
+        if (date.DayOfWeek == DayOfWeek.Sunday)
+            return true;
+
+        if (date.DayOfWeek == DayOfWeek.Saturday)
+        {
+            var weekNo = (date.Day - 1) / 7 + 1;   // 1..5
+            return weekNo == 2 || weekNo == 4;
+        }
+
+        return false;
     }
 }
 #endregion

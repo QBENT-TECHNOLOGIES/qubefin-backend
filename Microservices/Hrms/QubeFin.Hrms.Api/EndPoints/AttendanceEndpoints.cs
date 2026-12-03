@@ -91,6 +91,19 @@ public class AttendanceEndpoints : IEndpoint
             return result.ToHttpResult();
         }).DisableAntiforgery().WithSummary("Create Attendance Regularization").WithTags("Regularization").RequireAuthorization();
 
+        app.MapPost("attendances/regularizations/apply-for-others", async (ClaimsPrincipal principal, [FromForm] RegularizationRequestForOthers request, ISender sender) =>
+        {
+            if (principal.Identity is null)
+            {
+                return Results.Forbid();
+            }
+            var empId = request.EmployeeId;
+            var userId = principal.Identity.GetUserId();
+            var command = new CreateAttendanceRegularizationForOthersCommand(request, empId, userId);
+            var result = await sender.Send(command);
+            return result.ToHttpResult();
+        }).DisableAntiforgery().WithSummary("Create Attendance Regularization For Others").WithTags("Regularization").RequireAuthorization();
+
         app.MapPost("attendances/regularizations/search", async (ClaimsPrincipal principal, ISender sender, AttendanceSearchRequest request) =>
         {
             if (principal.Identity is null)
@@ -147,6 +160,22 @@ public class AttendanceEndpoints : IEndpoint
         .WithSummary("Decision regularization (Approved/Reject/Recommend)")
         .WithTags("Regularization")
         .RequireAuthorization();
+
+        app.MapPost("attendances/regularizations/submit-for-others", async (ClaimsPrincipal principal, ISender sender, RegularizationSubmit request) =>
+        {
+            if (principal.Identity is null)
+            {
+                return Results.Forbid();
+            }
+
+            var empId = principal.Identity.GetEmployeeId();
+            var CurrentUserId = principal.Identity.GetUserId();
+            var result = await sender.Send(new RegularizationActionsForOthersCommand(request, empId, CurrentUserId));
+            return result.ToHttpResult();
+        })
+       .WithSummary("Decision regularization (Approved/Recommend) for Others")
+       .WithTags("Regularization For Others")
+       .RequireAuthorization();
 
         app.MapGet("attendances/last-working-days", async (ClaimsPrincipal principal, ISender sender) =>
         {

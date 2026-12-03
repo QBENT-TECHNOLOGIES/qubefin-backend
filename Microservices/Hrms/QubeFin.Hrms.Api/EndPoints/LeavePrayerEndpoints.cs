@@ -92,6 +92,21 @@ namespace QubeFin.Hrms.Api.EndPoints
             .WithSummary("Leave Prayer Action")
             .WithTags("Leave Prayer Approval")
             .RequireAuthorization();
+
+            app.MapPost("leave/prayers/action-for-others", async (ClaimsPrincipal principal, ISender sender, LeavePrayerActionRequestForOthers request) =>
+            {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
+                var userId = principal.Identity.GetUserId();
+                var result = await sender.Send(new LeavePrayerActionsForOthersCommand(request.LeavePrayerId, request.IsApproved, request.IsRejected, request.Remarks, userId));
+                return result.ToHttpResult();
+            })
+            .WithSummary("Leave Prayer Action For Others")
+            .WithTags("Leave Prayer Approval For Others")
+            .RequireAuthorization();
             #endregion
         }
     }
