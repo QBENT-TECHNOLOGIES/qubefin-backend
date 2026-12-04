@@ -53,6 +53,17 @@ public class LeaveTypeEndpoints : IEndpoint
         .WithTags("Leave Types")
         .RequireAuthorization();
 
+
+        app.MapGet("leave-types/prayer-balances/{employeeId:guid}", async (ClaimsPrincipal principal, ISender sender, Guid employeeId, CancellationToken cancellationToken) =>
+        {
+            var result = await sender.Send(new GetLeavePrayerTypeByEmployeeIdQuery(employeeId));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get Leave Payer balances by leave Types for selected employee")
+        .WithDescription("Retrieves a list of leave prayer balances of an employee for all leave types in the system.")
+        .WithTags("Leave Types")
+        .RequireAuthorization();
+
         app.MapGet("posts", async (ISender sender, CancellationToken cancellationToken) =>
         {
             var result = await sender.Send(new GetAllPostQuery());

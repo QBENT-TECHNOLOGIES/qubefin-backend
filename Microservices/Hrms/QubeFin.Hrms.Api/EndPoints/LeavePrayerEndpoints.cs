@@ -32,6 +32,22 @@ namespace QubeFin.Hrms.Api.EndPoints
             .WithTags("Leave Prayers")
             .RequireAuthorization();
 
+            app.MapPost("leave/prayers/for-others", async (ClaimsPrincipal principal, [FromForm] LeavePrayerRequestForOthers request, ISender sender) =>
+            {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+                var empId = request.EmployeeId;
+                var userId = principal.Identity.GetUserId();
+                var command = new ApplyLeavePrayerForOthersCommand(request, empId, userId);
+                var result = await sender.Send(command);
+                return result.ToHttpResult();
+            }).DisableAntiforgery()
+           .WithSummary("Apply Leave prayer For Others")
+           .WithTags("Leave Prayers For Others")
+           .RequireAuthorization();
+
             app.MapGet("leave/prayers/by-year/{year}", async (ClaimsPrincipal principal, ISender sender, [FromRoute] int year, CancellationToken cancellationToken) =>
             {
                 if (principal.Identity is null)
