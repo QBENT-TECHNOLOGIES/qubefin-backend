@@ -56,6 +56,21 @@ public class LookupEndpoints : IEndpoint
         .WithTags("Lookups")
         .RequireAuthorization();
 
+        app.MapGet("credit-officer-wise-groups", async (Guid? coId, ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new GetCreditOfficerWiseGroupsQuery(userId, coId), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get the groups of a Credit Officer")
+        .WithDescription("Group dropdown for one Credit Officer (Global.USP_GetCreditOfficerWiseGroups): id, code, name of the groups whose designation the Credit Officer (coId = employee id) holds now, in the user's branches, sorted by name. A Credit Officer always gets only their own groups.")
+        .WithTags("Lookups")
+        .RequireAuthorization();
+
         app.MapGet("field-officers", async (Guid? organizationUnitId, ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
         {
             if (principal.Identity is null || !principal.Identity.IsAuthenticated)

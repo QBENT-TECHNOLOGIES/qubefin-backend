@@ -42,6 +42,7 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
         modelBuilder.Entity<BcMemberListResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<UserWiseBranchItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<BranchCreditOfficerItem>().HasNoKey().ToView(null);
+        modelBuilder.Entity<CreditOfficerGroupItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<FieldOfficerResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<JobSearchRowResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<TrackingViewerResult>().HasNoKey().ToView(null);
@@ -68,6 +69,7 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
             entity.HasNoKey().ToView(null);
             entity.Property(e => e.Location).HasColumnType("geography");
         });
+        modelBuilder.Entity<GeoTagPointRowResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<TrackingPlaceResult>(entity =>
         {
             entity.HasNoKey().ToView(null);
