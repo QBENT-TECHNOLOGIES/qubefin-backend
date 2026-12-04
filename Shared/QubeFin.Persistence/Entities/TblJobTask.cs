@@ -82,9 +82,43 @@ public partial class TblJobTask
 
     public DateTime? ModifiedOn { get; set; }
 
+    public Guid? EwsKeyIndicatorId { get; set; }
+
+    public Guid? EwsRecommendationId { get; set; }
+
+    public string? EwsFollowUpFrequency { get; set; }
+
+    public bool? EwsEscalationRequired { get; set; }
+
+    public string? EwsBorrowerCondition { get; set; }
+
+    public Guid? EwsLoanId { get; set; }
+
+    public string? EwsBorrowerStatus { get; set; }
+
+    public int? EwsDpdDays { get; set; }
+
+    public decimal? EwsLoanOutstanding { get; set; }
+
+    public decimal? EwsOverdueAmount { get; set; }
+
+    public DateOnly? EwsPreviousFollowUpDate { get; set; }
+
+    public int? EwsStatusScore { get; set; }
+
+    public int? EwsIndicatorScore { get; set; }
+
+    public int? EwsScore { get; set; }
+
     public virtual TblOrganizationUnit Branch { get; set; } = null!;
 
     public virtual TblEmployee? CoOrdinatedByNavigation { get; set; }
+
+    public virtual TblEwsRiskCategory? EwsKeyIndicator { get; set; }
+
+    public virtual TblBcloan? EwsLoan { get; set; }
+
+    public virtual TblEwsRiskCategory? EwsRecommendation { get; set; }
 
     public virtual TblJob Job { get; set; } = null!;
 

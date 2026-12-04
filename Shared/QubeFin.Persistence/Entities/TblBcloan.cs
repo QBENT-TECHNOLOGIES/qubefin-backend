@@ -56,4 +56,6 @@ public partial class TblBcloan
     public virtual TblUser? ModifiedByNavigation { get; set; }
 
     public virtual ICollection<TblBcloanCollection> TblBcloanCollections { get; set; } = new List<TblBcloanCollection>();
+
+    public virtual ICollection<TblJobTask> TblJobTasks { get; set; } = new List<TblJobTask>();
 }
