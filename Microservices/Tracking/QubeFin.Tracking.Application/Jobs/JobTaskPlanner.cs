@@ -97,8 +97,8 @@ internal sealed class JobTaskPlanner(ITrackingScopeRepository scopeRepository, I
                 originRefId = place.RefId;
             }
 
-            // D3: the assignee must work in the task's branch
-            if (!assignee.BranchIds.Contains(branchId))
+            // D3: the assignee must work in the task's branch (FIXED: not for an employee visit, any assignee may visit an employee)
+            if (kind != TaskTargetKind.Employee && !assignee.BranchIds.Contains(branchId))
             {
                 errors.Add($"{title}: {assignee.Name} does not work in {BranchName(branchId)}.");
                 continue;
@@ -119,7 +119,7 @@ internal sealed class JobTaskPlanner(ITrackingScopeRepository scopeRepository, I
                     errors.Add($"{title}: the person going along was not found.");
                     continue;
                 }
-                if (!companion.BranchIds.Contains(branchId) && companion.EmployeeId != viewer.EmployeeId)
+                if (kind != TaskTargetKind.Employee && !companion.BranchIds.Contains(branchId) && companion.EmployeeId != viewer.EmployeeId)
                 {
                     errors.Add($"{title}: {companion.Name} does not work in {BranchName(branchId)}.");
                     continue;
