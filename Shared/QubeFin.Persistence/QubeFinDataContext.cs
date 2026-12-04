@@ -20,8 +20,6 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<HrmsTblEmployeeTransfer> HrmsTblEmployeeTransfers { get; set; }
 
-    public virtual DbSet<Sheet1> Sheet1s { get; set; }
-
     public virtual DbSet<TblAccountGroup> TblAccountGroups { get; set; }
 
     public virtual DbSet<TblAccountHead> TblAccountHeads { get; set; }
@@ -310,34 +308,6 @@ public partial class QubeFinDataContext : DbContext
                 .ToTable("Hrms.Tbl_EmployeeTransfer");
 
             entity.Property(e => e.GrossSalary).HasColumnType("numeric(18, 2)");
-        });
-
-        modelBuilder.Entity<Sheet1>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToTable("Sheet1$");
-
-            entity.Property(e => e.BranchId).HasColumnName("BranchID");
-            entity.Property(e => e.BranchName).HasMaxLength(255);
-            entity.Property(e => e.CoName)
-                .HasMaxLength(255)
-                .HasColumnName("CO NAME");
-            entity.Property(e => e.Day)
-                .HasMaxLength(255)
-                .HasColumnName("DAY");
-            entity.Property(e => e.EsafGravityId)
-                .HasMaxLength(255)
-                .HasColumnName("ESAF GRAVITY ID");
-            entity.Property(e => e.GroupId).HasColumnName("GroupID");
-            entity.Property(e => e.GroupName).HasMaxLength(255);
-            entity.Property(e => e.Installmentfrequency).HasMaxLength(255);
-            entity.Property(e => e.NextDemandDate)
-                .HasColumnType("datetime")
-                .HasColumnName("NEXT DEMAND DATE");
-            entity.Property(e => e.WegrowId)
-                .HasMaxLength(255)
-                .HasColumnName("WEGROW ID");
         });
 
         modelBuilder.Entity<TblAccountGroup>(entity =>
