@@ -209,5 +209,35 @@ public class JobEndpoints : IEndpoint
         .WithDescription("Returns the job's audit trail, newest first, rebuilt from the job and task records. Outside the user's scope returns 404.")
         .WithTags("Jobs")
         .RequireAuthorization();
+
+        app.MapGet("job/dashboard-task", async (ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+            var employeeId = principal.Identity.GetEmployeeId();
+            var result = await sender.Send(new GetDashboardTaskCountsQuery(employeeId), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get the dashboard task counts")
+        .WithDescription("The four dashboard cards for the signed-in user, each with total, completed and pending. Member, group and overdue visit count the tasks of the jobs the user holds (they are the assignee), by task type (MemberVisit, GroupVisit, OdFollowUp). Employee counts the people the user gave jobs to: one per assignee, completed when none of their tasks is still pending. Cancelled, rejected and transferred tasks are left out, so completed + pending always equals total.")
+        .WithTags("Jobs")
+        .RequireAuthorization();
+
+        app.MapPost("job/dashboard-task/pending", async (DashboardPendingTasksRequest request, ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+            var employeeId = principal.Identity.GetEmployeeId();
+            var result = await sender.Send(new GetDashboardPendingTasksQuery(principal.Identity.GetUserId(), employeeId, request), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get the pending tasks of a dashboard card")
+        .WithDescription("One page of the signed-in user's pending tasks of one type, each as { job, task } where task is the same shape as a task in GET jobs/{id}, soonest complete-by first. type is MemberVisit, GroupVisit, OdFollowUp or EmployeeVisit; pageIndex is 0-based; pageSize 1-100. Returns the tasks and totalRecords for paging.")
+        .WithTags("Jobs")
+        .RequireAuthorization();
     }
 }

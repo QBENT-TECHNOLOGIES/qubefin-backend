@@ -16,6 +16,8 @@ public interface IJobRepository
     Task<List<JobHistoryRow>?> GetJobHistoryAsync(TrackingViewer viewer, Guid jobId, CancellationToken cancellationToken = default);
     Task AddHistoryAsync(TblJobHistory history, CancellationToken cancellationToken = default);
     Task<List<JobTaskPointRow>> GetTaskPointsAsync(TrackingViewer viewer, Guid? organizationUnitId, Guid? assigneeId, bool pendingOnly, DateOnly today, CancellationToken cancellationToken = default);
+    Task<DashboardTaskCountsRow> GetDashboardTaskCountsAsync(Guid EmployeeId, CancellationToken cancellationToken = default);
+    Task<DashboardPendingTaskPage> GetDashboardPendingTasksAsync(Guid employeeId, string taskType, int pageIndex, int pageSize, DateOnly today, CancellationToken cancellationToken = default);
     Task<List<PendingPlaceTask>> GetPendingTasksAtAsync(IEnumerable<Guid> originRefIds, CancellationToken cancellationToken = default);
     Task<string?> GetLastJobCodeAsync(string prefix, CancellationToken cancellationToken = default);
     Task<string?> GetLastTaskNoAsync(string prefix, CancellationToken cancellationToken = default);
@@ -35,6 +37,7 @@ public class JobRepository(QubeFinDataContext context) : IJobRepository
     private const string Transferred = "Transferred";
     private const string OdFollowUp = "OdFollowUp";
     private const string MemberVisit = "MemberVisit";
+    private const string GroupVisit = "GroupVisit";
     public async Task<JobSearchResult> SearchJobsAsync(TrackingViewer viewer, JobSearchFilter filter, DateOnly today, CancellationToken cancellationToken = default)
     {
         SqlParameter Output(string name) => new(name, SqlDbType.Int) { Direction = ParameterDirection.Output };
@@ -314,6 +317,94 @@ public class JobRepository(QubeFinDataContext context) : IJobRepository
                 x.Status == Completed && !x.Row.IsLocationMatched))
             .ToList();
     }
+    public async Task<DashboardTaskCountsRow> GetDashboardTaskCountsAsync(Guid EmployeeId, CancellationToken cancellationToken = default)
+    {
+        var rows = await context.TblJobTasks
+            .AsNoTracking()
+            .Where(t => t.Job.AssignTo == EmployeeId)
+            .Select(t => new
+            {
+                t.TaskType,
+                Status = !string.IsNullOrWhiteSpace(t.Status) ? t.Status!
+                    : t.IsCompleted ? Completed
+                    : t.TransferTaskId != null ? Transferred
+                    : t.IsTaskCancel ? Cancelled
+                    : Pending
+            })
+            .Where(x => x.Status == Pending || x.Status == Completed)
+            .GroupBy(x => x.TaskType)
+            .Select(g => new { TaskType = g.Key, Total = g.Count(), Completed = g.Count(x => x.Status == Completed) })
+            .ToListAsync(cancellationToken);
+
+        var counts = rows.Select(r => new TypeCount(r.TaskType, r.Total, r.Completed)).ToList();
+
+        return new DashboardTaskCountsRow(
+            CountOf(counts, MemberVisit),
+            CountOf(counts, GroupVisit),
+            CountOf(counts, OdFollowUp),
+            CountOf(counts, "EmployeeVisit"));
+    }
+
+    public async Task<DashboardPendingTaskPage> GetDashboardPendingTasksAsync(Guid employeeId, string taskType, int pageIndex, int pageSize, DateOnly today, CancellationToken cancellationToken = default)
+    {
+        var pending = context.TblJobTasks
+            .AsNoTracking()
+            .Where(t => t.Job.AssignTo == employeeId && t.TaskType == taskType)
+            .Where(t => !string.IsNullOrWhiteSpace(t.Status)
+                ? t.Status == Pending
+                : !t.IsCompleted && t.TransferTaskId == null && !t.IsTaskCancel);
+
+        var total = await pending.CountAsync(cancellationToken);
+
+        var rows = await pending
+            .OrderBy(t => t.Job.EndDate == null).ThenBy(t => t.Job.EndDate).ThenBy(t => t.Job.JobCode).ThenBy(t => t.TaskNo)
+            .Skip(pageIndex * pageSize)
+            .Take(pageSize)
+            .Select(t => new
+            {
+                Task = t,
+                t.JobId,
+                t.Job.JobCode,
+                t.Job.JobTitle,
+                t.Job.JobDescription,
+                t.Job.StartDate,
+                t.Job.EndDate,
+                CoOrdinatedByName = t.CoOrdinatedByNavigation != null ? t.CoOrdinatedByNavigation.FullName : null,
+                BranchName = t.Branch.Name,
+                AddedByName = t.TaskAddedByNavigation != null && t.TaskAddedByNavigation.Employee != null
+                    ? t.TaskAddedByNavigation.Employee.FullName
+                    : t.TaskAddedByNavigation != null ? t.TaskAddedByNavigation.UserName : null
+            })
+            .ToListAsync(cancellationToken);
+
+        var tasks = rows.Select(r =>
+        {
+            var t = r.Task;
+            var isLate = r.EndDate.HasValue && today > r.EndDate.Value;
+            var taskRow = new JobTaskRow(
+                t.Id, t.TaskNo, t.JobId, t.TaskType, t.TaskTitle, t.Notes, t.Priority,
+                t.CoOrdinatedBy, t.CoOrdinatedBy, r.CoOrdinatedByName,
+                null, t.OriginRefId, t.TargetName, GeoCoordinates.ToGeoPoint(t.TargetLocation),
+                t.BranchId, r.BranchName, t.RadiusMeters,
+                Pending, t.IsSelfAdded == true, t.TaskAddedBy, r.AddedByName, t.TaskAddedOn,
+                t.ArrivedOn, GeoCoordinates.ToGeoPoint(t.ArriveLocation), t.ArriveDistanceMeters,
+                t.TaskCompletedOn, null, GeoCoordinates.ToGeoPoint(t.CompletedLocation), t.CompletedDistanceMeter,
+                t.IsLocationMatched, t.PhotoUrl, t.IsOdMemberAvailable, t.IsEmireceived, t.ReceivedAmount, t.Odptpdate,
+                t.Remarks, isLate, null, null, t.TaskCancelReason);
+            return new DashboardPendingTaskRow(taskRow, r.JobId, r.JobCode, r.JobTitle, r.JobDescription, r.StartDate, r.EndDate);
+        }).ToList();
+
+        return new DashboardPendingTaskPage(tasks, total);
+    }
+
+    private sealed record TypeCount(string TaskType, int Total, int Completed);
+
+    private static DashboardCount CountOf(List<TypeCount> counts, string taskType)
+    {
+        var row = counts.FirstOrDefault(c => string.Equals(c.TaskType, taskType, StringComparison.OrdinalIgnoreCase));
+        return row is null ? new DashboardCount(0, 0, 0) : new DashboardCount(row.Total, row.Completed, row.Total - row.Completed);
+    }
+
     public async Task<List<PendingPlaceTask>> GetPendingTasksAtAsync(IEnumerable<Guid> originRefIds, CancellationToken cancellationToken = default)
     {
         var ids = originRefIds.Distinct().ToList();
