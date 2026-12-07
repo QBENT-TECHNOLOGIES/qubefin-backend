@@ -27,7 +27,7 @@ public class FileStorageRepository(IConfiguration configuration) : IFileStorageR
                     var uploadRequest = new TransferUtilityUploadRequest
                     {
                         InputStream = stream,
-                        Key = "WeGrow/" + (!string.IsNullOrEmpty(folder) ? $"{folder}/" : "") + uploadName,
+                        Key = (!string.IsNullOrEmpty(folder) ? $"{folder}/" : "") + uploadName,
                         BucketName = $@"{configuration["aws:bucket"]}",
                         CannedACL = S3CannedACL.PublicRead
                     };
@@ -48,7 +48,7 @@ public class FileStorageRepository(IConfiguration configuration) : IFileStorageR
         var request = new GetPreSignedUrlRequest
         {
             BucketName = $@"{configuration["aws:bucket"]}",
-            Key = "WeGrow/" + key,
+            Key = key,
             Expires = DateTime.UtcNow.AddMinutes(30)
         };
         string presignedUrl = s3Client.GetPreSignedURL(request);
