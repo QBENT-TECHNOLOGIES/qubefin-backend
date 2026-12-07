@@ -20,6 +20,14 @@ public enum GeoTagVerification
     NotVerified
 }
 
+// Task picker list (POST v2/geo-tags/points/search): All = tagged and untagged (default), Tagged, Untagged
+public enum GeoTagTagging
+{
+    All,
+    Tagged,
+    Untagged
+}
+
 // Selectable = Available + Warned
 public enum GeoTagAvailability
 {

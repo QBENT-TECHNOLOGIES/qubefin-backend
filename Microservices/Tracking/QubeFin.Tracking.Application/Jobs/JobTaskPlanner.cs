@@ -24,7 +24,8 @@ internal sealed class JobTaskPlanner(ITrackingScopeRepository scopeRepository, I
         [TaskTargetKind.Member] = [TaskType.MemberVisit],
         [TaskTargetKind.OdMember] = [TaskType.OdFollowUp, TaskType.MemberVisit],
         [TaskTargetKind.Branch] = [TaskType.Survey],
-        [TaskTargetKind.Custom] = [TaskType.LeadSourcing, TaskType.Survey]
+        [TaskTargetKind.Custom] = [TaskType.LeadSourcing, TaskType.Survey],
+        [TaskTargetKind.Employee] = [TaskType.EmployeeVisit]
     };
 
     public async Task<TaskPlan> PlanAsync(
@@ -96,8 +97,8 @@ internal sealed class JobTaskPlanner(ITrackingScopeRepository scopeRepository, I
                 originRefId = place.RefId;
             }
 
-            // D3: the assignee must work in the task's branch
-            if (!assignee.BranchIds.Contains(branchId))
+            // D3: the assignee must work in the task's branch (FIXED: not for an employee visit, any assignee may visit an employee)
+            if (kind != TaskTargetKind.Employee && !assignee.BranchIds.Contains(branchId))
             {
                 errors.Add($"{title}: {assignee.Name} does not work in {BranchName(branchId)}.");
                 continue;
@@ -118,7 +119,7 @@ internal sealed class JobTaskPlanner(ITrackingScopeRepository scopeRepository, I
                     errors.Add($"{title}: the person going along was not found.");
                     continue;
                 }
-                if (!companion.BranchIds.Contains(branchId) && companion.EmployeeId != viewer.EmployeeId)
+                if (kind != TaskTargetKind.Employee && !companion.BranchIds.Contains(branchId) && companion.EmployeeId != viewer.EmployeeId)
                 {
                     errors.Add($"{title}: {companion.Name} does not work in {BranchName(branchId)}.");
                     continue;
@@ -126,8 +127,10 @@ internal sealed class JobTaskPlanner(ITrackingScopeRepository scopeRepository, I
                 coOrdinatedBy = companion.EmployeeId;
             }
 
-            // D6: only places with a verified location (every tagged place counts as verified for now)
-            if (location is null)
+            // D6: a group, member, OD member or employee without a location still gets a task, created without a target, to
+            // capture the location at the visit (groups/{id}/location, members/{id}/location or employees/{id}/location fill
+            // the target). A branch without a location is still skipped.
+            if (location is null && kind == TaskTargetKind.Branch)
             {
                 skipped.Add(new SkippedTask(title, "Location not verified"));
                 continue;

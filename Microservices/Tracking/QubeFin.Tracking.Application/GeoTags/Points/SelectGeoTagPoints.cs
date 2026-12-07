@@ -69,7 +69,7 @@ internal sealed class SelectGeoTagPointsQueryHandler(ITrackingScopeRepository sc
             r.Id,
             r.Name ?? string.Empty,
             r.Code,
-            GeoTagPointRules.LocationOf(r),
+            GeoTagPointRules.LocationOf(r)!,   // Map / Select: only tagged places
             radius,
             GeoTagPointRules.AvailabilityOf(r))).ToList();
 

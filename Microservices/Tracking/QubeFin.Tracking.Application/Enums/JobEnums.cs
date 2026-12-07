@@ -10,7 +10,9 @@ public enum TaskType
     MemberVisit,
     OdFollowUp,
     LeadSourcing,
-    Survey
+    Survey,
+    // A visit to an employee's home (target kind Employee)
+    EmployeeVisit
 }
 
 public enum JobStatus
@@ -43,7 +45,9 @@ public enum TaskTargetKind
     OdMember,
     GroupCentre,
     Branch,
-    Custom
+    Custom,
+    // An employee's home (Tbl_Employee.PresentLocation)
+    Employee
 }
 
 public enum TaskPriority
