@@ -38,7 +38,7 @@ public class EwsEndpoints : IEndpoint
             return result.ToHttpResult();
         })
         .WithSummary("Get the EWS details of an OD follow-up task")
-        .WithDescription("For an OdFollowUp task: the values filled in automatically (group, borrower, loan, disbursement date, loan amount, outstanding, overdue, borrower status, previous follow-up date, the signed-in employee), the signed-in employee, who is the responsible officer, and the saved EWS once the task is completed (Tracking.USP_GetEwsTaskInfo, USP_GetEwsTaskResult). Other task types return 400.")
+        .WithDescription("For an OdFollowUp task: the values filled in automatically (group, borrower, loan, disbursement date, loan amount, outstanding, overdue, borrower status, previous follow-up date, the signed-in employee), the signed-in employee, who is the responsible officer, and the saved EWS once the task is completed (Tracking.USP_GetEwsTaskInfo, USP_GetEwsTaskResult). Viewable by the assignee and anyone whose scope covers the task's branch; only the assignee can complete it. Other task types return 400.")
         .WithTags("EWS")
         .RequireAuthorization();
     }

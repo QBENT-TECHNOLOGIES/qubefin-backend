@@ -1,3 +1,4 @@
+using QubeFin.Persistence.Models.Tracking;
 using QubeFin.Tracking.Application.Enums;
 
 namespace QubeFin.Tracking.Application.Ews;
@@ -31,6 +32,7 @@ public record EwsLookupsResponse(
 public record EwsBorrowerResponse(
     string? GroupName,
     string? GroupCode,
+    Guid? BorrowerId,
     string? BorrowerName,
     string? BorrowerCode,
     Guid? LoanId,
@@ -74,6 +76,8 @@ public record EwsTaskInfoResponse(
     Guid TaskId,
     string TaskNo,
     string Status,
+    string? TargetName,
+    GeoPoint? TargetLocation,
     EwsBorrowerResponse Borrower,
     EwsEmployeeResponse Employee,
     EwsSavedResponse? Saved);

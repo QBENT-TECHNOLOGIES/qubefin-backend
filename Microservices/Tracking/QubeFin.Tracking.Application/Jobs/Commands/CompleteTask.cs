@@ -24,7 +24,6 @@ public class CompleteTaskRequest
     public bool? MemberAvailable { get; set; }
     // Paid | PartialPaid | NotPaid. When missing, Paid true / false is used (true = Paid, false = NotPaid).
     public PaymentStatus? PaymentStatus { get; set; }
-    public bool? Paid { get; set; }
     public decimal? AmountCollected { get; set; }
     public DateOnly? PtpDate { get; set; }
     // EWS details: required for an OD follow-up (OdFollowUp), never read for any other task type
@@ -86,8 +85,7 @@ internal sealed class CompleteTaskCommandHandler(
 
         var request = command.Request;
         var isOdFollowUp = task.TaskType == nameof(TaskType.OdFollowUp);
-        var payment = request.PaymentStatus
-            ?? (request.Paid is { } paid ? (paid ? PaymentStatus.Paid : PaymentStatus.NotPaid) : null);
+        var payment = request.PaymentStatus;
         if (isOdFollowUp)
         {
             if (request.MemberAvailable is null) return new ValidationError("Say whether the member was available.");

@@ -27,7 +27,7 @@ public class GetEwsTaskInfoQueryValidator : AbstractValidator<GetEwsTaskInfoQuer
 #region --- HANDLER ---
 // Opening an OD follow-up task: the automatic values (group, borrower, loan, status, previous follow-up, the signed-in employee),
 // the signed-in employee (the responsible officer is whoever completes the task), and the saved EWS once the task is completed.
-// For the job's assignee, or anyone whose scope covers the task's branch (an Admin sees all).
+// Viewable by the job's assignee or anyone whose scope covers the task's branch (an Admin sees all); only the assignee can complete it.
 internal sealed class GetEwsTaskInfoQueryHandler(
     ITrackingScopeRepository scopeRepository,
     IEwsRepository ewsRepository) : IRequestHandler<GetEwsTaskInfoQuery, Result<EwsTaskInfoResponse>>
@@ -52,8 +52,12 @@ internal sealed class GetEwsTaskInfoQueryHandler(
             info.TaskId,
             info.TaskNo,
             info.TaskStatus,
+            info.TargetName,
+            info.TargetLatitude.HasValue && info.TargetLongitude.HasValue
+                ? new GeoPoint(Math.Round((decimal)info.TargetLatitude.Value, 6), Math.Round((decimal)info.TargetLongitude.Value, 6))
+                : null,
             new EwsBorrowerResponse(
-                info.GroupName, info.GroupCode, info.BorrowerName, info.BorrowerCode, info.LoanId, info.LoanNo,
+                info.GroupName, info.GroupCode, info.BorrowerId, info.BorrowerName, info.BorrowerCode, info.LoanId, info.LoanNo,
                 info.DisbursementDate, info.LoanAmount, info.LoanOutstanding, info.OverdueAmount, info.DpdDays,
                 info.BorrowerStatus, info.PreviousFollowUpDate),
             new EwsEmployeeResponse(info.EmployeeId, info.EmployeeCode, info.EmployeeName, info.Designation),

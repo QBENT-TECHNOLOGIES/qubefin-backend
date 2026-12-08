@@ -18,11 +18,15 @@ public class EwsTaskInfoResult
     public string TaskNo { get; set; } = null!;
     public string TaskType { get; set; } = null!;
     public string TaskStatus { get; set; } = null!;
+    public string? TargetName { get; set; }
+    public double? TargetLatitude { get; set; }
+    public double? TargetLongitude { get; set; }
     public Guid BranchId { get; set; }
     public Guid AssigneeId { get; set; }
     public string? GroupName { get; set; }
     public string? GroupCode { get; set; }
     public string? BorrowerName { get; set; }
+    public Guid? BorrowerId { get; set; }
     public string? BorrowerCode { get; set; }
     public Guid? LoanId { get; set; }
     public string? LoanNo { get; set; }
