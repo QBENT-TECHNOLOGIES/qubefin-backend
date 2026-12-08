@@ -77,8 +77,8 @@ internal sealed class UpdateEmployeePersonalCommandHandler(
         //}
 
         employee.UpdatePersonalInfo(
-            new PersonalInfo(employee.Code, request.Salutation, request.FirstName, request.MiddleName, request.LastName, request.FatherName, request.MotherName, request.HusbandName,
-                request.DateOfBirth, request.Gender, request.Religion, request.Caste, request.Nationality, request.BloodGroup, request.DisablityType, request.MaritalStatus),
+            new PersonalInfo(employee.Code, request.Salutation.NullIfBlank(), request.FirstName, request.MiddleName.NullIfBlank(), request.LastName, request.FatherName.NullIfBlank(), request.MotherName.NullIfBlank(), request.HusbandName.NullIfBlank(),
+                request.DateOfBirth, request.Gender, request.Religion.NullIfBlank(), request.Caste.NullIfBlank(), request.Nationality, request.BloodGroup.NullIfBlank(), request.DisablityType.NullIfBlank(), request.MaritalStatus.NullIfBlank()),
             request.UserId
             );
 
