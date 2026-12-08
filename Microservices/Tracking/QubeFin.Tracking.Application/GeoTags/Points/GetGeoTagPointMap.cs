@@ -55,7 +55,7 @@ internal sealed class GetGeoTagPointMapQueryHandler(ITrackingScopeRepository sco
             r.Name ?? string.Empty,
             r.Code,
             request.OrganizationUnitId!.Value,
-            GeoTagPointRules.LocationOf(r),
+            GeoTagPointRules.LocationOf(r)!,   // Map / Select: only tagged places
             radius,
             r.Verified,
             r.CreditOfficerId,

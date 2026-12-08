@@ -30,7 +30,9 @@ public record GeoTagPointQuery(
     bool IncludeSummary = false,
     int? Zoom = null,
     int MaxPoints = 1500,
-    int Limit = 2000);
+    int Limit = 2000,
+    // List only: All (default) | Tagged | Untagged
+    string Tagging = "All");
 
 // The rows plus the OUTPUT values: SummaryJson (List with summary), MapMode / ClustersJson (Map), Truncated (Map, Select)
 public record GeoTagPointQueryResult(

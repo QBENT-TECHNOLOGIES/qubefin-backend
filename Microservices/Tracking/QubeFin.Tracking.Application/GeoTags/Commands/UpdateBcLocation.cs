@@ -22,7 +22,9 @@ public class UpdateBcLocationRequest
 public enum BcPlace
 {
     Group,
-    Member
+    Member,
+    // An employee's home (Tbl_Employee.PresentLocation): anyone with access to Tracking may set it
+    Employee
 }
 
 public record UpdateBcLocationCommand(Guid UserId, BcPlace Place, Guid Id, UpdateBcLocationRequest Request) : IRequest<Result<string>>;
@@ -49,8 +51,9 @@ public class UpdateBcLocationCommandValidator : AbstractValidator<UpdateBcLocati
 #endregion
 
 #region --- HANDLER ---
-// Sets a group's or member's location with the photo taken there, and records who did it (TaggedBy / TaggedOn).
-// Allowed for whoever holds the group's mapped designation (the CO) and the Branch, Area or Divisional Manager above it.
+// Sets a group's, member's or employee's location with the photo taken there, and records who did it (TaggedBy / TaggedOn).
+// Groups and members: whoever holds the group's mapped designation (the CO) and the Branch, Area or Divisional Manager above it.
+// Employees: anyone with access to Tracking.
 internal sealed class UpdateBcLocationCommandHandler(
     ITrackingScopeRepository scopeRepository,
     IGeoTagRepository geoTagRepository,
@@ -63,14 +66,28 @@ internal sealed class UpdateBcLocationCommandHandler(
         if (viewer is null) return new ForbiddenError("You do not have access to Tracking.");
 
         var target = await geoTagRepository.FindGeoTagAsync(command.Id, viewer.EmployeeId, cancellationToken);
-        var isExpectedPlace = target is not null && (command.Place == BcPlace.Group
-            ? target.Kind == "GroupCentre"
-            : target.Kind is "Member" or "OdMember");
-        if (!isExpectedPlace) return new RecordNotFoundError(command.Place == BcPlace.Group ? "Group not found" : "Member not found");
-        if (!GeoTagRules.CanEdit(viewer, target!)) return new ForbiddenError("You cannot change this location.");
+        var place = command.Place switch
+        {
+            BcPlace.Group => "group",
+            BcPlace.Member => "member",
+            _ => "employee"
+        };
+        var isExpectedPlace = target is not null && command.Place switch
+        {
+            BcPlace.Group => target.Kind == "GroupCentre",
+            BcPlace.Member => target.Kind is "Member" or "OdMember",
+            _ => target.Kind == "EmployeeHome"
+        };
+        if (!isExpectedPlace) return new RecordNotFoundError(command.Place switch
+        {
+            BcPlace.Group => "Group not found",
+            BcPlace.Member => "Member not found",
+            _ => "Employee not found"
+        });
+        // Employees: everyone may set the location; groups and members keep their edit rule
+        if (command.Place != BcPlace.Employee && !GeoTagRules.CanEdit(viewer, target!)) return new ForbiddenError("You cannot change this location.");
 
-        // A group or member with a pending task keeps its location until that work is done, cancelled or moved
-        var place = command.Place == BcPlace.Group ? "group" : "member";
+        // A group, member or employee with a pending task keeps its location until that work is done, cancelled or moved
         var pendingTasks = await geoTagRepository.GetPendingTasksAtAsync(target!, cancellationToken);
         bool isLocationAvailable = await geoTagRepository.IsLocationAvailable(target.Kind, target.RefId);
         if (pendingTasks.Count > 0 && isLocationAvailable)
@@ -90,10 +107,11 @@ internal sealed class UpdateBcLocationCommandHandler(
         var location = new GeoPoint(command.Request.Latitude!.Value, command.Request.Longitude!.Value);
         var now = DateTime.Now;
         await geoTagRepository.UpdateLocationAsync(target!, location, photoKey, viewer.UserId, now, cancellationToken);
-        // Pending tasks created while this group or member had no location (target NULL) get the new location as their target
+        // Pending tasks created while this group, member or employee had no location (target NULL) get the new location as their target
         await geoTagRepository.FillPendingTaskTargetsAsync(target!, location, now, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
+        if (command.Place == BcPlace.Employee) return Result.Ok("Location updated for the employee.");
         var updated = await GeoTagRules.ReadBackAsync(scopeRepository, geoTagRepository, target!, cancellationToken);
         return Result.Ok($"Location updated for {place} {updated.Name}.");
     }

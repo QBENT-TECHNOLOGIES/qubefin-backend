@@ -18,7 +18,6 @@ public interface IFileStorageRepository
 // Tbl_Employee.LocationPhoto, Tbl_JobTask.PhotoUrl); the GET APIs turn it into a signed link with GetFileUrl.
 public class FileStorageRepository(IConfiguration configuration) : IFileStorageRepository
 {
-    private const string Root = "WeGrow/";
     private const string Folder = "Tracking/";
 
     // LocationPhoto holds 50 characters: a longer file name is shortened, keeping its extension
@@ -31,7 +30,7 @@ public class FileStorageRepository(IConfiguration configuration) : IFileStorageR
         await new TransferUtility(client).UploadAsync(new TransferUtilityUploadRequest
         {
             InputStream = stream,
-            Key = Root + Folder + storedName,
+            Key = Folder + storedName,
             BucketName = configuration["aws:bucket"],
             ContentType = contentType,
             CannedACL = S3CannedACL.PublicRead
@@ -50,7 +49,7 @@ public class FileStorageRepository(IConfiguration configuration) : IFileStorageR
         return client.GetPreSignedURL(new GetPreSignedUrlRequest
         {
             BucketName = configuration["aws:bucket"],
-            Key = Root + (key.Contains('/') ? key : Folder + key),
+            Key = (key.Contains('/') ? key : Folder + key),
             Expires = DateTime.UtcNow.AddMinutes(30)
         });
     }

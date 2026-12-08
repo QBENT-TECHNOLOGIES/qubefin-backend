@@ -84,8 +84,8 @@ internal static class GeoTagPointRules
         return $"POLYGON(({string.Join(", ", ring)}))";
     }
 
-    public static GeoPoint LocationOf(GeoTagPointRowResult r) =>
-        new(Math.Round((decimal)r.Lat!.Value, 6), Math.Round((decimal)r.Lng!.Value, 6));
+    public static GeoPoint? LocationOf(GeoTagPointRowResult r) =>
+        r.Lat.HasValue && r.Lng.HasValue ? new(Math.Round((decimal)r.Lat.Value, 6), Math.Round((decimal)r.Lng.Value, 6)) : null;
 
     public static AvailabilityResponse AvailabilityOf(GeoTagPointRowResult r)
     {

@@ -74,5 +74,21 @@ public class BcEndpoints : IEndpoint
         .WithDescription("multipart/form-data with Photo, Latitude and Longitude. Saves the home location and photo and records who tagged it.")
         .WithTags("Groups & Members")
         .RequireAuthorization();
+
+        app.MapPut("employees/{id:guid}/location", async (Guid id, [FromForm] UpdateBcLocationRequest request, ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new UpdateBcLocationCommand(userId, BcPlace.Employee, id, request), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .DisableAntiforgery()
+        .WithSummary("Update an employee's location")
+        .WithDescription("multipart/form-data with Photo, Latitude and Longitude. Saves the employee's home location (PresentLocation) and photo and records who tagged it. Anyone with Tracking access may do it. Refused while the employee already has a location and a pending task; pending tasks without a target get this location.")
+        .WithTags("Geo Tags")
+        .RequireAuthorization();
     }
 }

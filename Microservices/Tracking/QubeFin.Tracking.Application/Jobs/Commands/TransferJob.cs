@@ -90,9 +90,9 @@ internal sealed class TransferJobCommandHandler(
 
         var branches = await scopeRepository.GetBranchCodesAsync(selected.Select(t => t.BranchId), cancellationToken);
 
-        // D3: the new person must work in every branch the moving tasks are in
+        // D3: the new person must work in every branch the moving tasks are in (FIXED: not for an employee visit)
         var branchErrors = selected
-            .Where(t => !newAssignee.BranchIds.Contains(t.BranchId))
+            .Where(t => t.TaskType != nameof(TaskType.EmployeeVisit) && !newAssignee.BranchIds.Contains(t.BranchId))
             .Select(t => $"{t.TaskTitle}: {newAssignee.Name} does not work in {branches[t.BranchId].Name}.")
             .ToList();
         if (branchErrors.Count > 0) return new ValidationError(string.Join(" ", branchErrors));

@@ -79,6 +79,21 @@ public class GeoTagEndpoints : IEndpoint
             .WithDescription("The selectable places (Available or Warned; blocked places are never returned) matching the filters, for Select all (no area), Select in view (bounds) or Draw area (polygon of 3–200 points). Up to limit (1–2000, default 2000); truncated when more matched.")
             .WithTags("Geo Tags")
             .RequireAuthorization();
+
+            app.MapPost("geo-tags/employees/search", async (TaskEmployeeSearchRequest request, ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
+            {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+                var userId = principal.Identity.GetUserId();
+                var result = await sender.Send(new SearchTaskEmployeesQuery(userId, request), cancellationToken);
+                return result.ToHttpResult();
+            })
+            .WithSummary("Search employees for the task picker")
+            .WithDescription("Active employees (no separation date) in the user's scope, for an EmployeeVisit task (target kind Employee). Body: searchText (name, code, designation), isLocationTagged (true = location and photo saved, false = not yet, null = all), pageIndex, pageSize 1–100 (default 50). Sorted by name. Response: items (id, code, employeeName, designation, company, organizationUnit, isLocationAvailable) and totalRecords. For a task send kind Employee with originRefId = id. An employee without a location can be picked: the task is created without a target and the location is updated at the visit through employees/{id}/location.")
+            .WithTags("Geo Tags")
+            .RequireAuthorization();
         }
 
         app.MapPost("geo-tags/search", async (GeoTagSearchRequest request, ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
