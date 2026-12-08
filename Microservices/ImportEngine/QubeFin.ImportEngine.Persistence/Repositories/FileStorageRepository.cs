@@ -14,6 +14,11 @@ public interface IFileStorageRepository
 
 public class FileStorageRepository(IConfiguration configuration) : IFileStorageRepository
 {
+    private string Root =>
+        string.IsNullOrWhiteSpace(configuration["aws:rootFolder"])
+            ? string.Empty
+            : configuration["aws:rootFolder"]!.Trim('/') + "/";
+
     public async Task<string> UploadFileAsync(Stream stream, string key, string contentType, CancellationToken cancellationToken = default, string? folder = null)
     {
         try
@@ -25,7 +30,7 @@ public class FileStorageRepository(IConfiguration configuration) : IFileStorageR
                 var uploadRequest = new TransferUtilityUploadRequest
                 {
                     InputStream = stream,
-                    Key = (!string.IsNullOrEmpty(folder) ? $"{folder}/" : "") + uploadName,
+                    Key = Root + (!string.IsNullOrEmpty(folder) ? $"{folder}/" : "") + uploadName,
                     BucketName = $@"{configuration["aws:bucket"]}",
                     CannedACL = S3CannedACL.PublicRead
                 };
@@ -46,7 +51,7 @@ public class FileStorageRepository(IConfiguration configuration) : IFileStorageR
         var request = new GetPreSignedUrlRequest
         {
             BucketName = $@"{configuration["aws:bucket"]}",
-            Key = key,
+            Key = Root + key,
             Expires = DateTime.UtcNow.AddMinutes(30)
         };
         return await Task.FromResult(s3Client.GetPreSignedURL(request));

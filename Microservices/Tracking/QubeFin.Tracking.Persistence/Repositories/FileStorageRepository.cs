@@ -11,14 +11,13 @@ public interface IFileStorageRepository
     Task<string> UploadFileAsync(Stream stream, string fileName, string contentType, CancellationToken cancellationToken = default);
     string? GetFileUrl(string? key);
 }
-
-// Same bucket and settings as HRMS (aws:awsAccessKeyId, aws:awsSecretAccessKey, aws:region, aws:bucket), and the same naming
-// as the HRMS leave request upload: the stored name is "{ticks}_{file name}", e.g. "639304524813277536_photo_2.jpg", and the
-// file is at WeGrow/Tracking/{stored name}. Only the stored name goes in the database (Tbl_BCGroup / Tbl_BCMember /
-// Tbl_Employee.LocationPhoto, Tbl_JobTask.PhotoUrl); the GET APIs turn it into a signed link with GetFileUrl.
 public class FileStorageRepository(IConfiguration configuration) : IFileStorageRepository
 {
     private const string Folder = "Tracking/";
+    private string Root =>
+        string.IsNullOrWhiteSpace(configuration["aws:rootFolder"])
+            ? string.Empty
+            : configuration["aws:rootFolder"]!.Trim('/') + "/";
 
     // LocationPhoto holds 50 characters: a longer file name is shortened, keeping its extension
     private const int MaxStoredName = 50;
@@ -30,7 +29,7 @@ public class FileStorageRepository(IConfiguration configuration) : IFileStorageR
         await new TransferUtility(client).UploadAsync(new TransferUtilityUploadRequest
         {
             InputStream = stream,
-            Key = Folder + storedName,
+            Key = Root + Folder + storedName,
             BucketName = configuration["aws:bucket"],
             ContentType = contentType,
             CannedACL = S3CannedACL.PublicRead
@@ -49,7 +48,7 @@ public class FileStorageRepository(IConfiguration configuration) : IFileStorageR
         return client.GetPreSignedURL(new GetPreSignedUrlRequest
         {
             BucketName = configuration["aws:bucket"],
-            Key = (key.Contains('/') ? key : Folder + key),
+            Key = Root + (key.Contains('/') ? key : Folder + key),
             Expires = DateTime.UtcNow.AddMinutes(30)
         });
     }
