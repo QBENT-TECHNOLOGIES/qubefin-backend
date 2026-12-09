@@ -9,47 +9,47 @@ public partial class TblLoanSettingParameter
 
     public Guid LoanProductId { get; set; }
 
-    public decimal? MinLoanAmount { get; set; }
+    public string TenureUnit { get; set; } = null!;
 
-    public decimal? MaxLoanAmount { get; set; }
+    public int Tenure { get; set; }
 
-    public decimal? MinInterestRate { get; set; }
+    public decimal MinLoanAmount { get; set; }
 
-    public decimal? MaxInterestRate { get; set; }
+    public decimal MaxLoanAmount { get; set; }
 
-    public decimal? MinLoginFees { get; set; }
+    public decimal MinInterestRate { get; set; }
 
-    public decimal? MaxLoginFees { get; set; }
+    public decimal MaxInterestRate { get; set; }
 
-    public string? InstallmentPeriod { get; set; }
+    public decimal DefaultInterestRate { get; set; }
 
-    public string? Factor { get; set; }
+    public string CalculationMethod { get; set; } = null!;
 
-    public int? MinAge { get; set; }
-
-    public int? MaxAge { get; set; }
+    public string InterestAccrualFrequency { get; set; } = null!;
 
     public decimal? ProcessingFeePercent { get; set; }
 
-    public decimal? ProcessingFeeCgstpercent { get; set; }
-
     public decimal? ProcessingFeeSgstpercent { get; set; }
+
+    public decimal? ProcessingFeeCgstpercent { get; set; }
 
     public decimal? ProcessingFeeIgstpercent { get; set; }
 
-    public decimal? InspectionChargePercent { get; set; }
+    public decimal? InsurancePremiumCharge { get; set; }
 
-    public decimal? MortalityCoveragePercent { get; set; }
+    public decimal? DocumentationCharge { get; set; }
 
-    public decimal? CersaiCharge { get; set; }
+    public decimal? CreditBureauCharges { get; set; }
 
-    public decimal? CersaiCgstpercent { get; set; }
+    public decimal? ValuationCharges { get; set; }
 
-    public decimal? CersaiSgstpercent { get; set; }
+    public decimal? LegalVerificationCharges { get; set; }
 
-    public decimal? DocumentCharge { get; set; }
+    public decimal? PenaltyCharge { get; set; }
+
+    public decimal? ForeclosureCharge { get; set; }
 
     public DateOnly EffectedFrom { get; set; }
 
-    public virtual TblLoanProduct LoanProduct { get; set; } = null!;
+    public DateOnly? EffectedTo { get; set; }
 }

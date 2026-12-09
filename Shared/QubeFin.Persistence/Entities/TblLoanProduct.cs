@@ -11,51 +11,81 @@ public partial class TblLoanProduct
 
     public string Alias { get; set; } = null!;
 
-    public string? ProductCode { get; set; }
+    public string ProductCode { get; set; } = null!;
+
+    public Guid LoanTypeId { get; set; }
 
     public bool IsActive { get; set; }
 
-    public bool IsPropertyLoan { get; set; }
+    public string Methodology { get; set; } = null!;
 
-    public bool HavingLegalStep { get; set; }
+    public bool TopupAllowed { get; set; }
 
-    public bool BpiChargeApplied { get; set; }
+    public string RepaymentFrequency { get; set; } = null!;
 
-    public bool LoginFeesApplied { get; set; }
+    public int MoratoriumPeriodInMonth { get; set; }
 
-    public bool EnachRequired { get; set; }
+    public string HolidayAdjustmentType { get; set; } = null!;
 
-    public string PaymentSchedule { get; set; } = null!;
+    public bool PartialCollectionAllowed { get; set; }
 
-    public Guid? AccountGroupId { get; set; }
+    public bool AdvanceCollectionAllowed { get; set; }
 
-    public Guid? PrincipalGlaccount { get; set; }
+    public bool PrepaymentCollectionAllowed { get; set; }
 
-    public Guid? InterestGlaccount { get; set; }
+    public int MinApplicantAge { get; set; }
 
-    public Guid? InsuranceGlaccount { get; set; }
+    public int MaxApplicantAge { get; set; }
 
-    public Guid? Sgstglaccount { get; set; }
+    public int MinCoApplicantAge { get; set; }
+
+    public int MaxCoApplicantAge { get; set; }
+
+    public decimal? MaxHouseholdIncome { get; set; }
+
+    public decimal? MaxFoirPercent { get; set; }
+
+    public decimal? MaxHouseholdIndebtedness { get; set; }
+
+    public int? MaxNumberOfLenders { get; set; }
+
+    public string? ResidenceType { get; set; }
+
+    public int? MinResidencePeriodInMonth { get; set; }
+
+    public int? MinBusinessExperienceInMonth { get; set; }
+
+    public int? MaxDistanceFromBranch { get; set; }
+
+    public bool NomineeRequired { get; set; }
+
+    public bool GroupMembershipRequired { get; set; }
+
+    public bool CreditBureauCheck { get; set; }
+
+    public int MaxBureauReportValidityInDays { get; set; }
+
+    public Guid PrincipalGlaccount { get; set; }
+
+    public Guid InterestGlaccount { get; set; }
+
+    public Guid? ProcessingFeesGlaccount { get; set; }
+
+    public Guid? Sgstgglaccount { get; set; }
 
     public Guid? Cgstglaccount { get; set; }
 
     public Guid? Igstglaccount { get; set; }
 
-    public Guid? ProcessingFeesGlaccount { get; set; }
+    public Guid? InsuranceGlaccount { get; set; }
 
-    public Guid? CbinspectionGlaccount { get; set; }
+    public Guid? DocumentationGlaccount { get; set; }
 
     public Guid? LoanWriteOffGlaccount { get; set; }
 
     public Guid? LoanRecoveryGlaccount { get; set; }
 
     public Guid? RoundoffGlaccount { get; set; }
-
-    public Guid? CersaiGlaccount { get; set; }
-
-    public Guid? DocumentGlaccount { get; set; }
-
-    public Guid? BpiGlaccount { get; set; }
 
     public Guid CreatedBy { get; set; }
 
@@ -65,15 +95,5 @@ public partial class TblLoanProduct
 
     public DateTime? LastModifiedOn { get; set; }
 
-    public virtual TblAccountGroup? AccountGroup { get; set; }
-
-    public virtual ICollection<TblLoanApplication> TblLoanApplications { get; set; } = new List<TblLoanApplication>();
-
-    public virtual ICollection<TblLoanProductQuestion> TblLoanProductQuestions { get; set; } = new List<TblLoanProductQuestion>();
-
-    public virtual ICollection<TblLoanProductStep> TblLoanProductSteps { get; set; } = new List<TblLoanProductStep>();
-
-    public virtual ICollection<TblLoanSettingParameter> TblLoanSettingParameters { get; set; } = new List<TblLoanSettingParameter>();
-
-    public virtual ICollection<TblLoanWorkflow> TblLoanWorkflows { get; set; } = new List<TblLoanWorkflow>();
+    public virtual TblLoanType LoanType { get; set; } = null!;
 }

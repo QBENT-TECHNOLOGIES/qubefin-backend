@@ -70,21 +70,21 @@ public partial class TblBranchSurvey
 
     public decimal? AgriculturePercent { get; set; }
 
-    public int? AgriculturalLabour { get; set; }
+    public decimal? AgriculturalLabour { get; set; }
 
-    public int? DairyLivestock { get; set; }
+    public decimal? DairyLivestock { get; set; }
 
-    public int? SmallBusiness { get; set; }
+    public decimal? SmallBusiness { get; set; }
 
-    public int? PettyTrade { get; set; }
+    public decimal? PettyTrade { get; set; }
 
-    public int? CottageSmallIndustries { get; set; }
+    public decimal? CottageSmallIndustries { get; set; }
 
-    public int? TransportActivities { get; set; }
+    public decimal? TransportActivities { get; set; }
 
-    public int? ServiceHolders { get; set; }
+    public decimal? ServiceHolders { get; set; }
 
-    public int? DailyWageEarners { get; set; }
+    public decimal? DailyWageEarners { get; set; }
 
     public string? OtherIncomeGeneratingActivities { get; set; }
 
@@ -216,7 +216,17 @@ public partial class TblBranchSurvey
 
     public DateTime? LastModifiedOn { get; set; }
 
+    public string? SurveyorComments { get; set; }
+
+    public Guid? CreatedOrganizationUnitId { get; set; }
+
+    public string? PoliceStation { get; set; }
+
     public virtual TblAdministrativeUnit AdministrativeUnit { get; set; } = null!;
 
+    public virtual TblOrganizationUnit? CreatedOrganizationUnit { get; set; }
+
     public virtual TblSurvey Survey { get; set; } = null!;
+
+    public virtual ICollection<TblBranchSurveyCompetitor> TblBranchSurveyCompetitors { get; set; } = new List<TblBranchSurveyCompetitor>();
 }

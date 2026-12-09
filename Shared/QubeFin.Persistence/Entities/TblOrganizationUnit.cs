@@ -67,6 +67,8 @@ public partial class TblOrganizationUnit
 
     public virtual ICollection<TblBcgroup> TblBcgroups { get; set; } = new List<TblBcgroup>();
 
+    public virtual ICollection<TblBranchSurvey> TblBranchSurveys { get; set; } = new List<TblBranchSurvey>();
+
     public virtual ICollection<TblDesignation> TblDesignations { get; set; } = new List<TblDesignation>();
 
     public virtual ICollection<TblEmployeeLop> TblEmployeeLops { get; set; } = new List<TblEmployeeLop>();
@@ -83,5 +85,11 @@ public partial class TblOrganizationUnit
 
     public virtual ICollection<TblLoanApplication> TblLoanApplications { get; set; } = new List<TblLoanApplication>();
 
+    public virtual ICollection<TblLoanProductBranch> TblLoanProductBranches { get; set; } = new List<TblLoanProductBranch>();
+
+    public virtual ICollection<TblMemberTransfer> TblMemberTransfers { get; set; } = new List<TblMemberTransfer>();
+
     public virtual ICollection<TblPayRoll> TblPayRolls { get; set; } = new List<TblPayRoll>();
+
+    public virtual ICollection<TblSurvey> TblSurveys { get; set; } = new List<TblSurvey>();
 }

@@ -31,7 +31,7 @@ public partial class TblMember
 
     public string? SpouseName { get; set; }
 
-    public DateOnly DateOfBirth { get; set; }
+    public DateOnly? DateOfBirth { get; set; }
 
     public string? Gender { get; set; }
 
@@ -45,9 +45,13 @@ public partial class TblMember
 
     public string? Occupation { get; set; }
 
+    public string? Nationality { get; set; }
+
     public string MobileNo { get; set; } = null!;
 
     public bool IsMobileVerified { get; set; }
+
+    public string? AlternateMobileNo { get; set; }
 
     public string AadharNo { get; set; } = null!;
 
@@ -62,6 +66,8 @@ public partial class TblMember
     public Guid? GroupId { get; set; }
 
     public Guid? DesignationId { get; set; }
+
+    public DateTime? AdmissionDate { get; set; }
 
     public Guid CreatedBy { get; set; }
 
@@ -79,9 +85,13 @@ public partial class TblMember
 
     public virtual ICollection<TblCreditDatum> TblCreditData { get; set; } = new List<TblCreditDatum>();
 
+    public virtual ICollection<TblGroupBorrower> TblGroupBorrowers { get; set; } = new List<TblGroupBorrower>();
+
     public virtual ICollection<TblLoanApplication> TblLoanApplications { get; set; } = new List<TblLoanApplication>();
 
     public virtual ICollection<TblMemberAddress> TblMemberAddresses { get; set; } = new List<TblMemberAddress>();
 
     public virtual ICollection<TblMemberDocument> TblMemberDocuments { get; set; } = new List<TblMemberDocument>();
+
+    public virtual TblMemberTransfer? TblMemberTransfer { get; set; }
 }
