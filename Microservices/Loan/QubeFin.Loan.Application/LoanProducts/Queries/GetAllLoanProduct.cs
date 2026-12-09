@@ -1,9 +1,9 @@
 using FluentResults;
 using MediatR;
-using QubeFin.LoanSettings.Persistence.Repositories;
-using QubeFin.Persistence.Models.LoanSettings;
+using QubeFin.Loan.Persistence.Repositories;
+using QubeFin.Persistence.Models.Loan;
 
-namespace QubeFin.LoanSettings.Application.LoanProducts.Queries
+namespace QubeFin.Loan.Application.LoanProducts.Queries
 {
     public record GetAllLoanProductQuery() : IRequest<Result<IEnumerable<LoanProduct>>>;
 

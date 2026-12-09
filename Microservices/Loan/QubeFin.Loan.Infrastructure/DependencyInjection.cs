@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
-namespace QubeFin.LoanSettings.Infrastructure;
+namespace QubeFin.Loan.Infrastructure;
 
 public static class DependencyInjection
 {

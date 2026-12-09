@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
-namespace QubeFin.LoanSettings.Application;
+namespace QubeFin.Loan.Application;
 
 public static class DependencyInjection
 {

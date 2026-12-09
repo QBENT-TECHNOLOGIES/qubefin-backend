@@ -1,7 +1,7 @@
-using QubeFin.Persistence.Models.LoanSettings;
+using QubeFin.Persistence.Models.Loan;
 using Entity = QubeFin.Persistence.Entities.TblLoanProduct;
 
-namespace QubeFin.Persistence.Mappers.LoanSettings;
+namespace QubeFin.Persistence.Mappers.Loan;
 
 public static class LoanProductMapper
 {

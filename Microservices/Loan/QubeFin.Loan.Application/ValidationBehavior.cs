@@ -1,7 +1,7 @@
 using FluentValidation;
 using MediatR;
 
-namespace QubeFin.LoanSettings.Application
+namespace QubeFin.Loan.Application
 {
     public class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidator<TRequest>> validators) : IPipelineBehavior<TRequest, TResponse>
         where TRequest : notnull

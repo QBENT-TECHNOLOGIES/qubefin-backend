@@ -1,4 +1,4 @@
-namespace QubeFin.Persistence.Models.LoanSettings;
+namespace QubeFin.Persistence.Models.Loan;
 
 public class LoanProduct
 {

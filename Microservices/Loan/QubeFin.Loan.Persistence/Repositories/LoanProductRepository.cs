@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Persistence;
-using QubeFin.Persistence.Mappers.LoanSettings;
-using QubeFin.Persistence.Models.LoanSettings;
+using QubeFin.Persistence.Mappers.Loan;
+using QubeFin.Persistence.Models.Loan;
 
-namespace QubeFin.LoanSettings.Persistence.Repositories;
+namespace QubeFin.Loan.Persistence.Repositories;
 
 public interface ILoanProductRepository
 {

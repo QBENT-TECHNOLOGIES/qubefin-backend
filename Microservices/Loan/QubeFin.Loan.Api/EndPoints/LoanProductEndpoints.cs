@@ -1,9 +1,9 @@
 using MediatR;
 using QubeFin.Core.Endpoint;
 using QubeFin.Core.Results;
-using QubeFin.LoanSettings.Application.LoanProducts.Queries;
+using QubeFin.Loan.Application.LoanProducts.Queries;
 
-namespace QubeFin.LoanSettings.Api.EndPoints;
+namespace QubeFin.Loan.Api.EndPoints;
 
 public class LoanProductEndpoints : IEndpoint
 {

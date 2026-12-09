@@ -2,10 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using QubeFin.Core.Security;
-using QubeFin.LoanSettings.Persistence.Repositories;
+using QubeFin.Loan.Persistence.Repositories;
 using QubeFin.Persistence;
 
-namespace QubeFin.LoanSettings.Persistence;
+namespace QubeFin.Loan.Persistence;
 
 public static class DependencyInjection
 {

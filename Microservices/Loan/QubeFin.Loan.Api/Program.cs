@@ -1,14 +1,14 @@
 using QubeFin.Core.Endpoint;
 using QubeFin.Core.OpenApi;
 using QubeFin.Core.Settings;
-using QubeFin.LoanSettings.Application;
-using QubeFin.LoanSettings.Infrastructure;
-using QubeFin.LoanSettings.Persistence;
+using QubeFin.Loan.Application;
+using QubeFin.Loan.Infrastructure;
+using QubeFin.Loan.Persistence;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddQubeFinOpenApi("QubeFin LoanSettings API");
+builder.Services.AddQubeFinOpenApi("QubeFin Loan API");
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
 
@@ -23,13 +23,13 @@ var app = builder.Build();
 
 app.MapOpenApi();
 
-app.UseQubeFinSwaggerUi("QubeFin LoanSettings API");
+app.UseQubeFinSwaggerUi("QubeFin Loan API");
 app.MapEndpoints();
 
 app.MapScalarApiReference(options =>
 {
     options.Servers = [];
-    options.Title = "QubeFin LoanSettings API";
+    options.Title = "QubeFin Loan API";
 });
 
 app.Run();
