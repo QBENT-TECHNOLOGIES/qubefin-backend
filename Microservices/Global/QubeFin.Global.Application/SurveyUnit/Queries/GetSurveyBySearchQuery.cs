@@ -9,7 +9,7 @@ using QubeFin.Persistence.Models.Global;
 namespace QubeFin.Global.Application.SurveyUnit.Queries;
 
 #region --- QUERY ---
-public record GetSurveyBySearchQuery(SurveySearchParam searchParam) : IRequest<GetSurveyBySearchResponse>;
+public record GetSurveyBySearchQuery(SurveySearchParam searchParam, Guid employeeId, Guid userId) : IRequest<GetSurveyBySearchResponse>;
 #endregion
 
 #region --- RESPONSE ---
@@ -33,14 +33,19 @@ internal sealed class GetSurveyBySearchQueryHandler(QubeFinDataContext context) 
     public async Task<GetSurveyBySearchResponse> Handle(GetSurveyBySearchQuery request, CancellationToken cancellationToken)
     {
         var surveySearchResults = await context.Set<SurveyResults>()
-          .FromSqlRaw("EXEC [Global].[USP_FilteredSurvey] @SearchText, @SortOn, @SortDirection, @PageIndex, @PageSize, @UserId, @EmployeeId",
+          .FromSqlRaw("EXEC [Global].[USP_FilteredSurvey] @SurveyType, @SurveyFrom, @SurveyTo, @SurveyStatus, @SearchText, @SortOn, @SortDirection, @PageIndex, @PageSize, @UserId, @EmployeeId",
+            new SqlParameter("@SurveyType", request.searchParam.SurveyType ?? ""),
+            new SqlParameter("@SurveyFrom", request.searchParam.SurveyFrom ?? (object)DBNull.Value),
+            new SqlParameter("@SurveyTo", request.searchParam.SurveyTo ?? (object)DBNull.Value),
+            new SqlParameter("@SurveyStatus", request.searchParam.Status ?? ""),
+
             new SqlParameter("@SearchText", request.searchParam.SearchText ?? ""),
             new SqlParameter("@SortOn", request.searchParam.SortOn ?? ""),
             new SqlParameter("@SortDirection", request.searchParam.SortDirection ?? ""),
             new SqlParameter("@PageIndex", request.searchParam.PageIndex),
             new SqlParameter("@PageSize", request.searchParam.PageSize),
-            new SqlParameter("@UserId", request.searchParam.UserId),
-            new SqlParameter("@EmployeeId", request.searchParam.EmployeeId)
+            new SqlParameter("@UserId", request.userId),
+            new SqlParameter("@EmployeeId", request.employeeId)
             )
           .AsNoTracking()
           .ToListAsync(cancellationToken);

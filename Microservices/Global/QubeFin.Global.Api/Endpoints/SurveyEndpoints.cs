@@ -15,9 +15,9 @@ namespace QubeFin.Global.Api.Endpoints
         {
             app.MapPost("surveys/search", async (SurveySearchParam searchParam, ClaimsPrincipal principal, ISender sender) =>
             {
-                searchParam.EmployeeId = principal.Identity.GetEmployeeId();
-                searchParam.UserId = principal.Identity.GetUserId();
-                var searchResults = await sender.Send(new GetSurveyBySearchQuery(searchParam));
+                var employeeId = principal.Identity.GetEmployeeId();
+                var userId = principal.Identity.GetUserId();
+                var searchResults = await sender.Send(new GetSurveyBySearchQuery(searchParam, employeeId, userId));
                 return Results.Ok(searchResults);
             })
             .WithSummary("Search All Surveys")
