@@ -38,6 +38,12 @@
     <Project Path="Microservices/ImportEngine/QubeFin.ImportEngine.Persistence/QubeFin.ImportEngine.Persistence.csproj" />
     <Project Path="Microservices/ImportEngine/QubeFin.ImportEngine.Tests/QubeFin.ImportEngine.Tests.csproj" />
   </Folder>
+  <Folder Name="/Microservices/LoanSettings/">
+    <Project Path="Microservices/LoanSettings/QubeFin.LoanSettings.Api/QubeFin.LoanSettings.Api.csproj" />
+    <Project Path="Microservices/LoanSettings/QubeFin.LoanSettings.Application/QubeFin.LoanSettings.Application.csproj" />
+    <Project Path="Microservices/LoanSettings/QubeFin.LoanSettings.Infrastructure/QubeFin.LoanSettings.Infrastructure.csproj" />
+    <Project Path="Microservices/LoanSettings/QubeFin.LoanSettings.Persistence/QubeFin.LoanSettings.Persistence.csproj" />
+  </Folder>
   <Folder Name="/Microservices/Payroll/">
     <Project Path="Microservices/Payroll/QubeFin.Payroll.Api/QubeFin.Payroll.Api.csproj" />
     <Project Path="Microservices/Payroll/QubeFin.Payroll.Application/QubeFin.Payroll.Application.csproj" />

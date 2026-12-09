@@ -65,6 +65,7 @@ nunit-*.xml
 /Microservices/ImportEngine/QubeFin.ImportEngine.Api/appsettings.json
 /Microservices/Tracking/QubeFin.Tracking.Api/appsettings.json
 /Microservices/Report/QubeFin.Report.Api/appsettings.json
+/Microservices/LoanSettings/QubeFin.LoanSettings.Api/appsettings.json
 
 /Microservices/Report/QubeFin.Report.Api
 
@@ -79,3 +80,4 @@ nunit-*.xml
 /Microservices/ImportEngine/QubeFin.ImportEngine.Api/Properties/PublishProfiles
 /Microservices/Tracking/QubeFin.Tracking.Api/Properties/PublishProfiles
 /Microservices/Report/QubeFin.Report.Api/Properties/PublishProfiles
+/Microservices/LoanSettings/QubeFin.LoanSettings.Api/Properties/PublishProfiles

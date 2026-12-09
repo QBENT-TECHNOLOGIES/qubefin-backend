@@ -1,0 +1,6 @@
+@QubeFin.LoanSettings.Api_HostAddress = http://localhost:5061
+
+GET {{QubeFin.LoanSettings.Api_HostAddress}}/loan-products/
+Accept: application/json
+
+###

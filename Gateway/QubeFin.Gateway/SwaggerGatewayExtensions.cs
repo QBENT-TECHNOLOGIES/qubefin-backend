@@ -15,6 +15,7 @@ public static class SwaggerGatewayExtensions
         ("app-api", "QubeFin App API"),
         ("global-api", "QubeFin Global API"),
         ("hrms-api", "QubeFin Hrms API"),
+        ("loan-settings-api", "QubeFin LoanSettings API"),
         ("payroll-api", "QubeFin Payroll API"),
         ("report-api", "QubeFin Report API"),
         ("tracking-api", "QubeFin Tracking API"),

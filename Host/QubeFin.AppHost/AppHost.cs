@@ -12,6 +12,8 @@ builder.AddProject<Projects.QubeFin_Hrms_Api>("qubefin-hrms-api");
 
 builder.AddProject<Projects.QubeFin_ImportEngine_Api>("qubefin-import-engine-api");
 
+builder.AddProject<Projects.QubeFin_LoanSettings_Api>("qubefin-loan-settings-api");
+
 builder.AddProject<Projects.QubeFin_Payroll_Api>("qubefin-payroll-api");
 
 builder.AddProject<Projects.QubeFin_Report_Api>("qubefin-report-api");
