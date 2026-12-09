@@ -99,9 +99,9 @@ public partial class TblBcmigratedDatum
 
     public string? FunderId { get; set; }
 
-    public Guid? OurganizationUnitId { get; set; }
+    public Guid? OrganizationUnitId { get; set; }
 
-    public Guid? GoupMasterId { get; set; }
+    public Guid? GroupMasterId { get; set; }
 
     public Guid? EmployeeId { get; set; }
 

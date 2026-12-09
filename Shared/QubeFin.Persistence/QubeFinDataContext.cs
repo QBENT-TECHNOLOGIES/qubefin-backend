@@ -32,6 +32,8 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblAnswer> TblAnswers { get; set; }
 
+    public virtual DbSet<TblApiAuditLog> TblApiAuditLogs { get; set; }
+
     public virtual DbSet<TblApplicationDocument> TblApplicationDocuments { get; set; }
 
     public virtual DbSet<TblApplicationStep> TblApplicationSteps { get; set; }
@@ -122,9 +124,13 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblEmployeeTransfer> TblEmployeeTransfers { get; set; }
 
+    public virtual DbSet<TblEwsRiskCategory> TblEwsRiskCategories { get; set; }
+
     public virtual DbSet<TblFinancialInstitute> TblFinancialInstitutes { get; set; }
 
     public virtual DbSet<TblFinancialYear> TblFinancialYears { get; set; }
+
+    public virtual DbSet<TblGeofenceVisit> TblGeofenceVisits { get; set; }
 
     public virtual DbSet<TblGpsTracking> TblGpsTrackings { get; set; }
 
@@ -186,11 +192,15 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblLoanProduct> TblLoanProducts { get; set; }
 
+    public virtual DbSet<TblLoanProductBranch> TblLoanProductBranches { get; set; }
+
     public virtual DbSet<TblLoanProductQuestion> TblLoanProductQuestions { get; set; }
 
     public virtual DbSet<TblLoanProductStep> TblLoanProductSteps { get; set; }
 
     public virtual DbSet<TblLoanSettingParameter> TblLoanSettingParameters { get; set; }
+
+    public virtual DbSet<TblLoanType> TblLoanTypes { get; set; }
 
     public virtual DbSet<TblLoanWorkflow> TblLoanWorkflows { get; set; }
 
@@ -273,6 +283,8 @@ public partial class QubeFinDataContext : DbContext
     public virtual DbSet<TblUserMenuPermission> TblUserMenuPermissions { get; set; }
 
     public virtual DbSet<TblUserSession> TblUserSessions { get; set; }
+
+    public virtual DbSet<TblVerificationTransaction> TblVerificationTransactions { get; set; }
 
     public virtual DbSet<TempEmployee> TempEmployees { get; set; }
 
@@ -405,6 +417,27 @@ public partial class QubeFinDataContext : DbContext
                 .HasForeignKey(d => d.QuestionId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_HouseVisitAnswer_Tbl_HouseVisitQuestion");
+        });
+
+        modelBuilder.Entity<TblApiAuditLog>(entity =>
+        {
+            entity.ToTable("Tbl_ApiAuditLog", "Global");
+
+            entity.HasIndex(e => e.TransactionId, "IX_Tbl_ApiAuditLog_Transaction");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.CreatedOn)
+                .HasDefaultValueSql("(getdate())", "DF_Tbl_ApiAuditLog_CreatedOn")
+                .HasColumnType("datetime");
+            entity.Property(e => e.ErrorMessage).HasMaxLength(500);
+            entity.Property(e => e.HttpMethod).HasMaxLength(10);
+            entity.Property(e => e.Operation).HasMaxLength(60);
+            entity.Property(e => e.Provider).HasMaxLength(30);
+            entity.Property(e => e.Url).HasMaxLength(500);
+
+            entity.HasOne(d => d.Transaction).WithMany(p => p.TblApiAuditLogs)
+                .HasForeignKey(d => d.TransactionId)
+                .HasConstraintName("FK_Tbl_ApiAuditLog_Transaction");
         });
 
         modelBuilder.Entity<TblApplicationDocument>(entity =>
@@ -613,6 +646,9 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.CollectionDay).HasMaxLength(20);
             entity.Property(e => e.ContactNo).HasMaxLength(10);
             entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+            entity.Property(e => e.Esafcode)
+                .HasMaxLength(50)
+                .HasColumnName("ESAFCode");
             entity.Property(e => e.LocationPhoto).HasMaxLength(50);
             entity.Property(e => e.Name).HasMaxLength(50);
             entity.Property(e => e.PinCode).HasMaxLength(10);
@@ -1392,7 +1428,7 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.FirstName).HasMaxLength(30);
             entity.Property(e => e.FullName)
                 .HasMaxLength(92)
-                .HasComputedColumnSql("((([FirstName]+' ')+isnull([MiddleName]+' ',''))+[LastName])", false);
+                .HasComputedColumnSql("(concat_ws(' ',[FirstName],[MiddleName],[LastName]))", false);
             entity.Property(e => e.Gender).HasMaxLength(10);
             entity.Property(e => e.HowYouKnow).HasMaxLength(200);
             entity.Property(e => e.HusbandName).HasMaxLength(100);
@@ -1703,6 +1739,23 @@ public partial class QubeFinDataContext : DbContext
                 .HasConstraintName("FK_Tbl_EmployeeTransfer_Tbl_SalaryGrade");
         });
 
+        modelBuilder.Entity<TblEwsRiskCategory>(entity =>
+        {
+            entity.ToTable("Tbl_EwsRiskCategory", "Tracking");
+
+            entity.HasIndex(e => new { e.ItemType, e.RiskCategory, e.Particular }, "UQ_Tbl_EwsRiskCategory").IsUnique();
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())", "DF_Tbl_EwsRiskCategory_Id");
+            entity.Property(e => e.CreatedOn)
+                .HasDefaultValueSql("(getdate())", "DF_Tbl_EwsRiskCategory_CreatedOn")
+                .HasColumnType("datetime");
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Tbl_EwsRiskCategory_IsActive");
+            entity.Property(e => e.ItemType).HasMaxLength(20);
+            entity.Property(e => e.ModifiedOn).HasColumnType("datetime");
+            entity.Property(e => e.Particular).HasMaxLength(200);
+            entity.Property(e => e.RiskCategory).HasMaxLength(50);
+        });
+
         modelBuilder.Entity<TblFinancialInstitute>(entity =>
         {
             entity.ToTable("Tbl_FinancialInstitute", "Finance");
@@ -1720,6 +1773,31 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.AssessmentYear).HasMaxLength(10);
             entity.Property(e => e.Caption).HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<TblGeofenceVisit>(entity =>
+        {
+            entity.ToTable("Tbl_GeofenceVisit", "Tracking");
+
+            entity.HasIndex(e => new { e.EmployeeId, e.EnteredAt }, "IX_Tbl_GeofenceVisit_Employee_EnteredAt");
+
+            entity.HasIndex(e => new { e.EmployeeId, e.TaskId }, "IX_Tbl_GeofenceVisit_Open").HasFilter("([ExitedAt] IS NULL)");
+
+            entity.HasIndex(e => new { e.TaskId, e.EnteredAt }, "IX_Tbl_GeofenceVisit_Task");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_Tbl_GeofenceVisit_CreatedAt");
+            entity.Property(e => e.EnteredAt).HasPrecision(3);
+            entity.Property(e => e.ExitReason)
+                .HasMaxLength(20)
+                .IsUnicode(false);
+            entity.Property(e => e.ExitedAt).HasPrecision(3);
+            entity.Property(e => e.TaskName).HasMaxLength(500);
+            entity.Property(e => e.UpdatedAt)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_Tbl_GeofenceVisit_UpdatedAt");
         });
 
         modelBuilder.Entity<TblGpsTracking>(entity =>
@@ -2348,6 +2426,11 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.ArriveDistanceMeters).HasColumnType("decimal(9, 6)");
             entity.Property(e => e.ArrivedOn).HasColumnType("datetime");
             entity.Property(e => e.CompletedDistanceMeter).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.EwsBorrowerCondition).HasMaxLength(20);
+            entity.Property(e => e.EwsBorrowerStatus).HasMaxLength(10);
+            entity.Property(e => e.EwsFollowUpFrequency).HasMaxLength(20);
+            entity.Property(e => e.EwsLoanOutstanding).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.EwsOverdueAmount).HasColumnType("numeric(18, 2)");
             entity.Property(e => e.IsEmireceived).HasColumnName("IsEMIReceived");
             entity.Property(e => e.ModifiedOn).HasColumnType("datetime");
             entity.Property(e => e.Notes).HasMaxLength(100);
@@ -2374,6 +2457,18 @@ public partial class QubeFinDataContext : DbContext
             entity.HasOne(d => d.CoOrdinatedByNavigation).WithMany(p => p.TblJobTasks)
                 .HasForeignKey(d => d.CoOrdinatedBy)
                 .HasConstraintName("FK_Tbl_JobTask_Tbl_Employee");
+
+            entity.HasOne(d => d.EwsKeyIndicator).WithMany(p => p.TblJobTaskEwsKeyIndicators)
+                .HasForeignKey(d => d.EwsKeyIndicatorId)
+                .HasConstraintName("FK_Tbl_JobTask_EwsKeyIndicator");
+
+            entity.HasOne(d => d.EwsLoan).WithMany(p => p.TblJobTasks)
+                .HasForeignKey(d => d.EwsLoanId)
+                .HasConstraintName("FK_Tbl_JobTask_EwsLoan");
+
+            entity.HasOne(d => d.EwsRecommendation).WithMany(p => p.TblJobTaskEwsRecommendations)
+                .HasForeignKey(d => d.EwsRecommendationId)
+                .HasConstraintName("FK_Tbl_JobTask_EwsRecommendation");
 
             entity.HasOne(d => d.Job).WithMany(p => p.TblJobTasks)
                 .HasForeignKey(d => d.JobId)
@@ -2754,31 +2849,46 @@ public partial class QubeFinDataContext : DbContext
 
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.Alias).HasMaxLength(20);
-            entity.Property(e => e.BpiGlaccount).HasColumnName("BpiGLAccount");
-            entity.Property(e => e.CbinspectionGlaccount).HasColumnName("CBInspectionGLAccount");
-            entity.Property(e => e.CersaiGlaccount).HasColumnName("CersaiGLAccount");
+            entity.Property(e => e.CalculationMethod).HasMaxLength(50);
             entity.Property(e => e.Cgstglaccount).HasColumnName("CGSTGLAccount");
             entity.Property(e => e.CreatedOn).HasColumnType("datetime");
-            entity.Property(e => e.DocumentGlaccount).HasColumnName("DocumentGLAccount");
+            entity.Property(e => e.DocumentationGlaccount).HasColumnName("DocumentationGLAccount");
             entity.Property(e => e.Igstglaccount).HasColumnName("IGSTGLAccount");
             entity.Property(e => e.InsuranceGlaccount).HasColumnName("InsuranceGLAccount");
+            entity.Property(e => e.InterestAccrualFrequency).HasMaxLength(50);
             entity.Property(e => e.InterestGlaccount).HasColumnName("InterestGLAccount");
             entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
             entity.Property(e => e.LoanRecoveryGlaccount).HasColumnName("LoanRecoveryGLAccount");
             entity.Property(e => e.LoanWriteOffGlaccount).HasColumnName("LoanWriteOffGLAccount");
+            entity.Property(e => e.Methodology).HasMaxLength(50);
             entity.Property(e => e.Name).HasMaxLength(50);
-            entity.Property(e => e.PaymentSchedule)
-                .HasMaxLength(1)
-                .IsFixedLength();
             entity.Property(e => e.PrincipalGlaccount).HasColumnName("PrincipalGLAccount");
             entity.Property(e => e.ProcessingFeesGlaccount).HasColumnName("ProcessingFeesGLAccount");
             entity.Property(e => e.ProductCode).HasMaxLength(50);
             entity.Property(e => e.RoundoffGlaccount).HasColumnName("RoundoffGLAccount");
-            entity.Property(e => e.Sgstglaccount).HasColumnName("SGSTGLAccount");
+            entity.Property(e => e.Sgstgglaccount).HasColumnName("SGSTGGLAccount");
 
-            entity.HasOne(d => d.AccountGroup).WithMany(p => p.TblLoanProducts)
-                .HasForeignKey(d => d.AccountGroupId)
-                .HasConstraintName("FK_Tbl_LoanProduct_Tbl_AccountGroup");
+            entity.HasOne(d => d.LoanType).WithMany(p => p.TblLoanProducts)
+                .HasForeignKey(d => d.LoanTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_LoanProduct_Tbl_LoanType");
+        });
+
+        modelBuilder.Entity<TblLoanProductBranch>(entity =>
+        {
+            entity.ToTable("Tbl_LoanProductBranch", "Loan");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+
+            entity.HasOne(d => d.LoanProduct).WithMany(p => p.TblLoanProductBranches)
+                .HasForeignKey(d => d.LoanProductId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_LoanProductBranch_Tbl_LoanProduct");
+
+            entity.HasOne(d => d.OrganizationUnit).WithMany(p => p.TblLoanProductBranches)
+                .HasForeignKey(d => d.OrganizationUnitId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_LoanProductBranch_Tbl_OrganizationUnit");
         });
 
         modelBuilder.Entity<TblLoanProductQuestion>(entity =>
@@ -2827,43 +2937,45 @@ public partial class QubeFinDataContext : DbContext
             entity.ToTable("Tbl_LoanSettingParameter", "Loan");
 
             entity.Property(e => e.Id).ValueGeneratedNever();
-            entity.Property(e => e.CersaiCgstpercent)
-                .HasColumnType("numeric(9, 2)")
-                .HasColumnName("CersaiCGSTPercent");
-            entity.Property(e => e.CersaiCharge).HasColumnType("numeric(9, 2)");
-            entity.Property(e => e.CersaiSgstpercent)
-                .HasColumnType("numeric(9, 2)")
-                .HasColumnName("CersaiSGSTPercent");
-            entity.Property(e => e.DocumentCharge).HasColumnType("numeric(9, 2)");
-            entity.Property(e => e.Factor).HasMaxLength(50);
-            entity.Property(e => e.InspectionChargePercent).HasColumnType("numeric(9, 2)");
-            entity.Property(e => e.InstallmentPeriod).HasMaxLength(200);
+            entity.Property(e => e.CreditBureauCharges).HasColumnType("numeric(9, 2)");
+            entity.Property(e => e.DefaultInterestRate).HasColumnType("numeric(9, 2)");
+            entity.Property(e => e.DocumentationCharge).HasColumnType("numeric(9, 2)");
+            entity.Property(e => e.ForeclosureCharge).HasColumnType("numeric(9, 2)");
+            entity.Property(e => e.InsurancePremiumCharge).HasColumnType("numeric(9, 2)");
+            entity.Property(e => e.LegalVerificationCharges).HasColumnType("numeric(9, 2)");
             entity.Property(e => e.MaxInterestRate).HasColumnType("numeric(9, 2)");
             entity.Property(e => e.MaxLoanAmount).HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.MaxLoginFees)
-                .HasDefaultValue(0m, "DF_Tbl_LoanSettingParameter_MaxLoginFees")
-                .HasColumnType("numeric(18, 2)");
             entity.Property(e => e.MinInterestRate).HasColumnType("numeric(9, 2)");
             entity.Property(e => e.MinLoanAmount).HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.MinLoginFees)
-                .HasDefaultValue(0m, "DF_Tbl_LoanSettingParameter_MinLoginFees")
-                .HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.MortalityCoveragePercent).HasColumnType("numeric(9, 2)");
+            entity.Property(e => e.PenaltyCharge).HasColumnType("numeric(9, 2)");
             entity.Property(e => e.ProcessingFeeCgstpercent)
                 .HasColumnType("numeric(9, 2)")
                 .HasColumnName("ProcessingFeeCGSTPercent");
             entity.Property(e => e.ProcessingFeeIgstpercent)
                 .HasColumnType("numeric(9, 2)")
                 .HasColumnName("ProcessingFeeIGSTPercent");
-            entity.Property(e => e.ProcessingFeePercent).HasColumnType("numeric(18, 4)");
+            entity.Property(e => e.ProcessingFeePercent).HasColumnType("numeric(9, 2)");
             entity.Property(e => e.ProcessingFeeSgstpercent)
                 .HasColumnType("numeric(9, 2)")
                 .HasColumnName("ProcessingFeeSGSTPercent");
+            entity.Property(e => e.TenureUnit).HasMaxLength(50);
+            entity.Property(e => e.ValuationCharges).HasColumnType("numeric(9, 2)");
 
             entity.HasOne(d => d.LoanProduct).WithMany(p => p.TblLoanSettingParameters)
                 .HasForeignKey(d => d.LoanProductId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_LoanSettingParameter_Tbl_LoanProduct");
+        });
+
+        modelBuilder.Entity<TblLoanType>(entity =>
+        {
+            entity.ToTable("Tbl_LoanType", "Loan");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Alias).HasMaxLength(20);
+            entity.Property(e => e.CreatedOn).HasColumnType("datetime");
+            entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
+            entity.Property(e => e.Name).HasMaxLength(100);
         });
 
         modelBuilder.Entity<TblLoanWorkflow>(entity =>
@@ -3746,6 +3858,33 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.UserAgent).HasMaxLength(500);
 
             entity.HasOne(d => d.User).WithMany(p => p.TblUserSessions).HasForeignKey(d => d.UserId);
+        });
+
+        modelBuilder.Entity<TblVerificationTransaction>(entity =>
+        {
+            entity.ToTable("Tbl_VerificationTransaction", "Global");
+
+            entity.HasIndex(e => new { e.LinkedType, e.LinkedId }, "IX_Tbl_VerificationTransaction_Linked");
+
+            entity.HasIndex(e => new { e.Provider, e.VerificationType, e.VerificationId }, "UQ_Tbl_VerificationTransaction").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.CompletedOn).HasColumnType("datetime");
+            entity.Property(e => e.CreatedOn)
+                .HasDefaultValueSql("(getdate())", "DF_Tbl_VerificationTransaction_CreatedOn")
+                .HasColumnType("datetime");
+            entity.Property(e => e.ErrorMessage).HasMaxLength(500);
+            entity.Property(e => e.InputIdentifier).HasMaxLength(100);
+            entity.Property(e => e.InputName).HasMaxLength(200);
+            entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
+            entity.Property(e => e.LinkedType).HasMaxLength(30);
+            entity.Property(e => e.Provider).HasMaxLength(30);
+            entity.Property(e => e.ProviderReferenceId).HasMaxLength(100);
+            entity.Property(e => e.ProviderStatus).HasMaxLength(100);
+            entity.Property(e => e.ResultName).HasMaxLength(200);
+            entity.Property(e => e.Status).HasMaxLength(20);
+            entity.Property(e => e.VerificationId).HasMaxLength(50);
+            entity.Property(e => e.VerificationType).HasMaxLength(30);
         });
 
         modelBuilder.Entity<TempEmployee>(entity =>

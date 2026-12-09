@@ -85,6 +85,8 @@ public partial class TblOrganizationUnit
 
     public virtual ICollection<TblLoanApplication> TblLoanApplications { get; set; } = new List<TblLoanApplication>();
 
+    public virtual ICollection<TblLoanProductBranch> TblLoanProductBranches { get; set; } = new List<TblLoanProductBranch>();
+
     public virtual ICollection<TblMemberTransfer> TblMemberTransfers { get; set; } = new List<TblMemberTransfer>();
 
     public virtual ICollection<TblPayRoll> TblPayRolls { get; set; } = new List<TblPayRoll>();

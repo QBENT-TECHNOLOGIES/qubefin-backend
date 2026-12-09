@@ -50,6 +50,12 @@
     <Project Path="Microservices/Report/QubeFin.Report.Infrastructure/QubeFin.Report.Infrastructure.csproj" Id="ab98ec8b-e86c-4842-9bcb-33e171cb6d88" />
     <Project Path="Microservices/Report/QubeFin.Report.Persistence/QubeFin.Report.Persistence.csproj" Id="a1d8c826-fb74-4645-8f86-380bf796e37c" />
   </Folder>
+  <Folder Name="/Microservices/External/">
+    <Project Path="Microservices/External/QubeFin.External.Api/QubeFin.External.Api.csproj" />
+    <Project Path="Microservices/External/QubeFin.External.Application/QubeFin.External.Application.csproj" />
+    <Project Path="Microservices/External/QubeFin.External.Infrastructure/QubeFin.External.Infrastructure.csproj" />
+    <Project Path="Microservices/External/QubeFin.External.Persistence/QubeFin.External.Persistence.csproj" />
+  </Folder>
   <Folder Name="/Microservices/Tracking/">
     <Project Path="Microservices/Tracking/QubeFin.Tracking.Api/QubeFin.Tracking.Api.csproj" />
     <Project Path="Microservices/Tracking/QubeFin.Tracking.Application/QubeFin.Tracking.Application.csproj" Id="192a47d5-2922-45b6-a284-d0fe8aca7e5d" />

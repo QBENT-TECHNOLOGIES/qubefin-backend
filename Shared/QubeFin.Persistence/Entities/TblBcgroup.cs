@@ -10,6 +10,8 @@ public partial class TblBcgroup
 
     public string Code { get; set; } = null!;
 
+    public string? Esafcode { get; set; }
+
     public string Name { get; set; } = null!;
 
     public string? AddressLine1 { get; set; }
