@@ -204,5 +204,27 @@ public class MemberEndpoints : IEndpoint
         .WithTags("Members")
         .DisableAntiforgery()
         .RequireAuthorization();
+
+        app.MapPost("members/{id:guid}/kyc/voter-id", async (
+            Guid id,
+            VoterIdVerifyBody? body,
+            ClaimsPrincipal principal,
+            ISender sender) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new VerifyMemberVoterIdCommand(userId, id, body?.EpicNumber));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Verify the member's Voter ID")
+        .WithDescription("Verifies the member's voter ID (EPIC) with Cashfree. The number is optional when the member already has a Voter ID document. When it is Valid the Voter ID document is saved as verified with the voter photo as its file. The address is not changed (it comes from the Aadhaar verification). The response has the verification, whether the name matches the member, and what was saved.")
+        .WithTags("Members")
+        .RequireAuthorization();
     }
 }
+
+public record VoterIdVerifyBody(string? EpicNumber);

@@ -46,8 +46,8 @@ internal sealed class FilterCommitteeMemberQueryHandler(QubeFinDataContext conte
             .Select(m => new SurveyCommitteeMemberResponse
             {
                 Id = m.Id,
-                EmployeeId = m.Employee.Id,
-                EmployeeName = m.Employee.FullName,
+                EmployeeId = m.Employee.Id ,
+                EmployeeName = m.Employee.FullName + " (" + m.Employee.Code + ")",
                 IsLead = m.IsLead,
                 IsActive = m.IsActive,
                 AssignedFrom = m.AssignedFrom,

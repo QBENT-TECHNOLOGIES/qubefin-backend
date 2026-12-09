@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\Microservices\Payroll\QubeFin.Payroll.Api\QubeFin.Payroll.Api.csproj" />
     <ProjectReference Include="..\..\Microservices\Report\QubeFin.Report.Api\QubeFin.Report.Api.csproj" />
     <ProjectReference Include="..\..\Microservices\Tracking\QubeFin.Tracking.Api\QubeFin.Tracking.Api.csproj" />
+    <ProjectReference Include="..\..\Microservices\External\QubeFin.External.Api\QubeFin.External.Api.csproj" />
   </ItemGroup>
 
 </Project>

@@ -4,6 +4,7 @@ using QubeFin.Core.Settings;
 using QubeFin.Global.Application;
 using QubeFin.Global.Infrastructure;
 using QubeFin.Global.Persistence;
+using QubeFin.External.Application;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,7 +16,8 @@ builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSet
 builder.Services
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
-    .AddPersistence(builder.Configuration);
+    .AddPersistence(builder.Configuration)
+    .AddExternalServices(builder.Configuration);
 
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 

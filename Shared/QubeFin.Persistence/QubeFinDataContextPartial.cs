@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using QubeFin.Persistence.Models.App;
 using QubeFin.Persistence.Models.Global;
 using QubeFin.Persistence.Models.Hrms;
+using QubeFin.Persistence.Models.External;
 using QubeFin.Persistence.Models.Tracking;
 
 namespace QubeFin.Persistence;
@@ -15,6 +16,7 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<VerificationTransactionResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<MenuHierarchyItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<AdministrativeHierarchyItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<OrganizationUnitHierarchyItem>().HasNoKey().ToView(null);

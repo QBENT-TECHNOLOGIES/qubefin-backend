@@ -79,3 +79,4 @@ nunit-*.xml
 /Microservices/ImportEngine/QubeFin.ImportEngine.Api/Properties/PublishProfiles
 /Microservices/Tracking/QubeFin.Tracking.Api/Properties/PublishProfiles
 /Microservices/Report/QubeFin.Report.Api/Properties/PublishProfiles
+/Microservices/External/QubeFin.External.Api/appsettings.json

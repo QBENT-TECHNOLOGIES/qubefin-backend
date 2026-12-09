@@ -22,19 +22,19 @@ namespace QubeFin.Global.Persistence.Repositories
 
         public async Task<List<Guid>> GetManagingDirectorEmployeeIdsAsync(Guid? companyId)
         {
-            return await context.TblEmployeeDesignations.AsNoTracking()
+            return await context.TblEmployeeDesignations.Include(e => e.Employee).AsNoTracking()
                 .Where(ed => ed.EffectiveTo == null && ed.Designation.IsActive && ed.Designation.Post.Name == ManagingDirectorPost
-                    && (companyId == null || ed.Designation.OrganizationUnit.CompanyId == companyId))
+                    && (companyId == null || ed.Employee.CompanyId == companyId))
                 .Select(ed => ed.EmployeeId)
                 .Distinct()
                 .ToListAsync();
         }
         public async Task<bool> IsManagingDirectorAsync(Guid employeeId, Guid? companyId)
         {
-            return await context.TblEmployeeDesignations.AsNoTracking()
+            return await context.TblEmployeeDesignations.Include(e => e.Employee).AsNoTracking()
                 .AnyAsync(ed => ed.EmployeeId == employeeId && ed.EffectiveTo == null && ed.Designation.IsActive
                     && ed.Designation.Post.Name == ManagingDirectorPost
-                    && (companyId == null || ed.Designation.OrganizationUnit.CompanyId == companyId));
+                    && (companyId == null || ed.Employee.CompanyId == companyId));
         }
         public async Task<TblSurveyApproval?> GetLatestAsync(Guid surveyId)
         {

@@ -18,4 +18,6 @@ builder.AddProject<Projects.QubeFin_Report_Api>("qubefin-report-api");
 
 builder.AddProject<Projects.QubeFin_Tracking_Api>("qubefin-tracking-api");
 
+builder.AddProject<Projects.QubeFin_External_Api>("qubefin-external-api");
+
 builder.Build().Run();

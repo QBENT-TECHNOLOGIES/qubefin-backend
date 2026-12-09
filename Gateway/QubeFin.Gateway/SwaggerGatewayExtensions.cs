@@ -18,6 +18,7 @@ public static class SwaggerGatewayExtensions
         ("payroll-api", "QubeFin Payroll API"),
         ("report-api", "QubeFin Report API"),
         ("tracking-api", "QubeFin Tracking API"),
+        ("qubefin-external-api", "Qubefin External Api")
     ];
 
     /// <summary>

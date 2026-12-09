@@ -28,12 +28,12 @@ namespace QubeFin.Global.Application.SurveyUnit
                 || survey.Status == SurveyStatuses.Rejected || survey.Status == SurveyStatuses.BranchCreated;
             if (!reachedMd) return false;
 
-            return await context.TblEmployeeDesignations.AnyAsync(ed =>
+            return await context.TblEmployeeDesignations.Include(e => e.Employee).AnyAsync(ed =>
                 ed.EmployeeId == employeeId
                 && ed.EffectiveTo == null
                 && ed.Designation.IsActive
                 && ed.Designation.Post.Name == "Managing Director"
-                && (survey.CompanyId == null || ed.Designation.OrganizationUnit.CompanyId == survey.CompanyId), cancellationToken);
+                && (survey.CompanyId == null || ed.Employee.CompanyId == survey.CompanyId), cancellationToken);
         }
 
         // Group Survey: the person in charge of the branch, its Branch Manager, and the Area Manager and
