@@ -54,7 +54,7 @@ internal sealed class UpdateEmployeeReferralCommandHandler(QubeFinDataContext co
             }
 
             employeeEntity.ReferedBy = request.ReferralInfo.ReferedBy;
-            employeeEntity.HowYouKnow = request.ReferralInfo.HowYouKnow;
+            employeeEntity.HowYouKnow = request.ReferralInfo.HowYouKnow.NullIfBlank();
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
 

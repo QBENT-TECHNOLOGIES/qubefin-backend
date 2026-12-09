@@ -57,10 +57,10 @@ namespace QubeFin.Hrms.Application.Employees.Commands
                     EmployeeId = request.Id,
                     PersonName = req.PersonName,
                     Mobile = req.Mobile,
-                    Email = req.Email,
-                    Address = req.Address,
-                    Occupation = req.Occupation,
-                    HowDoYouKnow = req.HowDoYouKnow,
+                    Email = req.Email.NullIfBlank(),
+                    Address = req.Address.NullIfBlank(),
+                    Occupation = req.Occupation.NullIfBlank(),
+                    HowDoYouKnow = req.HowDoYouKnow.NullIfBlank(),
                 };
 
 

@@ -57,8 +57,8 @@ internal sealed class UpdateEmployeeContactCommandHandler(IEmployeeRepository em
         }
 
         employee.UpdateContactInfo(
-            new ContactInfo(request.MobileNo, request.PersonalEmail, request.PrimaryEmergencyRelation, request.PrimaryEmergencyName, request.PrimaryEmergencyMobile,
-            request.SecondaryEmergencyRelation, request.SecondaryEmergencyName, request.SecondaryEmergencyMobile),
+            new ContactInfo(request.MobileNo, request.PersonalEmail.NullIfBlank(), request.PrimaryEmergencyRelation.NullIfBlank(), request.PrimaryEmergencyName.NullIfBlank(), request.PrimaryEmergencyMobile.NullIfBlank(),
+            request.SecondaryEmergencyRelation.NullIfBlank(), request.SecondaryEmergencyName.NullIfBlank(), request.SecondaryEmergencyMobile.NullIfBlank()),
             request.UserId
             );
 

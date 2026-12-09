@@ -59,6 +59,11 @@ namespace QubeFin.Hrms.Application.Attendances.Commands
             }
             else
             {
+                if (request.EndMileage.HasValue && todayAttendance.StartMileage.HasValue && request.EndMileage.Value < todayAttendance.StartMileage.Value)
+                {
+                    return Result.Fail<string>("End mileage must be greater than or equal to start mileage.");
+                }
+
                 var endPhoto = (string?)null;
                 if (request.EndMileagePhoto != null && request.EndMileagePhoto.Length > 0)
                 {
