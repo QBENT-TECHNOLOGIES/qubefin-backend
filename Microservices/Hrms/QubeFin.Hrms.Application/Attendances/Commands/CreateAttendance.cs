@@ -57,13 +57,12 @@ namespace QubeFin.Hrms.Application.Attendances.Commands
                 var attendance = Attendance.MarkCheckIn(Guid.NewGuid(), command.EmployeeId, actualTime, null, request.OrganizationUnitId, expectedInTime, expectedOutTime, request.Lat, request.Long, null, null, DateOnly.FromDateTime(DateTime.Now), startMileage: request.StartMileage, startMileagePhoto: startPhoto);
                 await attendanceRepository.Create(attendance);
             }
+            else if (request.EndMileage.HasValue && todayAttendance.StartMileage.HasValue && request.EndMileage.Value < todayAttendance.StartMileage.Value)
+            {
+                return Result.Fail<string>($"Your starting mileage is {todayAttendance.StartMileage.Value}, so the end mileage must be equal to or greater than {todayAttendance.StartMileage.Value}, not {request.EndMileage.Value}.");
+            }
             else
             {
-                if (request.EndMileage.HasValue && todayAttendance.StartMileage.HasValue && request.EndMileage.Value < todayAttendance.StartMileage.Value)
-                {
-                    return Result.Fail<string>("End mileage must be greater than or equal to start mileage.");
-                }
-
                 var endPhoto = (string?)null;
                 if (request.EndMileagePhoto != null && request.EndMileagePhoto.Length > 0)
                 {
