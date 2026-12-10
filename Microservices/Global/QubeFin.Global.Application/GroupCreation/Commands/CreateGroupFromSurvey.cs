@@ -40,6 +40,19 @@ internal sealed class CreateGroupFromSurveyCommandHandler(
     IUnitOfWork unitOfWork) : IRequestHandler<CreateGroupFromSurveyCommand, Result<string>>
 {
     private const int GpsSrid = 4326;
+    private const double MaxDistanceFromSurveyMeters = 100;
+
+    // Great-circle (haversine) distance between two GPS points, in meters.
+    private static double DistanceInMeters(double lat1, double lon1, double lat2, double lon2)
+    {
+        const double earthRadius = 6371000;
+        static double Rad(double d) => d * Math.PI / 180;
+        var dLat = Rad(lat2 - lat1);
+        var dLon = Rad(lon2 - lon1);
+        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2)
+              + Math.Cos(Rad(lat1)) * Math.Cos(Rad(lat2)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        return earthRadius * 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+    }
 
     public async Task<Result<string>> Handle(CreateGroupFromSurveyCommand request, CancellationToken cancellationToken)
     {
@@ -68,6 +81,21 @@ internal sealed class CreateGroupFromSurveyCommandHandler(
         var post = await groupRepository.GetCreditOfficerPostOfEmployeeAsync(request.EmployeeId);
         if (post is null || post.BranchId != survey.BranchOrganizationUnitId)
             return new ForbiddenError("You must be a Credit Officer of this branch to create the group.");
+
+        // The survey location is fixed. The group location must be within 100 m of it.
+        if (!input.Latitude.HasValue || !input.Longitude.HasValue)
+            return new ValidationError("The group location is required. Allow location access and try again.");
+        var surveyLocation = await context.TblGroupSurveys.AsNoTracking()
+            .Where(g => g.SurveyId == survey.Id)
+            .Select(g => g.Location)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (surveyLocation is not null)
+        {
+            var distance = DistanceInMeters(surveyLocation.Coordinate.Y, surveyLocation.Coordinate.X,
+                (double)input.Latitude.Value, (double)input.Longitude.Value);
+            if (distance > MaxDistanceFromSurveyMeters)
+                return new ValidationError($"The group location must be within {MaxDistanceFromSurveyMeters:0} m of the survey location. It is {distance:0} m away.");
+        }
 
         var branchCode = await groupRepository.GetBranchCodeAsync(post.BranchId);
         if (branchCode is null)

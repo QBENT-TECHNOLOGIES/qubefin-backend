@@ -26,7 +26,7 @@ public record EmployeeHierarchyResponse(Guid EmployeeId, EmployeeHierarchyNode R
 // One member normally; several when a unit has no Incharge and more than one head post holder (shared team head).
 // No members and VacantUnit set when a unit has nobody to head it (e.g. an Area without an Area Manager).
 public record EmployeeHierarchyNode(List<EmployeeHierarchyMember> Members, List<EmployeeHierarchyNode> Children, string? VacantUnit = null);
-public record EmployeeHierarchyMember(Guid Id, string Name, string? OrganizationUnit, string? Designation);
+public record EmployeeHierarchyMember(Guid Id, string Name, string? Code, string? OrganizationUnit, string? Designation);
 #endregion
 
 #region --- HANDLER ---
@@ -34,7 +34,7 @@ internal sealed class GetEmployeeHierarchyQueryHandler(QubeFinDataContext contex
 {
     private static readonly string[] HeadPosts = ["Managing Director", "Divisional Manager", "Area Manager", "Branch Manager"];
     private const int MaxDepth = 50;
-    private sealed record Position(Guid EmployeeId, string Name, string Designation, Guid OrganizationUnitId, string OrganizationUnit, bool IsIncharge, bool IsHeadPost, DateTime EffectiveFrom);
+    private sealed record Position(Guid EmployeeId, string Name, string? Code, string Designation, Guid OrganizationUnitId, string OrganizationUnit, bool IsIncharge, bool IsHeadPost, DateTime EffectiveFrom);
 
     public async Task<Result<EmployeeHierarchyResponse?>> Handle(GetEmployeeHierarchyQuery request, CancellationToken cancellationToken)
     {
@@ -43,6 +43,7 @@ internal sealed class GetEmployeeHierarchyQueryHandler(QubeFinDataContext contex
             .Select(ed => new Position(
                 ed.EmployeeId,
                 ed.Employee.FullName,
+                ed.Employee.Code,
                 ed.Designation.Name,
                 ed.Designation.OrganizationUnitId,
                 ed.Designation.OrganizationUnit.Name,
@@ -99,7 +100,7 @@ internal sealed class GetEmployeeHierarchyQueryHandler(QubeFinDataContext contex
 
         List<EmployeeHierarchyMember> Members(Guid key) =>
             (unitHeads.TryGetValue(key, out var heads) ? heads : staff.TryGetValue(key, out var p) ? [p] : [])
-            .Select(m => new EmployeeHierarchyMember(m.EmployeeId, m.Name, m.OrganizationUnit, m.Designation))
+            .Select(m => new EmployeeHierarchyMember(m.EmployeeId, m.Name, m.Code, m.OrganizationUnit, m.Designation))
             .ToList();
 
         EmployeeHierarchyNode Node(Guid key, List<EmployeeHierarchyNode> children) =>
