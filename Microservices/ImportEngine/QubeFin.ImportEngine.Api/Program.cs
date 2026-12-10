@@ -16,6 +16,9 @@ builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddPersistence(builder.Configuration);
 
+// AWS file storage (IAwsFileStorage) from the External service; reads the aws settings of this service's appsettings
+QubeFin.External.Persistence.DependencyInjection.AddExternalRepositories(builder.Services);
+
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 
 var app = builder.Build();

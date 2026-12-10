@@ -2,6 +2,7 @@ using FluentResults;
 using FluentValidation;
 using MediatR;
 using QubeFin.Core.Results;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -43,7 +44,7 @@ public class UploadSurveyDocumentCommandValidator : AbstractValidator<UploadSurv
 internal sealed class UploadSurveyDocumentCommandHandler(
     ISurveyRepository surveyRepository,
     ISurveyDocumentRepository surveyDocumentRepository,
-    IFileStorageRepository fileStorageRepository,
+    IAwsFileStorage fileStorage,
     IUnitOfWork unitOfWork) : IRequestHandler<UploadSurveyDocumentCommand, Result<string>>
 {
     private const int MaxPhotographs = 10;
@@ -67,7 +68,7 @@ internal sealed class UploadSurveyDocumentCommandHandler(
 
         // Keep only the file name (no folders) as the name people will see.
         var displayName = Path.GetFileName(request.FileName);
-        var storedName = await fileStorageRepository.UploadFileAsync(request.FileStream, displayName, $"SurveyPhotos/{request.SurveyId}", cancellationToken);
+        var storedName = await fileStorage.UploadAsync(request.FileStream, displayName, $"SurveyPhotos/{request.SurveyId}", cancellationToken);
 
         await surveyDocumentRepository.AddAsync(new TblSurveyDocument
         {

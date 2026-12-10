@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\..\Shared\QubeFin.Core\QubeFin.Core.csproj" />
     <ProjectReference Include="..\..\..\Shared\QubeFin.Persistence\QubeFin.Persistence.csproj" />
     <ProjectReference Include="..\QubeFin.ImportEngine.Persistence\QubeFin.ImportEngine.Persistence.csproj" />
+    <ProjectReference Include="..\..\External\QubeFin.External.Persistence\QubeFin.External.Persistence.csproj" />
   </ItemGroup>
 
 </Project>

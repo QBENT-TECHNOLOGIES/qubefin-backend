@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using QubeFin.Core.Security;
@@ -25,7 +25,8 @@ public static class DependencyInjection
         services.AddScoped<IGeoTagRepository, GeoTagRepository>();
         services.AddScoped<IBcListRepository, BcListRepository>();
         services.AddScoped<IOdMemberRepository, OdMemberRepository>();
-        services.AddScoped<IFileStorageRepository, FileStorageRepository>();
+        // AWS file storage shared with the External project
+        services.AddSingleton<QubeFin.External.Persistence.Repositories.IAwsFileStorage, QubeFin.External.Persistence.Repositories.AwsFileStorage>();
         return services;
     }
 }

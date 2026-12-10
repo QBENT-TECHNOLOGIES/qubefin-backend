@@ -6,6 +6,7 @@ using QubeFin.Core.Results;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Tracking;
 using QubeFin.Tracking.Application.GeoTags.Queries;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Tracking.Persistence.Repositories;
 
 namespace QubeFin.Tracking.Application.GeoTags.Commands;
@@ -57,7 +58,7 @@ public class UpdateBcLocationCommandValidator : AbstractValidator<UpdateBcLocati
 internal sealed class UpdateBcLocationCommandHandler(
     ITrackingScopeRepository scopeRepository,
     IGeoTagRepository geoTagRepository,
-    IFileStorageRepository fileStorage,
+    IAwsFileStorage fileStorage,
     IUnitOfWork unitOfWork) : IRequestHandler<UpdateBcLocationCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(UpdateBcLocationCommand command, CancellationToken cancellationToken)
@@ -101,7 +102,7 @@ internal sealed class UpdateBcLocationCommandHandler(
         await using (var stream = photo.OpenReadStream())
         {
             // Saved as WeGrow/Tracking/{ticks}_{file name}; LocationPhoto keeps "{ticks}_{file name}"
-            photoKey = await fileStorage.UploadFileAsync(stream, photo.FileName, photo.ContentType, cancellationToken);
+            photoKey = await fileStorage.UploadAsync(stream, photo.FileName, "Tracking", cancellationToken);
         }
 
         var location = new GeoPoint(command.Request.Latitude!.Value, command.Request.Longitude!.Value);

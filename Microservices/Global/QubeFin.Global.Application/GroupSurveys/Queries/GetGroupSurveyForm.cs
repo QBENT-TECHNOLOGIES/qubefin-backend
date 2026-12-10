@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Global.Application.GroupSurveys.Models;
 using QubeFin.Global.Application.SurveyUnit;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -30,7 +31,7 @@ public class GetGroupSurveyFormQueryValidator : AbstractValidator<GetGroupSurvey
 internal sealed class GetGroupSurveyFormQueryHandler(
     QubeFinDataContext context,
     IGroupSurveyRepository groupSurveyRepository,
-    IFileStorageRepository fileStorageRepository) : IRequestHandler<GetGroupSurveyFormQuery, Result<GroupSurveyResponse>>
+    IAwsFileStorage fileStorage) : IRequestHandler<GetGroupSurveyFormQuery, Result<GroupSurveyResponse>>
 {
     public async Task<Result<GroupSurveyResponse>> Handle(GetGroupSurveyFormQuery request, CancellationToken cancellationToken)
     {
@@ -123,7 +124,7 @@ internal sealed class GetGroupSurveyFormQueryHandler(
         string? signatureUrl = null;
         if (!string.IsNullOrEmpty(info.SignatureFileNo))
         {
-            try { signatureUrl = await fileStorageRepository.GetRootFileUrlAsync(info.SignatureFileNo); }
+            try { signatureUrl = await fileStorage.GetUrlAsync(string.Empty, info.SignatureFileNo); }
             catch { signatureUrl = null; }
         }
 

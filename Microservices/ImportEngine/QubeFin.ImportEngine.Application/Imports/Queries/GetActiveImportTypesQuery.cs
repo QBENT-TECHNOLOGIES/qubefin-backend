@@ -1,13 +1,15 @@
 using FluentResults;
 using MediatR;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.ImportEngine.Application.Imports.Models;
+using QubeFin.ImportEngine.Application.Imports.Services;
 using QubeFin.ImportEngine.Persistence.Repositories;
 
 namespace QubeFin.ImportEngine.Application.Imports.Queries;
 
 public record GetActiveImportTypesQuery : IRequest<Result<List<ImportTypeSummary>>>;
 
-public class GetActiveImportTypesQueryHandler(IImportTypeRepository importTypeRepository, IFileStorageRepository fileStorageRepository) : IRequestHandler<GetActiveImportTypesQuery, Result<List<ImportTypeSummary>>>
+public class GetActiveImportTypesQueryHandler(IImportTypeRepository importTypeRepository, IAwsFileStorage fileStorage) : IRequestHandler<GetActiveImportTypesQuery, Result<List<ImportTypeSummary>>>
 {
     public async Task<Result<List<ImportTypeSummary>>> Handle(GetActiveImportTypesQuery request, CancellationToken cancellationToken)
     {
@@ -23,8 +25,8 @@ public class GetActiveImportTypesQueryHandler(IImportTypeRepository importTypeRe
         return Result.Ok(summaries.ToList());
     }
 
-    public async Task<string> GetFileUrl(string? key, CancellationToken cancellationToken)
+    public async Task<string?> GetFileUrl(string? key, CancellationToken cancellationToken)
     {
-        return !string.IsNullOrWhiteSpace(key) ?  await fileStorageRepository.GetFileUrlAsync("ImportEngine/" + key, cancellationToken) : key;
+        return !string.IsNullOrWhiteSpace(key) ?  await fileStorage.GetUrlAsync(ImportJobService.ImportFolder, key) : key;
     }
 }

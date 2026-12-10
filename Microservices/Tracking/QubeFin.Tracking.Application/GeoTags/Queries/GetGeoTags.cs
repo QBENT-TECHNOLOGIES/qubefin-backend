@@ -5,6 +5,7 @@ using QubeFin.Core.Results;
 using QubeFin.Persistence.Models;
 using QubeFin.Persistence.Models.Tracking;
 using QubeFin.Tracking.Application.Enums;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Tracking.Persistence.Repositories;
 
 namespace QubeFin.Tracking.Application.GeoTags.Queries;
@@ -69,8 +70,8 @@ public record GeoTagResponse(
     string? GroupCode,
     string? GroupName)
 {
-    // PhotoUrl holds the stored S3 key; it is sent as a signed link
-    internal static GeoTagResponse From(GeoTagRow row, IFileStorageRepository fileStorage) => new(
+    // PhotoUrl holds the stored file name; it is sent as a signed link
+    internal static GeoTagResponse From(GeoTagRow row, string? photoUrl) => new(
         Enum.Parse<GeoTagKind>(row.Kind),
         row.RefId,
         row.Name,
@@ -80,7 +81,7 @@ public record GeoTagResponse(
         row.Address,
         row.Location,
         row.RadiusMeters,
-        fileStorage.GetFileUrl(row.PhotoUrl),
+        photoUrl,
         row.TaggedByName,
         TrackingClock.WithIndiaOffset(row.TaggedAt),
         row.FieldOfficerName,
@@ -97,7 +98,7 @@ public record GeoTagSearchResponse(List<GeoTagResponse> Items, int TotalRecords)
 // Employee homes: super admin sees every active employee; a Divisional, Area or Branch Manager sees the active employees
 // posted (Tbl_Employee.OrganizationUnitId) at their unit or any unit under it — DM: the division, its areas and branches;
 // AM: the area and its branches; BM: their branch. Nobody else sees employee homes.
-internal sealed class GetGeoTagsQueryHandler(ITrackingScopeRepository scopeRepository, IGeoTagRepository geoTagRepository, IFileStorageRepository fileStorage) : IRequestHandler<GetGeoTagsQuery, Result<GeoTagSearchResponse>>
+internal sealed class GetGeoTagsQueryHandler(ITrackingScopeRepository scopeRepository, IGeoTagRepository geoTagRepository, IAwsFileStorage fileStorage) : IRequestHandler<GetGeoTagsQuery, Result<GeoTagSearchResponse>>
 {
     private static readonly string[] EmployeeHomeRoles = [TrackingRole.DivisionalManager, TrackingRole.AreaManager, TrackingRole.BranchManager];
 
@@ -139,8 +140,12 @@ internal sealed class GetGeoTagsQueryHandler(ITrackingScopeRepository scopeRepos
             CoId: request.CoId,
             GroupId: request.GroupId), cancellationToken);
 
+        // Stored file name -> signed link (30 minutes), from the folder Tracking
+        async Task<string?> UrlOf(string? key) => string.IsNullOrWhiteSpace(key) ? null : await fileStorage.GetUrlAsync("Tracking", key);
+        var photoUrls = await Task.WhenAll(result.Rows.Select(r => UrlOf(r.PhotoUrl)));
+
         return Result.Ok(new GeoTagSearchResponse(
-            result.Rows.Select(r => GeoTagResponse.From(r, fileStorage)).ToList(),
+            result.Rows.Select((r, i) => GeoTagResponse.From(r, photoUrls[i])).ToList(),
             result.TotalRecords));
     }
 }

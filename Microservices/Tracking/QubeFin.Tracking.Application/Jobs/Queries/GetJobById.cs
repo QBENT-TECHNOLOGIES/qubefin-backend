@@ -3,6 +3,7 @@ using FluentValidation;
 using MediatR;
 using QubeFin.Core.Results;
 using QubeFin.Tracking.Application.Jobs.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Tracking.Persistence.Repositories;
 
 namespace QubeFin.Tracking.Application.Jobs.Queries;
@@ -23,7 +24,7 @@ public class GetJobByIdQueryValidator : AbstractValidator<GetJobByIdQuery>
 #endregion
 
 #region --- HANDLER ---
-internal sealed class GetJobByIdQueryHandler(ITrackingScopeRepository scopeRepository, IJobRepository jobRepository, IFileStorageRepository fileStorage) : IRequestHandler<GetJobByIdQuery, Result<JobResponse>>
+internal sealed class GetJobByIdQueryHandler(ITrackingScopeRepository scopeRepository, IJobRepository jobRepository, IAwsFileStorage fileStorage) : IRequestHandler<GetJobByIdQuery, Result<JobResponse>>
 {
     public async Task<Result<JobResponse>> Handle(GetJobByIdQuery request, CancellationToken cancellationToken)
     {
@@ -34,7 +35,12 @@ internal sealed class GetJobByIdQueryHandler(ITrackingScopeRepository scopeRepos
         if (job is null) return new RecordNotFoundError("Job not found");
 
         // Tbl_JobTask.PhotoUrl holds the stored file name; the completion photo is sent as a signed link
-        job = job with { Tasks = job.Tasks.Select(t => t with { PhotoUrl = fileStorage.GetFileUrl(t.PhotoUrl) }).ToList() };
+        var tasks = new List<QubeFin.Persistence.Models.Tracking.JobTaskRow>();
+        foreach (var t in job.Tasks)
+        {
+            tasks.Add(t with { PhotoUrl = string.IsNullOrWhiteSpace(t.PhotoUrl) ? null : await fileStorage.GetUrlAsync("Tracking", t.PhotoUrl) });
+        }
+        job = job with { Tasks = tasks };
         return Result.Ok(JobResponse.From(viewer, job));
     }
 }

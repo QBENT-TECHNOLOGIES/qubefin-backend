@@ -33,6 +33,8 @@ public interface IAwsFileStorage
 
 public class AwsFileStorage(IConfiguration configuration, IHostEnvironment environment) : IAwsFileStorage
 {
+    // aws:DevRoot (for example "Development"): a folder after the root so test files never mix with live ones. Leave it out in Production.
+    private string DevRoot => string.IsNullOrWhiteSpace(configuration["aws:rootFolder"]) ? string.Empty : configuration["aws:rootFolder"]!;
     private static readonly TimeSpan DefaultLinkLifetime = TimeSpan.FromMinutes(30);
 
     public async Task<string> UploadAsync(Stream stream, string fileName, string folder, CancellationToken cancellationToken = default)
@@ -123,8 +125,9 @@ public class AwsFileStorage(IConfiguration configuration, IHostEnvironment envir
 
     private string BuildKey(string folder, string name)
     {
+
         // Production: root/folder/name. Otherwise: root/<environment, lower case>/folder/name
-        var stage = environment.IsProduction() ? null : environment.EnvironmentName.ToLowerInvariant();
+        var stage = DevRoot;
         var parts = new[] { Root, stage, folder?.Trim('/'), name }.Where(p => !string.IsNullOrWhiteSpace(p));
         return string.Join('/', parts);
     }

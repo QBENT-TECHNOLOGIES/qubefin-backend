@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Global.Application.SurveyDocuments.Models;
 using QubeFin.Global.Application.SurveyUnit;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 
@@ -28,7 +29,7 @@ public class GetSurveyDocumentsQueryValidator : AbstractValidator<GetSurveyDocum
 internal sealed class GetSurveyDocumentsQueryHandler(
     QubeFinDataContext context,
     ISurveyDocumentRepository surveyDocumentRepository,
-    IFileStorageRepository fileStorageRepository) : IRequestHandler<GetSurveyDocumentsQuery, Result<List<SurveyDocumentResponse>>>
+    IAwsFileStorage fileStorage) : IRequestHandler<GetSurveyDocumentsQuery, Result<List<SurveyDocumentResponse>>>
 {
     public async Task<Result<List<SurveyDocumentResponse>>> Handle(GetSurveyDocumentsQuery request, CancellationToken cancellationToken)
     {
@@ -53,7 +54,7 @@ internal sealed class GetSurveyDocumentsQueryHandler(
                 Id = document.Id,
                 FileName = document.FileName,
                 DocumentType = document.DocumentType,
-                Url = await fileStorageRepository.GetFileUrlAsync(document.FileSequence, $"SurveyPhotos/{request.SurveyId}"),
+                Url = await fileStorage.GetUrlAsync($"SurveyPhotos/{request.SurveyId}", document.FileSequence),
                 CreatedOn = document.CreatedOn
             });
         }

@@ -4,6 +4,7 @@ using MediatR;
 using QubeFin.Core.Results;
 using QubeFin.Persistence.Models;
 using QubeFin.Persistence.Models.Tracking;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Tracking.Persistence.Repositories;
 
 namespace QubeFin.Tracking.Application.BcLists.Queries;
@@ -67,7 +68,7 @@ public record GroupListResponse(List<GroupListItem> Items, int TotalRecords);
 internal sealed class GetGroupListQueryHandler(
     ITrackingScopeRepository scopeRepository,
     IBcListRepository listRepository,
-    IFileStorageRepository fileStorage) : IRequestHandler<GetGroupListQuery, Result<GroupListResponse>>
+    IAwsFileStorage fileStorage) : IRequestHandler<GetGroupListQuery, Result<GroupListResponse>>
 {
     public async Task<Result<GroupListResponse>> Handle(GetGroupListQuery query, CancellationToken cancellationToken)
     {
@@ -86,7 +87,11 @@ internal sealed class GetGroupListQueryHandler(
             request.PageIndex,
             request.PageSize), cancellationToken);
 
-        var items = rows.Select(r => new GroupListItem(
+        // Stored file name -> signed link (30 minutes), from the folder Tracking
+        async Task<string?> UrlOf(string? key) => string.IsNullOrWhiteSpace(key) ? null : await fileStorage.GetUrlAsync("Tracking", key);
+        var photoUrls = await Task.WhenAll(rows.Select(r => UrlOf(r.LocationPhoto)));
+
+        var items = rows.Select((r, i) => new GroupListItem(
             r.Id,
             r.Code,
             r.Name,
@@ -95,7 +100,7 @@ internal sealed class GetGroupListQueryHandler(
             r.AdministrativeUnitName,
             r.PinCode,
             ToGeoPoint(r.Latitude, r.Longitude),
-            fileStorage.GetFileUrl(r.LocationPhoto),
+            photoUrls[i],
             r.OrganizationUnitId,
             r.BranchName,
             r.DesignationId,

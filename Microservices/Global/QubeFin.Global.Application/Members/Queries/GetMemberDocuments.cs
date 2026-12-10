@@ -2,6 +2,7 @@ using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 
@@ -46,7 +47,7 @@ public record MemberDocumentResponse(
 #region --- HANDLER ---
 internal sealed class GetMemberDocumentsQueryHandler(
     QubeFinDataContext context,
-    IFileStorageRepository fileStorageRepository)
+    IAwsFileStorage fileStorage)
     : IRequestHandler<GetMemberDocumentsQuery, Result<List<MemberDocumentResponse>>>
 {
     private const string KycFolder = "MemberKyc";
@@ -69,11 +70,11 @@ internal sealed class GetMemberDocumentsQueryHandler(
         foreach (var d in docs)
         {
             var fontUrl = !string.IsNullOrWhiteSpace(d.FontSideFileSequence)
-                ? await fileStorageRepository.GetFileUrlAsync(d.FontSideFileSequence, KycFolder)
+                ? await fileStorage.GetUrlAsync(KycFolder, d.FontSideFileSequence)
                 : null;
 
             var backUrl = !string.IsNullOrWhiteSpace(d.BackSideFileSequence)
-                ? await fileStorageRepository.GetFileUrlAsync(d.BackSideFileSequence, KycFolder)
+                ? await fileStorage.GetUrlAsync(KycFolder, d.BackSideFileSequence)
                 : null;
 
             responses.Add(new MemberDocumentResponse(

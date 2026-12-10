@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -35,7 +36,7 @@ public class UploadMemberApplicationFormCommandValidator : AbstractValidator<Upl
 // Only the Credit Officer who owns the member's group uploads the signed Member Application Form (a new upload replaces the old one).
 internal sealed class UploadMemberApplicationFormCommandHandler(
     QubeFinDataContext context,
-    IFileStorageRepository fileStorageRepository,
+    IAwsFileStorage fileStorage,
     IUnitOfWork unitOfWork) : IRequestHandler<UploadMemberApplicationFormCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(UploadMemberApplicationFormCommand request, CancellationToken cancellationToken)
@@ -68,7 +69,7 @@ internal sealed class UploadMemberApplicationFormCommandHandler(
         string fileKey;
         await using (var stream = request.File.OpenReadStream())
         {
-            fileKey = await fileStorageRepository.UploadFileAsync(stream, displayName, MemberApplicationForm.Folder, cancellationToken).ConfigureAwait(false);
+            fileKey = await fileStorage.UploadAsync(stream, displayName, MemberApplicationForm.Folder, cancellationToken).ConfigureAwait(false);
         }
 
         var now = DateTime.Now;

@@ -19,7 +19,6 @@ public static class DependencyInjection
         services.AddScoped<IImportTypeRepository, ImportTypeRepository>();
         services.AddScoped<IImportJobRepository, ImportJobRepository>();
         services.AddScoped<IImportDataRepository, ImportDataRepository>();
-        services.AddScoped<IFileStorageRepository, FileStorageRepository>();
 
         return services;
     }

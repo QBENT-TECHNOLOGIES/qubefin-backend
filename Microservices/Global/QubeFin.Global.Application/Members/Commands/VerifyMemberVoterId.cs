@@ -4,6 +4,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -43,7 +44,7 @@ internal sealed class VerifyMemberVoterIdCommandHandler(
     QubeFinDataContext context,
     IUnitOfWork unitOfWork,
     IVerificationService verificationService,
-    IFileStorageRepository fileStorageRepository,
+    IAwsFileStorage fileStorage,
     IHttpClientFactory httpClientFactory)
     : IRequestHandler<VerifyMemberVoterIdCommand, Result<MemberVoterIdResponse>>
 {
@@ -135,7 +136,7 @@ internal sealed class VerifyMemberVoterIdCommandHandler(
 
             var extension = contentType.Contains("jpeg", StringComparison.OrdinalIgnoreCase) || contentType.Contains("jpg", StringComparison.OrdinalIgnoreCase) ? "jpg" : "png";
             var displayName = $"VoterId_{epic}.{extension}";
-            document.FontSideFileSequence = await fileStorageRepository.UploadFileAsync(buffer, displayName, KycFolder, cancellationToken);
+            document.FontSideFileSequence = await fileStorage.UploadAsync(buffer, displayName, KycFolder, cancellationToken);
             document.FontSideFileName = displayName;
             return true;
         }

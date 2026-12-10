@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Global.Application.Members.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -88,7 +89,7 @@ internal sealed class UpdateMemberDocumentCommandHandler(
     IMemberRepository memberRepository,
     IUnitOfWork unitOfWork,
     QubeFinDataContext context,
-    IFileStorageRepository fileStorageRepository)
+    IAwsFileStorage fileStorage)
     : IRequestHandler<UpdateMemberDocumentCommand, Result<string>>
 {
     private const string KycFolder = "MemberKyc";
@@ -134,7 +135,7 @@ internal sealed class UpdateMemberDocumentCommandHandler(
             {
                 var displayName = Path.GetFileName(req.FontSideFile.FileName);
                 await using var stream = req.FontSideFile.OpenReadStream();
-                fontFileSeq = await fileStorageRepository.UploadFileAsync(
+                fontFileSeq = await fileStorage.UploadAsync(
                     stream,
                     displayName,
                     KycFolder,
@@ -155,7 +156,7 @@ internal sealed class UpdateMemberDocumentCommandHandler(
             {
                 var displayName = Path.GetFileName(req.BackSideFile.FileName);
                 await using var stream = req.BackSideFile.OpenReadStream();
-                backFileSeq = await fileStorageRepository.UploadFileAsync(
+                backFileSeq = await fileStorage.UploadAsync(
                     stream,
                     displayName,
                     KycFolder,

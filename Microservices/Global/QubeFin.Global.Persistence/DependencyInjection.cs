@@ -32,7 +32,6 @@ public static class DependencyInjection
         services.AddScoped<ISurveyApprovalRepository, SurveyApprovalRepository>();
         services.AddScoped<IGroupSurveyRepository, GroupSurveyRepository>();
         services.AddScoped<IGroupRepository, GroupRepository>();
-        services.AddScoped<IFileStorageRepository, FileStorageRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IMemberRepository, MemberRepository>();
         return services;

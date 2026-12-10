@@ -4,6 +4,7 @@ using MediatR;
 using QubeFin.Core.Results;
 using QubeFin.Persistence.Models.Tracking;
 using QubeFin.Tracking.Application.Enums;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Tracking.Persistence.Repositories;
 
 namespace QubeFin.Tracking.Application.GeoTags.Queries;
@@ -56,7 +57,7 @@ public record GeoTagPointsResponse(List<GeoTagPointResponse> Points, Dictionary<
 #endregion
 
 #region --- HANDLER ---
-internal sealed class GetGeoTagPointsQueryHandler(ITrackingScopeRepository scopeRepository, IGeoTagRepository geoTagRepository, IFileStorageRepository fileStorageRepository) : IRequestHandler<GetGeoTagPointsQuery, Result<GeoTagPointsResponse>>
+internal sealed class GetGeoTagPointsQueryHandler(ITrackingScopeRepository scopeRepository, IGeoTagRepository geoTagRepository, IAwsFileStorage fileStorage) : IRequestHandler<GetGeoTagPointsQuery, Result<GeoTagPointsResponse>>
 {
     public async Task<Result<GeoTagPointsResponse>> Handle(GetGeoTagPointsQuery request, CancellationToken cancellationToken)
     {
@@ -71,8 +72,12 @@ internal sealed class GetGeoTagPointsQueryHandler(ITrackingScopeRepository scope
 
         var result = await geoTagRepository.GetPointsAsync(request.OrganizationUnitId, kinds, setting?.TaskLocationMatchInMeters, cancellationToken);
 
+        // Stored file name -> signed link (30 minutes), from the folder Tracking
+        async Task<string?> UrlOf(string? key) => string.IsNullOrWhiteSpace(key) ? null : await fileStorage.GetUrlAsync("Tracking", key);
+        var photoUrls = await Task.WhenAll(result.Points.Select(p => UrlOf(p.MemberPhotoUrl)));
+
         return Result.Ok(new GeoTagPointsResponse(
-            result.Points.Select(p => new GeoTagPointResponse(
+            result.Points.Select((p, i) => new GeoTagPointResponse(
                 p.Id,
                 Enum.Parse<GeoTagKind>(p.Kind),
                 p.RefId,
@@ -92,7 +97,7 @@ internal sealed class GetGeoTagPointsQueryHandler(ITrackingScopeRepository scope
                 p.OverdueAmount,
                 p.TaggedByName,
                 TrackingClock.WithIndiaOffset(p.TaggedAt),
-                !string.IsNullOrEmpty(p.MemberPhotoUrl) ? fileStorageRepository.GetFileUrl(p.MemberPhotoUrl) : null)).ToList(),
+                photoUrls[i])).ToList(),
             result.UntaggedByKind));
     }
 }

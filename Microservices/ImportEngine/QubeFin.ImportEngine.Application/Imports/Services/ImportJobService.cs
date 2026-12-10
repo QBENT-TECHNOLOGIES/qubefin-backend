@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.ImportEngine.Application.Imports.Models;
 using QubeFin.ImportEngine.Persistence.Repositories;
 using System.Text.Json;
@@ -10,10 +11,13 @@ public class ImportJobService(
     IImportTypeRepository importTypeRepository,
     IImportJobRepository importJobRepository,
     IImportDataRepository importDataRepository,
-    IFileStorageRepository fileStorageRepository,
+    IAwsFileStorage fileStorage,
     IExcelParsingService excelParsingService,
     IOptions<ImportSettings> settings) : IImportJobService
 {
+    // The folder (below the storage root) of every import file and template in AWS.
+    public const string ImportFolder = "ImportEngine";
+
     public async Task<Guid> CreateJobAsync(IFormFile file, Guid importTypeId, Guid userId, CancellationToken cancellationToken = default)
     {
         if (file is null || file.Length == 0)
@@ -40,7 +44,7 @@ public class ImportJobService(
         }
 
         await using var stream = file.OpenReadStream();
-        var storedFilePath = await fileStorageRepository.UploadFileAsync(stream, file.FileName, file.ContentType, cancellationToken, "ImportEngine");
+        var storedFilePath = await fileStorage.UploadAsync(stream, file.FileName, ImportFolder, cancellationToken);
 
         return await importJobRepository.CreateAsync(importTypeId, file.FileName, storedFilePath, userId, cancellationToken);
     }
@@ -65,11 +69,16 @@ public class ImportJobService(
 
         await importJobRepository.SetProcessingAsync(jobId, cancellationToken);
 
-        var fileUrl = await fileStorageRepository.GetFileUrlAsync("ImportEngine/" + job.StoredFilePath, cancellationToken);
-        using var httpClient = new HttpClient();
-        await using var fileStream = await httpClient.GetStreamAsync(fileUrl, cancellationToken);
+        var storedFile = await fileStorage.DownloadAsync(ImportFolder, job.StoredFilePath, cancellationToken);
+        if (storedFile is null)
+        {
+            return await FailAsync(jobId, "The uploaded file was not found in storage.", cancellationToken);
+        }
         await using var bufferedStream = new MemoryStream();
-        await fileStream.CopyToAsync(bufferedStream, cancellationToken);
+        await using (storedFile.Content)
+        {
+            await storedFile.Content.CopyToAsync(bufferedStream, cancellationToken);
+        }
         bufferedStream.Position = 0;
 
         var parseResult = excelParsingService.ParseWorkbook(bufferedStream, columns, settings.Value.MaxRows);

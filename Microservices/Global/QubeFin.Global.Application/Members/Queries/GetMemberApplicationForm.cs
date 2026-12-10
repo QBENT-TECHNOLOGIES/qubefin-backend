@@ -3,6 +3,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 
@@ -43,7 +44,7 @@ public class MemberApplicationFormResponse
 #region --- HANDLER ---
 internal sealed class GetMemberApplicationFormQueryHandler(
     QubeFinDataContext context,
-    IFileStorageRepository fileStorageRepository) : IRequestHandler<GetMemberApplicationFormQuery, Result<MemberApplicationFormResponse>>
+    IAwsFileStorage fileStorage) : IRequestHandler<GetMemberApplicationFormQuery, Result<MemberApplicationFormResponse>>
 {
     public async Task<Result<MemberApplicationFormResponse>> Handle(GetMemberApplicationFormQuery request, CancellationToken cancellationToken)
     {
@@ -68,7 +69,7 @@ internal sealed class GetMemberApplicationFormQueryHandler(
             response.FileName = document.FontSideFileName;
             response.UploadedOn = document.LastModifiedOn ?? document.CreatedOn;
             // A problem with the file storage must not stop the page from opening.
-            try { response.FileUrl = await fileStorageRepository.GetFileUrlAsync(document.FontSideFileSequence, MemberApplicationForm.Folder); }
+            try { response.FileUrl = await fileStorage.GetUrlAsync(MemberApplicationForm.Folder, document.FontSideFileSequence); }
             catch { response.FileUrl = null; }
         }
 

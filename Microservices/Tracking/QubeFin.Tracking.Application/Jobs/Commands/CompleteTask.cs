@@ -6,6 +6,7 @@ using QubeFin.Core.Results;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Tracking;
 using QubeFin.Tracking.Application.Enums;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Tracking.Persistence.Repositories;
 
 namespace QubeFin.Tracking.Application.Jobs.Commands;
@@ -63,7 +64,7 @@ internal sealed class CompleteTaskCommandHandler(
     ITrackingScopeRepository scopeRepository,
     IJobRepository jobRepository,
     IGeoTagRepository geoTagRepository,
-    IFileStorageRepository fileStorage,
+    IAwsFileStorage fileStorage,
     IUnitOfWork unitOfWork) : IRequestHandler<CompleteTaskCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(CompleteTaskCommand command, CancellationToken cancellationToken)
@@ -126,7 +127,7 @@ internal sealed class CompleteTaskCommandHandler(
         await using (var stream = photo.OpenReadStream())
         {
             // Saved as WeGrow/Tracking/{ticks}_{file name}; PhotoUrl keeps "{ticks}_{file name}"
-            photoKey = await fileStorage.UploadFileAsync(stream, photo.FileName, photo.ContentType, cancellationToken);
+            photoKey = await fileStorage.UploadAsync(stream, photo.FileName, "Tracking", cancellationToken);
         }
 
         var performedAt = DateTimeOffset.Now;
