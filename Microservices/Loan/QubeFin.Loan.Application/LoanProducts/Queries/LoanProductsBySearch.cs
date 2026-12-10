@@ -31,19 +31,15 @@ internal sealed class GetLoanProductsBySearchQueryHandler(QubeFinDataContext con
             .AsNoTracking()
             .AsQueryable();
 
-        // Filter by Category (LoanTypeId)
         if (searchParam.LoanTypeId is not null && searchParam.LoanTypeId != Guid.Empty)
         {
             filterQuery = filterQuery.Where(p => p.LoanTypeId == searchParam.LoanTypeId);
         }
 
-        // Optional Filter by Status (IsActive)
         if (searchParam.IsActive.HasValue)
         {
             filterQuery = filterQuery.Where(p => p.IsActive == searchParam.IsActive.Value);
         }
-
-        // Filter by SearchText (Name, ProductCode, Alias)
         if (!string.IsNullOrWhiteSpace(searchParam.SearchText))
         {
             var term = searchParam.SearchText.Trim();
@@ -53,7 +49,6 @@ internal sealed class GetLoanProductsBySearchQueryHandler(QubeFinDataContext con
                 p.Alias.Contains(term));
         }
 
-        // Sorting
         var isDesc = string.Equals(
             searchParam.SortDirection,
             "DESC",

@@ -9,3 +9,9 @@ public class LoanTypeResponse
     public Guid Id { get; set; }
     public string Name { get; set; } = null!;
 }
+public class LoanTypeReqest
+{
+    public string Name { get; set; } = null!;
+    public string Alias { get; set; } = null!;
+    public bool IsActive { get; set; }
+}

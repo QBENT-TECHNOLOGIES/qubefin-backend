@@ -1,8 +1,11 @@
 using MediatR;
 using QubeFin.Core.Endpoint;
+using QubeFin.Core.Identity;
 using QubeFin.Core.Results;
+using QubeFin.Loan.Application.LoanProducts.Commands;
 using QubeFin.Loan.Application.LoanProducts.Models;
 using QubeFin.Loan.Application.LoanProducts.Queries;
+using System.Security.Claims;
 
 namespace QubeFin.Loan.Api.EndPoints;
 
@@ -29,6 +32,19 @@ public class LoanProductEndpoints : IEndpoint
         })
         .WithSummary("Search Loan Products by Name, Code, or Category")
         .WithDescription("Retrieves a paginated and filtered list of loan products.")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+
+        app.MapPost("loan-types", async (ISender sender, LoanTypeReqest request, ClaimsPrincipal principal, CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Forbid();
+            }
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new CreateLoanTypeCommand(request.Name, request.Alias, request.IsActive, userId));
+            return result.ToHttpResult();
+        }).WithSummary("Create a new loan type")
         .WithTags("LoanProducts")
         .RequireAuthorization();
 

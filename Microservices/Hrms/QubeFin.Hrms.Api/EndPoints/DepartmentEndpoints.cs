@@ -39,7 +39,7 @@ public class DepartmentEndpoints : IEndpoint
             {
                 return Results.Forbid();
             }
-            var userId = principal.Identity.GetUserId();
+            var userId = principal.Identity.GetUserId();    
             var result = await sender.Send(new CreateDepartmentCommand(request.Name, request.HodEmployeeId, request.IsActive, userId));
             return result.ToHttpResult();
         }).WithSummary("Create a new department")

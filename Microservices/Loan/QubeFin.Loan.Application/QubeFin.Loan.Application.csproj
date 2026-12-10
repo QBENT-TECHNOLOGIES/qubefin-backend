@@ -17,8 +17,4 @@
     <ProjectReference Include="..\QubeFin.Loan.Persistence\QubeFin.Loan.Persistence.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="LoanProducts\Commands\" />
-  </ItemGroup>
-
 </Project>
