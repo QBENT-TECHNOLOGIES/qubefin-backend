@@ -1,7 +1,8 @@
-﻿using FluentResults;
+using FluentResults;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using QubeFin.Core.Results;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 
 namespace QubeFin.Hrms.Application.Leaves.Commands;
@@ -11,7 +12,7 @@ public record SaveRequestCommand(Guid? Id, Guid EmployeeId, Guid UserId, Guid Le
     : IRequest<Result<string>>;
 #endregion
 #region --- HANDLER ---
-internal sealed class SaveRequestCommandHandler(ILeaveRepository leaveRepository, IFileStorageRepository fileStorageRepository) : 
+internal sealed class SaveRequestCommandHandler(ILeaveRepository leaveRepository, IAwsFileStorage fileStorage) : 
     IRequestHandler<SaveRequestCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(SaveRequestCommand request, CancellationToken cancellationToken)
@@ -21,7 +22,7 @@ internal sealed class SaveRequestCommandHandler(ILeaveRepository leaveRepository
         {
             var file = request.EnclosedFile;
             await using var stream = file.OpenReadStream();
-            fileNo = await fileStorageRepository.UploadFileAsync(stream, file.FileName, file.ContentType ?? "application/octet-stream", cancellationToken).ConfigureAwait(false);
+            fileNo = await fileStorage.UploadAsync(stream, file.FileName, string.Empty, cancellationToken).ConfigureAwait(false);
 
 
             //fileNo = DateTime.Now.ToString("yyyyMMddHHmmssfff") + Path.GetExtension(request.EnclosedFile.FileName);

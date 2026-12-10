@@ -1,5 +1,6 @@
-﻿using FluentResults;
+using FluentResults;
 using MediatR;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence.Models.Hrms;
 
@@ -15,7 +16,7 @@ public record GetAllPendingFitnessApprovalQuery() : IRequest<Result<List<GetAllP
 #endregion
 
 #region --- HANDLER ---
-internal sealed class GetAllPendingFitnessApprovalQueryHandler(ILeaveRepository LeaveRepository, IFileStorageRepository fileStorageRepository) :
+internal sealed class GetAllPendingFitnessApprovalQueryHandler(ILeaveRepository LeaveRepository, IAwsFileStorage fileStorage) :
     IRequestHandler<GetAllPendingFitnessApprovalQuery, Result<List<GetAllPendingFitnessApprovalResposne>?>>
 {
     public async Task<Result<List<GetAllPendingFitnessApprovalResposne>?>> Handle(GetAllPendingFitnessApprovalQuery request, CancellationToken cancellationToken)

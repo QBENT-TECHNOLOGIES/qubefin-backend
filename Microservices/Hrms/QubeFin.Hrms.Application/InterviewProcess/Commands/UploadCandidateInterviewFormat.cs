@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.AspNetCore.Http;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.InterviewProcess.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Hrms.Application.InterviewProcess.Services;
@@ -23,7 +24,7 @@ public class UploadCandidateInterviewFormatCommandValidator : AbstractValidator<
 
 internal sealed class UploadCandidateInterviewFormatCommandHandler(
     ICandidateRepository candidateRepository,
-    IFileStorageRepository fileStorageRepository,
+    IAwsFileStorage fileStorage,
     IUnitOfWork unitOfWork) : IRequestHandler<UploadCandidateInterviewFormatCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(UploadCandidateInterviewFormatCommand request, CancellationToken cancellationToken)
@@ -49,11 +50,7 @@ internal sealed class UploadCandidateInterviewFormatCommandHandler(
         try
         {
             await using var stream = file.OpenReadStream();
-            fileKey = await fileStorageRepository.UploadFileAsync(
-                stream,
-                file.FileName,
-                file.ContentType ?? "application/octet-stream",
-                cancellationToken);
+            fileKey = await fileStorage.UploadAsync(stream, file.FileName, string.Empty, cancellationToken);
         }
         catch (Exception)
         {

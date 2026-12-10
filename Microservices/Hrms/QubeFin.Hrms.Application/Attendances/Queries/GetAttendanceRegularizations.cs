@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Hrms.Application.Attendances.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Hrms;
@@ -25,7 +26,7 @@ public class GetAttendanceRegularizationsByIdQueryValidator : AbstractValidator<
 #endregion
 
 #region --- HANDLER ---
-internal sealed class GetAttendanceRegularizationsByIdQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository) :
+internal sealed class GetAttendanceRegularizationsByIdQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage) :
     IRequestHandler<GetAttendanceRegularizationsByIdQuery, Result<RegularizationDetailResponse?>>
 {
     public async Task<Result<RegularizationDetailResponse?>> Handle(GetAttendanceRegularizationsByIdQuery request, CancellationToken cancellationToken)
@@ -53,7 +54,7 @@ internal sealed class GetAttendanceRegularizationsByIdQueryHandler(QubeFinDataCo
             ActualOutTime = first.ActualOutTime,
             Reason = first.Reason,
             Attachment = first.Attachment,
-            AttachmentUrl = !string.IsNullOrEmpty(first.Attachment) ? await fileStorageRepository.GetFileUrlAsync(first.Attachment, cancellationToken) : null,
+            AttachmentUrl = !string.IsNullOrEmpty(first.Attachment) ? await fileStorage.GetUrlAsync(string.Empty, first.Attachment) : null,
             Remarks = first.Remarks,
             CreatedBy = first.CreatedBy,
             CreatedOn = first.CreatedOn,

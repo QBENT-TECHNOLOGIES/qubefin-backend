@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.InterviewProcess.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Hrms;
@@ -38,7 +39,7 @@ public record GetPersonalResponse(Guid Id,
 
 #endregion
 #region --- HANDLER ---
-internal sealed class GetEmployeePersonalByIdQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository)
+internal sealed class GetEmployeePersonalByIdQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage)
     : IRequestHandler<GetEmployeePersonalByIdQuery, Result<GetPersonalResponse>>
 {
     public async Task<Result<GetPersonalResponse>> Handle(GetEmployeePersonalByIdQuery request, CancellationToken cancellationToken)
@@ -85,7 +86,7 @@ internal sealed class GetEmployeePersonalByIdQueryHandler(QubeFinDataContext con
 
     private async Task<string?> FileUrl(string? fileNo, CancellationToken cancellationToken)
     {
-        return string.IsNullOrEmpty(fileNo) ? null : await fileStorageRepository.GetFileUrlAsync(fileNo, cancellationToken);
+        return string.IsNullOrEmpty(fileNo) ? null : await fileStorage.GetUrlAsync(string.Empty, fileNo);
     }
 }
 #endregion

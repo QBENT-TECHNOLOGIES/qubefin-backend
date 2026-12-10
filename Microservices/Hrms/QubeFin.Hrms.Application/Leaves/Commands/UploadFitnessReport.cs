@@ -1,7 +1,8 @@
-﻿using FluentResults;
+using FluentResults;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 
@@ -11,7 +12,7 @@ namespace QubeFin.Hrms.Application.Leaves.Commands;
 public record UploadFitnessReportCommand(Guid employeeId, IFormFile? fitnessReportAttachment) : IRequest<Result<string>>;
 #endregion
 #region --- HANDLER ---
-internal sealed class UploadFitnessReportCommandHandler(IFileStorageRepository fileStorageRepository, QubeFinDataContext context) : IRequestHandler<UploadFitnessReportCommand, Result<string>>
+internal sealed class UploadFitnessReportCommandHandler(IAwsFileStorage fileStorage, QubeFinDataContext context) : IRequestHandler<UploadFitnessReportCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(UploadFitnessReportCommand request, CancellationToken cancellationToken)
     {
@@ -44,7 +45,7 @@ internal sealed class UploadFitnessReportCommandHandler(IFileStorageRepository f
         var file = request.fitnessReportAttachment;
         await using var stream = file.OpenReadStream();
 
-        var fileNo = await fileStorageRepository.UploadFileAsync( stream, file.FileName, file.ContentType ?? "application/octet-stream", cancellationToken);
+        var fileNo = await fileStorage.UploadAsync(stream, file.FileName, string.Empty, cancellationToken);
 
         leaveRequestEntity.FitnessReportAttachment = fileNo;
         leaveRequestEntity.FitnessReportUploadOn = DateTime.Now;

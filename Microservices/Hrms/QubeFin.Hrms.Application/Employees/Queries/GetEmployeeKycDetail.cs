@@ -1,8 +1,9 @@
-﻿using FluentResults;
+using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.Employees.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 
@@ -12,7 +13,7 @@ namespace QubeFin.Hrms.Application.Employees.Queries;
 public record GetEmployeeKycDetailQuery(Guid Id) : IRequest<Result<List<DocumentDetailRequest>>>;
 #endregion
 #region --- HANDLER ---
-internal sealed class GetEmployeeKycDetailQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository)
+internal sealed class GetEmployeeKycDetailQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage)
     : IRequestHandler<GetEmployeeKycDetailQuery, Result<List<DocumentDetailRequest>>>
 {
     public async Task<Result<List<DocumentDetailRequest>>> Handle(GetEmployeeKycDetailQuery request, CancellationToken cancellationToken)
@@ -30,7 +31,7 @@ internal sealed class GetEmployeeKycDetailQueryHandler(QubeFinDataContext contex
         {
 
             var fileUrl = !string.IsNullOrEmpty(d.FileNo)
-                ? await fileStorageRepository.GetFileUrlAsync(d.FileNo, cancellationToken)
+                ? await fileStorage.GetUrlAsync(string.Empty, d.FileNo)
                 : null;
 
             docs.Add(new DocumentDetailRequest

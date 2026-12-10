@@ -1,9 +1,10 @@
-﻿using FluentResults;
+using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Hrms.Application.LeavePrayers.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using System.Data;
@@ -27,7 +28,7 @@ public class ApplyLeavePrayerCommandValidator : AbstractValidator<ApplyLeavePray
 #endregion
 
 #region --- HANDLER ---
-internal sealed class ApplyLeavePrayerCommandHandler(QubeFinDataContext context, IUnitOfWork unitOfWork, IFileStorageRepository fileStorageRepository) : IRequestHandler<ApplyLeavePrayerCommand, Result<string>>
+internal sealed class ApplyLeavePrayerCommandHandler(QubeFinDataContext context, IUnitOfWork unitOfWork, IAwsFileStorage fileStorage) : IRequestHandler<ApplyLeavePrayerCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(ApplyLeavePrayerCommand request, CancellationToken cancellationToken)
     {
@@ -38,7 +39,7 @@ internal sealed class ApplyLeavePrayerCommandHandler(QubeFinDataContext context,
             {
                 var file = request.prayer.Attachment;
                 await using var stream = file.OpenReadStream();
-                attachment = await fileStorageRepository.UploadFileAsync(stream, file.FileName, file.ContentType ?? "application/octet-stream", cancellationToken).ConfigureAwait(false);
+                attachment = await fileStorage.UploadAsync(stream, file.FileName, string.Empty, cancellationToken).ConfigureAwait(false);
             }
             catch
             {

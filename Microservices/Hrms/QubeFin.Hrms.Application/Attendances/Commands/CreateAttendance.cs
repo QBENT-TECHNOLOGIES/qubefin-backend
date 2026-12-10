@@ -1,7 +1,8 @@
-﻿using FluentResults;
+using FluentResults;
 using FluentValidation;
 using MediatR;
 using QubeFin.Hrms.Application.Attendances.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Hrms;
@@ -29,7 +30,7 @@ namespace QubeFin.Hrms.Application.Attendances.Commands
     #endregion
 
     #region --- HANDLER ---
-         internal sealed class CreateAttendanceCommandHandler( IAttendanceRepository attendanceRepository, IFileStorageRepository fileStorageRepository, IUnitOfWork unitOfWork)
+         internal sealed class CreateAttendanceCommandHandler( IAttendanceRepository attendanceRepository, IAwsFileStorage fileStorage, IUnitOfWork unitOfWork)
         : IRequestHandler<CreateAttendanceCommand, Result<string>>
     {
         public async Task<Result<string>> Handle(CreateAttendanceCommand command, CancellationToken cancellationToken)
@@ -51,7 +52,7 @@ namespace QubeFin.Hrms.Application.Attendances.Commands
                 {
                     var file = request.StartMileagePhoto;
                     await using var stream = file.OpenReadStream();
-                    startPhoto = await fileStorageRepository.UploadFileAsync(stream, file.FileName, file.ContentType ?? "application/octet-stream", cancellationToken, "Mileage").ConfigureAwait(false);
+                    startPhoto = await fileStorage.UploadAsync(stream, file.FileName, "Mileage", cancellationToken).ConfigureAwait(false);
                 }
 
                 var attendance = Attendance.MarkCheckIn(Guid.NewGuid(), command.EmployeeId, actualTime, null, request.OrganizationUnitId, expectedInTime, expectedOutTime, request.Lat, request.Long, null, null, DateOnly.FromDateTime(DateTime.Now), startMileage: request.StartMileage, startMileagePhoto: startPhoto);
@@ -64,7 +65,7 @@ namespace QubeFin.Hrms.Application.Attendances.Commands
                 {
                     var file = request.EndMileagePhoto;
                     await using var stream = file.OpenReadStream();
-                    endPhoto = await fileStorageRepository.UploadFileAsync(stream, file.FileName, file.ContentType ?? "application/octet-stream", cancellationToken, "Mileage").ConfigureAwait(false);
+                    endPhoto = await fileStorage.UploadAsync(stream, file.FileName, "Mileage", cancellationToken).ConfigureAwait(false);
                 }
 
                 todayAttendance.MarchCheckOut(actualTime, expectedOutTime, request.Lat, request.Long, request.OrganizationUnitId, endMileage: request.EndMileage,

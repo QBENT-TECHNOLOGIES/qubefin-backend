@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Hrms.Application.InterviewProcess.Models;
 using QubeFin.Hrms.Application.InterviewProcess.Services;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Hrms;
@@ -13,7 +14,7 @@ public record GetCandidatesQuery(CandidateSearchParam SearchParam, Guid employee
 
 public record GetCandidatesResponse(IReadOnlyList<CandidateListDto> candidates, int TotalRecords);
 
-internal sealed class GetCandidatesQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository) : IRequestHandler<GetCandidatesQuery, Result<GetCandidatesResponse>>
+internal sealed class GetCandidatesQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage) : IRequestHandler<GetCandidatesQuery, Result<GetCandidatesResponse>>
 {
     public async Task<Result<GetCandidatesResponse>> Handle(GetCandidatesQuery request, CancellationToken cancellationToken)
     {
@@ -76,7 +77,7 @@ internal sealed class GetCandidatesQueryHandler(QubeFinDataContext context, IFil
         {
             if (!string.IsNullOrWhiteSpace(key))
             {
-                downloads.Add(new CandidateDownloadFileDto { Name = name, Url = await fileStorageRepository.GetFileUrlAsync(key, cancellationToken) });
+                downloads.Add(new CandidateDownloadFileDto { Name = name, Url = await fileStorage.GetUrlAsync(string.Empty, key) });
             }
         }
 

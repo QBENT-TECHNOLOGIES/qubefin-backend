@@ -1,10 +1,11 @@
-﻿using FluentResults;
+using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Hrms.Application.Attendances.Models;
 using QubeFin.Hrms.Application.Leaves.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Hrms;
@@ -26,7 +27,7 @@ public class GetRequestByIdQueryValidator : AbstractValidator<GetRequestByIdQuer
 #endregion
 
 #region --- HANDLER ---
-internal sealed class GetRequestByIdQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository) :
+internal sealed class GetRequestByIdQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage) :
     IRequestHandler<GetRequestByIdQuery, Result<LeaveRequestDetailResponse?>>
 {
     public async Task<Result<LeaveRequestDetailResponse?>> Handle(GetRequestByIdQuery request, CancellationToken cancellationToken)
@@ -57,7 +58,7 @@ internal sealed class GetRequestByIdQueryHandler(QubeFinDataContext context, IFi
             Address = first.Address,
             EnclosedDocName = first.EnclosedDocName,
             EnclosedDocNo = first.EnclosedDocNo,
-            EnclosedDocUrl = !string.IsNullOrEmpty(first.EnclosedDocNo) ? await fileStorageRepository.GetFileUrlAsync(first.EnclosedDocNo, cancellationToken) : null,
+            EnclosedDocUrl = !string.IsNullOrEmpty(first.EnclosedDocNo) ? await fileStorage.GetUrlAsync(string.Empty, first.EnclosedDocNo) : null,
             IsSubmitted = first.IsSubmitted,
             ApprovalCategory = first.ApprovalCategory,
             EventButtonText = first.EventButtonText,
@@ -66,7 +67,7 @@ internal sealed class GetRequestByIdQueryHandler(QubeFinDataContext context, IFi
             IsCancellable = first.IsCancellable,
             RejectedReason = first.RejectedReason,
             FitnessReportAttachment = first.FitnessReportAttachment,
-            FitnessReportUrl = !string.IsNullOrEmpty(first.FitnessReportAttachment) ? await fileStorageRepository.GetFileUrlAsync(first.FitnessReportAttachment, cancellationToken) : null,
+            FitnessReportUrl = !string.IsNullOrEmpty(first.FitnessReportAttachment) ? await fileStorage.GetUrlAsync(string.Empty, first.FitnessReportAttachment) : null,
             FitnessReportApprovedBy = first.FitnessReportApprovedBy,
             IsFitnessReportApproved = first.IsFitnessReportApproved,
             

@@ -1,9 +1,10 @@
-﻿using FluentResults;
+using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.Employees.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using System;
@@ -29,7 +30,7 @@ public class GetEmployeeDocumentByIdQueryValidator : AbstractValidator<GetEmploy
 
 #region --- HANDLER ---
 
-internal sealed class GetEmployeeDocumentsByIdQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository) : IRequestHandler<GetEmployeeDocumentsByIdQuery, Result<List<EmployeeDocumentResponse>>>
+internal sealed class GetEmployeeDocumentsByIdQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage) : IRequestHandler<GetEmployeeDocumentsByIdQuery, Result<List<EmployeeDocumentResponse>>>
 {
     public async Task<Result<List<EmployeeDocumentResponse>>> Handle(GetEmployeeDocumentsByIdQuery request, CancellationToken cancellationToken)
     {
@@ -47,7 +48,7 @@ internal sealed class GetEmployeeDocumentsByIdQueryHandler(QubeFinDataContext co
         {
             
                var fileUrl = !string.IsNullOrEmpty(m.FileNo)
-              ? await fileStorageRepository.GetFileUrlAsync(m.FileNo, cancellationToken)
+              ? await fileStorage.GetUrlAsync(string.Empty, m.FileNo)
               : null;
      
             employeeDocuments.Add(new EmployeeDocumentResponse

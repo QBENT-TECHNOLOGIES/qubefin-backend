@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using QubeFin.Hrms.Application.Employees.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -40,7 +41,7 @@ public record GetEmployeeRecordsBySearchResponse(
 #endregion
 
 #region --- HANDLER ---
-internal sealed class GetEmployeeRecordsBySearchQueryHandler(QubeFinDataContext context, IMemoryCache cache, IFileStorageRepository fileStorageRepository)
+internal sealed class GetEmployeeRecordsBySearchQueryHandler(QubeFinDataContext context, IMemoryCache cache, IAwsFileStorage fileStorage)
     : IRequestHandler<GetEmployeeRecordsBySearchQuery, GetEmployeeRecordsBySearchResponse>
 {
     private const string OrgUnitCacheKey = "org-units-flat";
@@ -473,8 +474,8 @@ internal sealed class GetEmployeeRecordsBySearchQueryHandler(QubeFinDataContext 
                 StartMileage = r.Entry?.StartMileage?.ToString(),
                 EndMileage = r.Entry?.EndMileage?.ToString(),
                 PersonalUseKm = r.Entry?.PersonalUseKm?.ToString(),
-                StartMileageUrl = !string.IsNullOrWhiteSpace(r.Entry?.StartMileagePhoto) ? await fileStorageRepository.GetFileUrlAsync("Mileage/" + r.Entry!.StartMileagePhoto, cancellationToken) : null,
-                EndMileageUrl = !string.IsNullOrWhiteSpace(r.Entry?.EndMileagePhoto) ? await fileStorageRepository.GetFileUrlAsync("Mileage/" + r.Entry!.EndMileagePhoto, cancellationToken) : null
+                StartMileageUrl = !string.IsNullOrWhiteSpace(r.Entry?.StartMileagePhoto) ? await fileStorage.GetUrlAsync("Mileage", r.Entry!.StartMileagePhoto) : null,
+                EndMileageUrl = !string.IsNullOrWhiteSpace(r.Entry?.EndMileagePhoto) ? await fileStorage.GetUrlAsync("Mileage", r.Entry!.EndMileagePhoto) : null
             }));
 
         return (items, total, statusCounts);

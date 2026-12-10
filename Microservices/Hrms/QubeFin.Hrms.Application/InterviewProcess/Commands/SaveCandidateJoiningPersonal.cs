@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.Employees.Commands;
 using QubeFin.Hrms.Application.InterviewProcess.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -47,7 +48,7 @@ public record SaveCandidateJoiningPersonalResponse(Guid EmployeeId, string? Mess
 #region --- HANDLER ---
 internal sealed class SaveCandidateJoiningPersonalCommandHandler(
     ICandidateRepository candidateRepository,
-    IFileStorageRepository fileStorageRepository,
+    IAwsFileStorage fileStorage,
     IEmployeeRepository employeeRepository,
     IUnitOfWork unitOfWork,
     QubeFinDataContext context,
@@ -126,11 +127,7 @@ internal sealed class SaveCandidateJoiningPersonalCommandHandler(
         }
 
         await using var stream = file.OpenReadStream();
-        var fileNo = await fileStorageRepository.UploadFileAsync(
-            stream,
-            file.FileName,
-            file.ContentType ?? "application/octet-stream",
-            cancellationToken).ConfigureAwait(false);
+        var fileNo = await fileStorage.UploadAsync(stream, file.FileName, string.Empty, cancellationToken).ConfigureAwait(false);
 
         var existing = await context.TblEmployeeDocuments
             .Where(m => m.EmployeeId == employeeId && m.DocumentCategory == category)

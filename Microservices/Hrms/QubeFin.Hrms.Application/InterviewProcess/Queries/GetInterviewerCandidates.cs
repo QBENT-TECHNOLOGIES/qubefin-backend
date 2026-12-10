@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Hrms.Application.InterviewProcess.Models;
 using QubeFin.Hrms.Application.InterviewProcess.Services;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Hrms;
@@ -25,7 +26,7 @@ public static class InterviewerInterviewStatus
 }
 public record GetInterviewerCandidatesQuery(InterviewerCandidateSearchParam SearchParam, Guid EmployeeId) : IRequest<Result<GetInterviewerCandidatesResponse>>;
 
-internal sealed class GetInterviewerCandidatesQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository)
+internal sealed class GetInterviewerCandidatesQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage)
     : IRequestHandler<GetInterviewerCandidatesQuery, Result<GetInterviewerCandidatesResponse>>
 {
     public async Task<Result<GetInterviewerCandidatesResponse>> Handle(GetInterviewerCandidatesQuery request, CancellationToken cancellationToken)
@@ -69,8 +70,8 @@ internal sealed class GetInterviewerCandidatesQueryHandler(QubeFinDataContext co
                 row.CanStartAssessment,
                 row.CanContinueAssessment,
                 row.CanViewAssessment,
-                string.IsNullOrWhiteSpace(row.CvFile) ? null : await fileStorageRepository.GetFileUrlAsync(row.CvFile, cancellationToken),
-                string.IsNullOrWhiteSpace(row.WrittenInterviewFile) ? null : await fileStorageRepository.GetFileUrlAsync(row.WrittenInterviewFile, cancellationToken)));
+                string.IsNullOrWhiteSpace(row.CvFile) ? null : await fileStorage.GetUrlAsync(string.Empty, row.CvFile),
+                string.IsNullOrWhiteSpace(row.WrittenInterviewFile) ? null : await fileStorage.GetUrlAsync(string.Empty, row.WrittenInterviewFile)));
         }
 
         var counts = await GetTabCountsAsync(request.EmployeeId, search, cancellationToken);

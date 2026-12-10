@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.InterviewProcess.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 
@@ -10,7 +11,7 @@ namespace QubeFin.Hrms.Application.InterviewProcess.Queries;
 
 public record GetCandidateJoiningPersonalQuery(Guid CandidateId) : IRequest<Result<CandidateJoiningPersonalResponse>>;
 
-internal sealed class GetCandidateJoiningPersonalQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository)
+internal sealed class GetCandidateJoiningPersonalQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage)
     : IRequestHandler<GetCandidateJoiningPersonalQuery, Result<CandidateJoiningPersonalResponse>>
 {
     public async Task<Result<CandidateJoiningPersonalResponse>> Handle(GetCandidateJoiningPersonalQuery request, CancellationToken cancellationToken)
@@ -95,6 +96,6 @@ internal sealed class GetCandidateJoiningPersonalQueryHandler(QubeFinDataContext
 
     private async Task<string?> FileUrl(string? fileNo, CancellationToken cancellationToken)
     {
-        return string.IsNullOrEmpty(fileNo) ? null : await fileStorageRepository.GetFileUrlAsync(fileNo, cancellationToken);
+        return string.IsNullOrEmpty(fileNo) ? null : await fileStorage.GetUrlAsync(string.Empty, fileNo);
     }
 }

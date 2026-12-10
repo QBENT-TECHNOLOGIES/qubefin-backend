@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Hrms.Application.Attendances.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using System.Data;
@@ -30,7 +31,7 @@ public class CreateAttendanceRegularizationCommandValidator : AbstractValidator<
 #endregion
 
 #region --- HANDLER ---
-internal sealed class CreateAttendanceRegularizationCommandHandler(QubeFinDataContext context, IUnitOfWork unitOfWork, IFileStorageRepository fileStorageRepository) : 
+internal sealed class CreateAttendanceRegularizationCommandHandler(QubeFinDataContext context, IUnitOfWork unitOfWork, IAwsFileStorage fileStorage) : 
     IRequestHandler<CreateAttendanceRegularizationCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(CreateAttendanceRegularizationCommand request, CancellationToken cancellationToken)
@@ -42,7 +43,7 @@ internal sealed class CreateAttendanceRegularizationCommandHandler(QubeFinDataCo
             {
                 var file = request.regularization.Attachment;
                 await using var stream = file.OpenReadStream();
-                attachment = await fileStorageRepository.UploadFileAsync(stream, file.FileName, file.ContentType ?? "application/octet-stream", cancellationToken).ConfigureAwait(false);
+                attachment = await fileStorage.UploadAsync(stream, file.FileName, string.Empty, cancellationToken).ConfigureAwait(false);
             }
             catch
             {

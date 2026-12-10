@@ -1,8 +1,9 @@
-﻿using FluentResults;
+using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Hrms.Application.Attendances.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -24,7 +25,7 @@ public class GetAttendanceByEmployeeQueryValidator : AbstractValidator<GetAttend
 #endregion
 
 #region --- HANDLER ---
-internal sealed class GetAttendanceByEmployeeQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository) : IRequestHandler<GetAttendanceByEmployeeQuery, Result<AttendanceResponse>>
+internal sealed class GetAttendanceByEmployeeQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage) : IRequestHandler<GetAttendanceByEmployeeQuery, Result<AttendanceResponse>>
 {
     public async Task<Result<AttendanceResponse>> Handle(GetAttendanceByEmployeeQuery request, CancellationToken cancellationToken)
     {
@@ -83,11 +84,11 @@ internal sealed class GetAttendanceByEmployeeQueryHandler(QubeFinDataContext con
 
             result.StartMileage = attendanceEntity.StartMileage;
             result.StartMileagePhoto = attendanceEntity.StartMileagePhoto != null
-                ? await fileStorageRepository.GetFileUrlAsync("Mileage/" + attendanceEntity.StartMileagePhoto, cancellationToken)
+                ? await fileStorage.GetUrlAsync("Mileage", attendanceEntity.StartMileagePhoto)
                 : null;
             result.EndMileage = attendanceEntity.EndMileage;
             result.EndMileagePhoto = attendanceEntity.EndMileagePhoto != null
-                ? await fileStorageRepository.GetFileUrlAsync("Mileage/" + attendanceEntity.EndMileagePhoto, cancellationToken)
+                ? await fileStorage.GetUrlAsync("Mileage", attendanceEntity.EndMileagePhoto)
                 : null;
             result.PersonalUseKm = attendanceEntity.PersonalUseKm;
         }

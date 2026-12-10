@@ -1,4 +1,4 @@
-﻿using FluentResults;
+using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.Data.SqlClient;
@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using QubeFin.Hrms.Application.Attendances.Models;
 using QubeFin.Hrms.Application.LeavePrayers.Models;
 using QubeFin.Hrms.Application.Leaves.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Hrms;
@@ -34,7 +35,7 @@ public class GetPrayerByIdQueryValidator : AbstractValidator<GetPrayerByIdQuery>
 #endregion
 
 #region --- HANDLER ---
-internal sealed class GetPrayerByIdQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository) : IRequestHandler<GetPrayerByIdQuery, Result<LeavePrayerDetailResponse?>>
+internal sealed class GetPrayerByIdQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage) : IRequestHandler<GetPrayerByIdQuery, Result<LeavePrayerDetailResponse?>>
 {
     public async Task<Result<LeavePrayerDetailResponse?>> Handle(GetPrayerByIdQuery request, CancellationToken cancellationToken)
     {
@@ -58,7 +59,7 @@ internal sealed class GetPrayerByIdQueryHandler(QubeFinDataContext context, IFil
             LeavePrayerRemarks = first.LeavePrayerRemarks,
             AppliedOn = first.AppliedOn,
             Attachment = first.Attachment,
-            AttachmentUrl = !string.IsNullOrEmpty(first.Attachment) ? await fileStorageRepository.GetFileUrlAsync(first.Attachment, cancellationToken) : null,
+            AttachmentUrl = !string.IsNullOrEmpty(first.Attachment) ? await fileStorage.GetUrlAsync(string.Empty, first.Attachment) : null,
             ApprovalCategory = first.ApprovalCategory,
             EventButtonText = first.EventButtonText,
             IsRecommendEvent = first.IsRecommendEvent,

@@ -1,10 +1,11 @@
-﻿using FluentResults;
+using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.InterviewProcess.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -72,7 +73,7 @@ public record CreateEmployeeResponse(Guid Id, string? Message);
 #region --- HANDLER ---
 internal sealed class CreateEmployeeCommandHandler(
     IEmployeeRepository employeeRepository,
-    IFileStorageRepository fileStorageRepository,
+    IAwsFileStorage fileStorage,
     IUnitOfWork unitOfWork,
     QubeFinDataContext context)
     : IRequestHandler<CreateEmployeeCommand, Result<CreateEmployeeResponse?>>
@@ -122,11 +123,7 @@ internal sealed class CreateEmployeeCommandHandler(
         }
 
         await using var stream = file.OpenReadStream();
-        var fileNo = await fileStorageRepository.UploadFileAsync(
-            stream,
-            file.FileName,
-            file.ContentType ?? "application/octet-stream",
-            cancellationToken).ConfigureAwait(false);
+        var fileNo = await fileStorage.UploadAsync(stream, file.FileName, string.Empty, cancellationToken).ConfigureAwait(false);
 
         context.TblEmployeeDocuments.Add(new TblEmployeeDocument
         {

@@ -1,9 +1,10 @@
-﻿using FluentResults;
+using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.Employees.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -38,7 +39,7 @@ namespace QubeFin.Hrms.Application.Employees.Commands
     #endregion
 
     #region --- HANDLER ---
-    internal sealed class UpdateEmployeeDocumentCommandHandler(IEmployeeRepository employeeRepository, IUnitOfWork unitOfWork, QubeFinDataContext context, IFileStorageRepository fileStorageRepository)
+    internal sealed class UpdateEmployeeDocumentCommandHandler(IEmployeeRepository employeeRepository, IUnitOfWork unitOfWork, QubeFinDataContext context, IAwsFileStorage fileStorage)
         : IRequestHandler<UpdateEmployeeDocumentCommand, Result<string>>
     {
         public async Task<Result<string>> Handle(UpdateEmployeeDocumentCommand request, CancellationToken cancellationToken)
@@ -58,11 +59,7 @@ namespace QubeFin.Hrms.Application.Employees.Commands
                 if (req.File != null && req.File.Length > 0)
                 {
                     await using var stream = req.File.OpenReadStream();
-                    fileNo = await fileStorageRepository.UploadFileAsync(
-                        stream,
-                        req.File.FileName,
-                        req.File.ContentType ?? "application/octet-stream",
-                        cancellationToken).ConfigureAwait(false);
+                    fileNo = await fileStorage.UploadAsync(stream, req.File.FileName, string.Empty, cancellationToken).ConfigureAwait(false);
                 }
                 //int sequenceValue = i + 1;
 

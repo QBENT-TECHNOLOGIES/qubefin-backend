@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.InterviewProcess.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -57,7 +58,7 @@ public class UpdateEmployeePersonalCommandValidator : AbstractValidator<UpdateEm
 #region --- HANDLER ---
 internal sealed class UpdateEmployeePersonalCommandHandler(
     IEmployeeRepository employeeRepository,
-    IFileStorageRepository fileStorageRepository,
+    IAwsFileStorage fileStorage,
     IUnitOfWork unitOfWork,
     QubeFinDataContext context)
     : IRequestHandler<UpdateEmployeePersonalCommand, Result<string>>
@@ -97,11 +98,7 @@ internal sealed class UpdateEmployeePersonalCommandHandler(
         }
 
         await using var stream = file.OpenReadStream();
-        var fileNo = await fileStorageRepository.UploadFileAsync(
-            stream,
-            file.FileName,
-            file.ContentType ?? "application/octet-stream",
-            cancellationToken).ConfigureAwait(false);
+        var fileNo = await fileStorage.UploadAsync(stream, file.FileName, string.Empty, cancellationToken).ConfigureAwait(false);
 
         var existing = await context.TblEmployeeDocuments
             .FirstOrDefaultAsync(m => m.EmployeeId == employeeId && m.DocumentCategory == category, cancellationToken);

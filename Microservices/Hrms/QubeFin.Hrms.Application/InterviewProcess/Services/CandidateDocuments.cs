@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 
 namespace QubeFin.Hrms.Application.InterviewProcess.Services;
@@ -18,7 +19,7 @@ public static class CandidateDocuments
             .Must(file => file is null || IsImageOrPdf(file)).WithMessage($"{name} must be an image or a PDF.");
     }
 
-    public static async Task<string?> UploadIfPresentAsync(this IFileStorageRepository fileStorageRepository, IFormFile? file, CancellationToken cancellationToken)
+    public static async Task<string?> UploadIfPresentAsync(this IAwsFileStorage fileStorage, IFormFile? file, CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
         {
@@ -26,10 +27,6 @@ public static class CandidateDocuments
         }
 
         await using var stream = file.OpenReadStream();
-        return await fileStorageRepository.UploadFileAsync(
-            stream,
-            file.FileName,
-            file.ContentType ?? "application/octet-stream",
-            cancellationToken);
+        return await fileStorage.UploadAsync(stream, file.FileName, string.Empty, cancellationToken);
     }
 }

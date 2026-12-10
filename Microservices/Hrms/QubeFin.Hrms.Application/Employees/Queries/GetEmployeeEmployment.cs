@@ -1,8 +1,9 @@
-﻿using FluentResults;
+using FluentResults;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.Employees.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 
@@ -12,7 +13,7 @@ namespace QubeFin.Hrms.Application.Employees.Queries;
 public record GetEmployeeEmploymentQuery(Guid Id) : IRequest<Result<List<EmploymentDetailResponse>>>;
 #endregion
 #region --- HANDLER ---
-internal sealed class GetEmployeeEmploymentQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository)
+internal sealed class GetEmployeeEmploymentQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage)
     : IRequestHandler<GetEmployeeEmploymentQuery, Result<List<EmploymentDetailResponse>>>
 {
     public async Task<Result<List<EmploymentDetailResponse>>> Handle(GetEmployeeEmploymentQuery request, CancellationToken cancellationToken)
@@ -36,11 +37,11 @@ internal sealed class GetEmployeeEmploymentQueryHandler(QubeFinDataContext conte
             JobTitle = d.JobTitle,
             NocFileName = d.NocFileName,
             NocFileUrl = !string.IsNullOrEmpty(d.NocFileNo)
-                ? await fileStorageRepository.GetFileUrlAsync(d.NocFileNo, cancellationToken)
+                ? await fileStorage.GetUrlAsync(string.Empty, d.NocFileNo)
                 : null,
             ExpCertFileName = d.ExpCertFileName,
             ExpCertFileUrl = !string.IsNullOrEmpty(d.ExpCertFileNo)
-                ? await fileStorageRepository.GetFileUrlAsync(d.ExpCertFileNo, cancellationToken)
+                ? await fileStorage.GetUrlAsync(string.Empty, d.ExpCertFileNo)
                 : null,
             Sequence = d.Sequence
         }))).ToList();

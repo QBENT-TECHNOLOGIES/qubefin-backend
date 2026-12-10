@@ -2,6 +2,7 @@ using FluentResults;
 using MediatR;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.InterviewProcess.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 
@@ -10,7 +11,7 @@ public record GetCandidateJoiningLetterStatusQuery(Guid CandidateId) : IRequest<
 
 internal sealed class GetCandidateJoiningLetterStatusQueryHandler(
     ICandidateRepository candidateRepository,
-    IFileStorageRepository fileStorageRepository) : IRequestHandler<GetCandidateJoiningLetterStatusQuery, Result<CandidateJoiningLetterStatusDto>>
+    IAwsFileStorage fileStorage) : IRequestHandler<GetCandidateJoiningLetterStatusQuery, Result<CandidateJoiningLetterStatusDto>>
 {
     public async Task<Result<CandidateJoiningLetterStatusDto>> Handle(GetCandidateJoiningLetterStatusQuery request, CancellationToken cancellationToken)
     {
@@ -25,7 +26,7 @@ internal sealed class GetCandidateJoiningLetterStatusQueryHandler(
             return Result.Ok(new CandidateJoiningLetterStatusDto(false, null));
         }
 
-        var fileUrl = await fileStorageRepository.GetFileUrlAsync(candidate.SignedJoiningLetterFile, cancellationToken);
+        var fileUrl = await fileStorage.GetUrlAsync(string.Empty, candidate.SignedJoiningLetterFile);
         return Result.Ok(new CandidateJoiningLetterStatusDto(true, fileUrl));
     }
 }

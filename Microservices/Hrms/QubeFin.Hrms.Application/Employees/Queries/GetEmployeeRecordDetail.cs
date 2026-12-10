@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.Employees.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using System.Text.Json;
@@ -30,7 +31,7 @@ public class GetEmployeeRecordDetailQueryValidator : AbstractValidator<GetEmploy
 #region --- HANDLER ---
 internal sealed class GetEmployeeRecordDetailQueryHandler(
     QubeFinDataContext context,
-    IFileStorageRepository fileStorageRepository)
+    IAwsFileStorage fileStorage)
     : IRequestHandler<GetEmployeeRecordDetailQuery, Result<EmployeeRecordDetail>>
 {
     private const string DateFormat = "dd MMM yyyy";
@@ -329,7 +330,7 @@ internal sealed class GetEmployeeRecordDetailQueryHandler(
     private async Task ApplyAttachmentUrlAsync(EmployeeRecordDetail detail, string? attachment, CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(attachment))
-            detail.AttachmentUrl = await fileStorageRepository.GetFileUrlAsync(attachment, cancellationToken);
+            detail.AttachmentUrl = await fileStorage.GetUrlAsync(string.Empty, attachment);
     }
 
     private static string? FormatDesignation(string? designation, string? holder) =>

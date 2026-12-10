@@ -1,9 +1,10 @@
-﻿using FluentResults;
+using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.Employees.Models;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
@@ -39,7 +40,7 @@ namespace QubeFin.Hrms.Application.Employees.Commands
     #endregion
 
     #region --- HANDLER ---
-    internal sealed class UpdateEmployeeEmploymentCommandHandler(IEmployeeRepository employeeRepository, IUnitOfWork unitOfWork, QubeFinDataContext context, IFileStorageRepository fileStorageRepository)
+    internal sealed class UpdateEmployeeEmploymentCommandHandler(IEmployeeRepository employeeRepository, IUnitOfWork unitOfWork, QubeFinDataContext context, IAwsFileStorage fileStorage)
         : IRequestHandler<UpdateEmployeeEmploymentCommand, Result<string>>
     {
         public async Task<Result<string>> Handle(UpdateEmployeeEmploymentCommand request, CancellationToken cancellationToken)
@@ -64,22 +65,14 @@ namespace QubeFin.Hrms.Application.Employees.Commands
                 {
                     req.NocFileName = req.NocFile.FileName;
                     await using var stream = req.NocFile.OpenReadStream();
-                    req.NocFileNo = await fileStorageRepository.UploadFileAsync(
-                        stream,
-                        req.NocFile.FileName,
-                        req.NocFile.ContentType ?? "application/octet-stream",
-                        cancellationToken).ConfigureAwait(false);
+                    req.NocFileNo = await fileStorage.UploadAsync(stream, req.NocFile.FileName, string.Empty, cancellationToken).ConfigureAwait(false);
                 }
 
                 if (req.ExpCertFile != null && req.ExpCertFile.Length > 0)
                 {
                     req.ExpCertFileName = req.ExpCertFile.FileName;
                     await using var stream = req.ExpCertFile.OpenReadStream();
-                    req.ExpCertFileNo = await fileStorageRepository.UploadFileAsync(
-                        stream,
-                        req.ExpCertFile.FileName,
-                        req.ExpCertFile.ContentType ?? "application/octet-stream",
-                        cancellationToken).ConfigureAwait(false);
+                    req.ExpCertFileNo = await fileStorage.UploadAsync(stream, req.ExpCertFile.FileName, string.Empty, cancellationToken).ConfigureAwait(false);
                 }
 
                 var employmentEntity = new TblEmployeeEmployment()

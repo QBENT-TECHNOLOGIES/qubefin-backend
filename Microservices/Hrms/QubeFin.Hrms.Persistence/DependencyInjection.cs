@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using QubeFin.App.Persistence.Repositories;
@@ -29,7 +29,8 @@ public static class DependencyInjection
         services.AddScoped<ISalaryComponentRepository, SalaryComponentRepository>();
         services.AddScoped<ISalaryComponentCategoryRepository, SalaryComponentCategoryRepository>();
         services.AddScoped<ILeaveRepository, LeaveRepository>();
-        services.AddScoped<IFileStorageRepository, FileStorageRepository>();
+        // AWS file storage shared with the External project
+        services.AddSingleton<QubeFin.External.Persistence.Repositories.IAwsFileStorage, QubeFin.External.Persistence.Repositories.AwsFileStorage>();
         services.AddScoped<IDepartmentRepository, DepartmentRepository > ();
         services.AddScoped<ICandidateRepository, CandidateRepository > ();
         services.AddScoped<IInterviewPanelRepository, InterviewPanelRepository> ();

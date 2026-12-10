@@ -4,6 +4,7 @@ using MediatR;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.InterviewProcess.Models;
 using QubeFin.Hrms.Application.InterviewProcess.Services;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Hrms;
@@ -70,7 +71,7 @@ public class UpdateCandidateCommandValidator : AbstractValidator<UpdateCandidate
     }
 }
 
-internal sealed class UpdateCandidateCommandHandler(ICandidateRepository candidateRepository, IFileStorageRepository fileStorageRepository, IUnitOfWork unitOfWork) : IRequestHandler<UpdateCandidateCommand, Result<string>>
+internal sealed class UpdateCandidateCommandHandler(ICandidateRepository candidateRepository, IAwsFileStorage fileStorage, IUnitOfWork unitOfWork) : IRequestHandler<UpdateCandidateCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(UpdateCandidateCommand request, CancellationToken cancellationToken)
     {
@@ -94,8 +95,8 @@ internal sealed class UpdateCandidateCommandHandler(ICandidateRepository candida
         string? cvFile, jobApplicationFile;
         try
         {
-            cvFile = await fileStorageRepository.UploadIfPresentAsync(request.Candidate.CvFile, cancellationToken);
-            jobApplicationFile = await fileStorageRepository.UploadIfPresentAsync(request.Candidate.JobApplicationFile, cancellationToken);
+            cvFile = await fileStorage.UploadIfPresentAsync(request.Candidate.CvFile, cancellationToken);
+            jobApplicationFile = await fileStorage.UploadIfPresentAsync(request.Candidate.JobApplicationFile, cancellationToken);
         }
         catch (Exception)
         {

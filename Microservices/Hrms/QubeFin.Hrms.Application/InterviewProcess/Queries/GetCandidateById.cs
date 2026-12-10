@@ -2,6 +2,7 @@ using FluentResults;
 using MediatR;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using QubeFin.External.Persistence.Repositories;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Hrms;
@@ -10,7 +11,7 @@ namespace QubeFin.Hrms.Application.InterviewProcess.Queries;
 
 public record GetCandidateByIdQuery(Guid CandidateId, Guid employeeId) : IRequest<Result<GetInterviewCandidateDetail>>;
 
-internal sealed class GetCandidateByIdQueryHandler(QubeFinDataContext context, IFileStorageRepository fileStorageRepository) : IRequestHandler<GetCandidateByIdQuery, Result<GetInterviewCandidateDetail>>
+internal sealed class GetCandidateByIdQueryHandler(QubeFinDataContext context, IAwsFileStorage fileStorage) : IRequestHandler<GetCandidateByIdQuery, Result<GetInterviewCandidateDetail>>
 {
     public async Task<Result<GetInterviewCandidateDetail>> Handle(GetCandidateByIdQuery request, CancellationToken cancellationToken)
     {
@@ -50,5 +51,5 @@ internal sealed class GetCandidateByIdQueryHandler(QubeFinDataContext context, I
     }
 
     private async Task<string?> UrlOrNullAsync(string? key, CancellationToken cancellationToken) =>
-        string.IsNullOrEmpty(key) ? null : await fileStorageRepository.GetFileUrlAsync(key, cancellationToken);
+        string.IsNullOrEmpty(key) ? null : await fileStorage.GetUrlAsync(string.Empty, key);
 }
