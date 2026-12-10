@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<JobTaskPlanner>();
         services.AddScoped<JobNumberGenerator>();
         services.AddScoped<JobTaskCloser>();
+        services.AddScoped<Ews.EwsEvaluator>();
 
         return services;
     }

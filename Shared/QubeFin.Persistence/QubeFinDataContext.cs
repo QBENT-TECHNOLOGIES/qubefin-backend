@@ -64,6 +64,8 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblBranchSurvey> TblBranchSurveys { get; set; }
 
+    public virtual DbSet<TblBranchSurveyCompetitor> TblBranchSurveyCompetitors { get; set; }
+
     public virtual DbSet<TblCalenderYear> TblCalenderYears { get; set; }
 
     public virtual DbSet<TblCoBorrower> TblCoBorrowers { get; set; }
@@ -120,6 +122,8 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblEmployeeTransfer> TblEmployeeTransfers { get; set; }
 
+    public virtual DbSet<TblEwsRiskCategory> TblEwsRiskCategories { get; set; }
+
     public virtual DbSet<TblFinancialInstitute> TblFinancialInstitutes { get; set; }
 
     public virtual DbSet<TblFinancialYear> TblFinancialYears { get; set; }
@@ -127,6 +131,20 @@ public partial class QubeFinDataContext : DbContext
     public virtual DbSet<TblGpsTracking> TblGpsTrackings { get; set; }
 
     public virtual DbSet<TblGroup> TblGroups { get; set; }
+
+    public virtual DbSet<TblGroupBorrower> TblGroupBorrowers { get; set; }
+
+    public virtual DbSet<TblGroupCgt> TblGroupCgts { get; set; }
+
+    public virtual DbSet<TblGroupCgtTopic> TblGroupCgtTopics { get; set; }
+
+    public virtual DbSet<TblGroupExcelDatum> TblGroupExcelData { get; set; }
+
+    public virtual DbSet<TblGroupGrt> TblGroupGrts { get; set; }
+
+    public virtual DbSet<TblGroupGrtComponent> TblGroupGrtComponents { get; set; }
+
+    public virtual DbSet<TblGroupSurvey> TblGroupSurveys { get; set; }
 
     public virtual DbSet<TblHoliday> TblHolidays { get; set; }
 
@@ -188,6 +206,8 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblMemberDocument> TblMemberDocuments { get; set; }
 
+    public virtual DbSet<TblMemberTransfer> TblMemberTransfers { get; set; }
+
     public virtual DbSet<TblMenu> TblMenus { get; set; }
 
     public virtual DbSet<TblMenuPermission> TblMenuPermissions { get; set; }
@@ -231,6 +251,8 @@ public partial class QubeFinDataContext : DbContext
     public virtual DbSet<TblSalaryStructureComponent> TblSalaryStructureComponents { get; set; }
 
     public virtual DbSet<TblSurvey> TblSurveys { get; set; }
+
+    public virtual DbSet<TblSurveyApproval> TblSurveyApprovals { get; set; }
 
     public virtual DbSet<TblSurveyAssigned> TblSurveyAssigneds { get; set; }
 
@@ -593,6 +615,9 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.CollectionDay).HasMaxLength(20);
             entity.Property(e => e.ContactNo).HasMaxLength(10);
             entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+            entity.Property(e => e.Esafcode)
+                .HasMaxLength(50)
+                .HasColumnName("ESAFCode");
             entity.Property(e => e.LocationPhoto).HasMaxLength(50);
             entity.Property(e => e.Name).HasMaxLength(50);
             entity.Property(e => e.PinCode).HasMaxLength(10);
@@ -883,10 +908,13 @@ public partial class QubeFinDataContext : DbContext
         {
             entity.ToTable("Tbl_BranchSurvey", "Global");
 
+            entity.HasIndex(e => e.SurveyId, "UQ_Tbl_BranchSurvey_SurveyId").IsUnique();
+
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.AccessibilityByMotorCycle).HasMaxLength(10);
             entity.Property(e => e.ActionOn).HasColumnType("datetime");
             entity.Property(e => e.AdministrativeStatus).HasMaxLength(30);
+            entity.Property(e => e.AgriculturalLabour).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.AgriculturePercent).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.ApproxPortfolio).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.AreaVisitedPhysically).HasMaxLength(10);
@@ -901,8 +929,11 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.CommunalIssuesRisk).HasMaxLength(20);
             entity.Property(e => e.CompetitionRisk).HasMaxLength(20);
             entity.Property(e => e.CompetitorVerificationCompleted).HasMaxLength(10);
+            entity.Property(e => e.CottageSmallIndustries).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.CreatedOn).HasColumnType("datetime");
             entity.Property(e => e.CycloneRisk).HasMaxLength(20);
+            entity.Property(e => e.DailyWageEarners).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.DairyLivestock).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.DigitalPaymentAcceptance).HasMaxLength(100);
             entity.Property(e => e.DistanceFromDistrictHeadquarters).HasColumnType("decimal(8, 2)");
             entity.Property(e => e.DistanceFromExistingWeGrowBranch).HasColumnType("decimal(8, 2)");
@@ -942,10 +973,12 @@ public partial class QubeFinDataContext : DbContext
                 .HasColumnType("decimal(5, 2)")
                 .HasColumnName("PARPercent");
             entity.Property(e => e.PeakBusinessSeason).HasMaxLength(200);
+            entity.Property(e => e.PettyTrade).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.PhotographsAttached).HasMaxLength(10);
             entity.Property(e => e.PinCode)
                 .HasMaxLength(6)
                 .IsUnicode(false);
+            entity.Property(e => e.PoliceStation).HasMaxLength(100);
             entity.Property(e => e.PoliticalDisturbanceRisk).HasMaxLength(20);
             entity.Property(e => e.PortfolioYear1).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.PortfolioYear2).HasColumnType("decimal(18, 2)");
@@ -960,17 +993,46 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.SafetyOfArea).HasMaxLength(100);
             entity.Property(e => e.ScheduledCastePercent).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.ScheduledTribePercent).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.ServiceHolders).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.SmallBusiness).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.SurveyorComments).HasMaxLength(1000);
             entity.Property(e => e.SurveyorSubmitOn).HasColumnType("datetime");
+            entity.Property(e => e.TransportActivities).HasColumnType("decimal(5, 2)");
 
             entity.HasOne(d => d.AdministrativeUnit).WithMany(p => p.TblBranchSurveys)
                 .HasForeignKey(d => d.AdministrativeUnitId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_BranchSurvey_Tbl_AdministrativeUnit");
 
-            entity.HasOne(d => d.Survey).WithMany(p => p.TblBranchSurveys)
-                .HasForeignKey(d => d.SurveyId)
+            entity.HasOne(d => d.CreatedOrganizationUnit).WithMany(p => p.TblBranchSurveys)
+                .HasForeignKey(d => d.CreatedOrganizationUnitId)
+                .HasConstraintName("FK_Tbl_BranchSurvey_Tbl_OrganizationUnit");
+
+            entity.HasOne(d => d.Survey).WithOne(p => p.TblBranchSurvey)
+                .HasForeignKey<TblBranchSurvey>(d => d.SurveyId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_BranchSurvey_Tbl_Survey");
+        });
+
+        modelBuilder.Entity<TblBranchSurveyCompetitor>(entity =>
+        {
+            entity.ToTable("Tbl_BranchSurveyCompetitor", "Global");
+
+            entity.HasIndex(e => e.BranchSurveyId, "IX_Tbl_BranchSurveyCompetitor_BranchSurveyId");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.ApproxPortfolio).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.CreatedOn).HasColumnType("datetime");
+            entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
+            entity.Property(e => e.NameOfInstitution).HasMaxLength(200);
+            entity.Property(e => e.Parpercent)
+                .HasColumnType("decimal(5, 2)")
+                .HasColumnName("PARPercent");
+
+            entity.HasOne(d => d.BranchSurvey).WithMany(p => p.TblBranchSurveyCompetitors)
+                .HasForeignKey(d => d.BranchSurveyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_BranchSurveyCompetitor_Tbl_BranchSurvey");
         });
 
         modelBuilder.Entity<TblCalenderYear>(entity =>
@@ -1335,7 +1397,7 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.FirstName).HasMaxLength(30);
             entity.Property(e => e.FullName)
                 .HasMaxLength(92)
-                .HasComputedColumnSql("((([FirstName]+' ')+isnull([MiddleName]+' ',''))+[LastName])", false);
+                .HasComputedColumnSql("(concat_ws(' ',[FirstName],[MiddleName],[LastName]))", false);
             entity.Property(e => e.Gender).HasMaxLength(10);
             entity.Property(e => e.HowYouKnow).HasMaxLength(200);
             entity.Property(e => e.HusbandName).HasMaxLength(100);
@@ -1646,6 +1708,23 @@ public partial class QubeFinDataContext : DbContext
                 .HasConstraintName("FK_Tbl_EmployeeTransfer_Tbl_SalaryGrade");
         });
 
+        modelBuilder.Entity<TblEwsRiskCategory>(entity =>
+        {
+            entity.ToTable("Tbl_EwsRiskCategory", "Tracking");
+
+            entity.HasIndex(e => new { e.ItemType, e.RiskCategory, e.Particular }, "UQ_Tbl_EwsRiskCategory").IsUnique();
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())", "DF_Tbl_EwsRiskCategory_Id");
+            entity.Property(e => e.CreatedOn)
+                .HasDefaultValueSql("(getdate())", "DF_Tbl_EwsRiskCategory_CreatedOn")
+                .HasColumnType("datetime");
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Tbl_EwsRiskCategory_IsActive");
+            entity.Property(e => e.ItemType).HasMaxLength(20);
+            entity.Property(e => e.ModifiedOn).HasColumnType("datetime");
+            entity.Property(e => e.Particular).HasMaxLength(200);
+            entity.Property(e => e.RiskCategory).HasMaxLength(50);
+        });
+
         modelBuilder.Entity<TblFinancialInstitute>(entity =>
         {
             entity.ToTable("Tbl_FinancialInstitute", "Finance");
@@ -1699,6 +1778,12 @@ public partial class QubeFinDataContext : DbContext
         {
             entity.ToTable("Tbl_Group", "Global");
 
+            entity.HasIndex(e => new { e.BranchCode, e.CodeVal }, "UX_Tbl_Group_BranchCode_CodeVal").IsUnique();
+
+            entity.HasIndex(e => e.SurveyId, "UX_Tbl_Group_SurveyId")
+                .IsUnique()
+                .HasFilter("([SurveyId] IS NOT NULL)");
+
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.Address).HasMaxLength(500);
             entity.Property(e => e.Code)
@@ -1716,6 +1801,9 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.PinCode)
                 .HasMaxLength(6)
                 .IsFixedLength();
+            entity.Property(e => e.PoliceStation).HasMaxLength(100);
+            entity.Property(e => e.PostOffice).HasMaxLength(100);
+            entity.Property(e => e.SittingPlace).HasMaxLength(200);
             entity.Property(e => e.VerifiedOn).HasColumnType("datetime");
             entity.Property(e => e.VerifiedRemarks).HasMaxLength(200);
 
@@ -1727,6 +1815,272 @@ public partial class QubeFinDataContext : DbContext
             entity.HasOne(d => d.Designation).WithMany(p => p.TblGroups)
                 .HasForeignKey(d => d.DesignationId)
                 .HasConstraintName("FK_Tbl_Group_Tbl_Designation");
+
+            entity.HasOne(d => d.Survey).WithOne(p => p.TblGroup)
+                .HasForeignKey<TblGroup>(d => d.SurveyId)
+                .HasConstraintName("FK_Tbl_Group_Tbl_Survey");
+        });
+
+        modelBuilder.Entity<TblGroupBorrower>(entity =>
+        {
+            entity.ToTable("Tbl_GroupBorrower", "Global");
+
+            entity.HasIndex(e => e.GroupId, "IX_Tbl_GroupBorrower_GroupId");
+
+            entity.HasIndex(e => e.SurveyId, "IX_Tbl_GroupBorrower_SurveyId");
+
+            entity.HasIndex(e => new { e.GroupId, e.GroupRole }, "UX_Tbl_GroupBorrower_Group_Role")
+                .IsUnique()
+                .HasFilter("([GroupRole] IS NOT NULL)");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.CreatedOn).HasColumnType("datetime");
+            entity.Property(e => e.DecisionReason).HasMaxLength(500);
+            entity.Property(e => e.EligibleRemarks).HasMaxLength(500);
+            entity.Property(e => e.FlagReasons).HasMaxLength(500);
+            entity.Property(e => e.GroupRole).HasMaxLength(20);
+            entity.Property(e => e.GuardianName).HasMaxLength(100);
+            entity.Property(e => e.Income).HasColumnType("decimal(14, 2)");
+            entity.Property(e => e.IncomeActivity).HasMaxLength(200);
+            entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
+            entity.Property(e => e.LoanAmount).HasColumnType("decimal(14, 2)");
+            entity.Property(e => e.LoanPurpose).HasMaxLength(200);
+            entity.Property(e => e.MaritalStatus).HasMaxLength(20);
+            entity.Property(e => e.MobileNo).HasMaxLength(15);
+            entity.Property(e => e.Name).HasMaxLength(100);
+            entity.Property(e => e.ProposedLoanAmount).HasColumnType("decimal(14, 2)");
+            entity.Property(e => e.RejectReason).HasMaxLength(500);
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Pending", "DF_Tbl_GroupBorrower_Status");
+
+            entity.HasOne(d => d.Group).WithMany(p => p.TblGroupBorrowers)
+                .HasForeignKey(d => d.GroupId)
+                .HasConstraintName("FK_Tbl_GroupBorrower_Tbl_Group");
+
+            entity.HasOne(d => d.Member).WithMany(p => p.TblGroupBorrowers)
+                .HasForeignKey(d => d.MemberId)
+                .HasConstraintName("FK_Tbl_GroupBorrower_Tbl_Member");
+
+            entity.HasOne(d => d.Survey).WithMany(p => p.TblGroupBorrowers)
+                .HasForeignKey(d => d.SurveyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_GroupBorrower_Tbl_Survey");
+        });
+
+        modelBuilder.Entity<TblGroupCgt>(entity =>
+        {
+            entity.ToTable("Tbl_GroupCgt", "Global");
+
+            entity.HasIndex(e => e.SurveyId, "UQ_Tbl_GroupCgt_SurveyId").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.CompletedOn).HasColumnType("datetime");
+            entity.Property(e => e.CreatedOn).HasColumnType("datetime");
+            entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("In Progress", "DF_Tbl_GroupCgt_Status");
+
+            entity.HasOne(d => d.ConductedByEmployee).WithMany(p => p.TblGroupCgts)
+                .HasForeignKey(d => d.ConductedByEmployeeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_GroupCgt_Tbl_Employee");
+
+            entity.HasOne(d => d.Survey).WithOne(p => p.TblGroupCgt)
+                .HasForeignKey<TblGroupCgt>(d => d.SurveyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_GroupCgt_Tbl_Survey");
+        });
+
+        modelBuilder.Entity<TblGroupCgtTopic>(entity =>
+        {
+            entity.ToTable("Tbl_GroupCgtTopic", "Global");
+
+            entity.HasIndex(e => new { e.CgtId, e.TopicNo }, "UQ_Tbl_GroupCgtTopic_Cgt_Topic").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Remarks).HasMaxLength(500);
+
+            entity.HasOne(d => d.Cgt).WithMany(p => p.TblGroupCgtTopics)
+                .HasForeignKey(d => d.CgtId)
+                .HasConstraintName("FK_Tbl_GroupCgtTopic_Tbl_GroupCgt");
+        });
+
+        modelBuilder.Entity<TblGroupExcelDatum>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToTable("Tbl_GroupExcelData", "BC");
+
+            entity.Property(e => e.Biweeklystartdate).HasColumnName("BIWEEKLYSTARTDATE");
+            entity.Property(e => e.BranchId).HasMaxLength(50);
+            entity.Property(e => e.BranchName).HasMaxLength(50);
+            entity.Property(e => e.Collday)
+                .HasMaxLength(50)
+                .HasColumnName("COLLDAY");
+            entity.Property(e => e.Coname)
+                .HasMaxLength(50)
+                .HasColumnName("CONAME");
+            entity.Property(e => e.Esafgravityid)
+                .HasMaxLength(50)
+                .HasColumnName("ESAFGRAVITYID");
+            entity.Property(e => e.GroupId)
+                .HasMaxLength(50)
+                .HasColumnName("GroupID");
+            entity.Property(e => e.GroupName).HasMaxLength(50);
+            entity.Property(e => e.Installmentfrequency).HasMaxLength(50);
+            entity.Property(e => e.Wegrowid)
+                .HasMaxLength(50)
+                .HasColumnName("WEGROWID");
+        });
+
+        modelBuilder.Entity<TblGroupGrt>(entity =>
+        {
+            entity.ToTable("Tbl_GroupGrt", "Global");
+
+            entity.HasIndex(e => e.SurveyId, "UQ_Tbl_GroupGrt_SurveyId").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.ClientProtectionAwareness).HasMaxLength(20);
+            entity.Property(e => e.CompletedOn).HasColumnType("datetime");
+            entity.Property(e => e.CreatedOn).HasColumnType("datetime");
+            entity.Property(e => e.FinancialLiteracy).HasMaxLength(20);
+            entity.Property(e => e.GrievanceAwareness).HasMaxLength(20);
+            entity.Property(e => e.GroupDiscipline).HasMaxLength(20);
+            entity.Property(e => e.KnowledgeOfJointLiability).HasMaxLength(20);
+            entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
+            entity.Property(e => e.LeadershipQuality).HasMaxLength(20);
+            entity.Property(e => e.LoanUtilizationAwareness).HasMaxLength(20);
+            entity.Property(e => e.MeetingConduct).HasMaxLength(20);
+            entity.Property(e => e.OverallRecommendation).HasMaxLength(10);
+            entity.Property(e => e.ParticipationOfMembers).HasMaxLength(20);
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("In Progress", "DF_Tbl_GroupGrt_Status");
+            entity.Property(e => e.UnderstandingOfLoanPolicies).HasMaxLength(20);
+
+            entity.HasOne(d => d.ConductedByEmployee).WithMany(p => p.TblGroupGrts)
+                .HasForeignKey(d => d.ConductedByEmployeeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_GroupGrt_Tbl_Employee");
+
+            entity.HasOne(d => d.Survey).WithOne(p => p.TblGroupGrt)
+                .HasForeignKey<TblGroupGrt>(d => d.SurveyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_GroupGrt_Tbl_Survey");
+        });
+
+        modelBuilder.Entity<TblGroupGrtComponent>(entity =>
+        {
+            entity.ToTable("Tbl_GroupGrtComponent", "Global");
+
+            entity.HasIndex(e => new { e.GrtId, e.ComponentNo }, "UQ_Tbl_GroupGrtComponent_Grt_No").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Remarks).HasMaxLength(500);
+
+            entity.HasOne(d => d.Grt).WithMany(p => p.TblGroupGrtComponents)
+                .HasForeignKey(d => d.GrtId)
+                .HasConstraintName("FK_Tbl_GroupGrtComponent_Tbl_GroupGrt");
+        });
+
+        modelBuilder.Entity<TblGroupSurvey>(entity =>
+        {
+            entity.ToTable("Tbl_GroupSurvey", "Global");
+
+            entity.HasIndex(e => e.SurveyId, "UX_Tbl_GroupSurvey_SurveyId").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.AutoTotoAvailability)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+            entity.Property(e => e.Block).HasMaxLength(100);
+            entity.Property(e => e.BranchManagerActionOn).HasColumnType("datetime");
+            entity.Property(e => e.BranchManagerComments).HasMaxLength(1000);
+            entity.Property(e => e.BranchManagerRecommendation)
+                .HasMaxLength(30)
+                .IsUnicode(false);
+            entity.Property(e => e.CommunityHarmony)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+            entity.Property(e => e.CommunityResponseTowardsWeGrow)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+            entity.Property(e => e.CreatedOn).HasColumnType("datetime");
+            entity.Property(e => e.CycloneRisk)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+            entity.Property(e => e.DistanceFromBranchKm).HasColumnType("decimal(7, 2)");
+            entity.Property(e => e.DistanceFromNearestCompetingCentreKm).HasColumnType("decimal(7, 2)");
+            entity.Property(e => e.DistanceFromNearestWeGrowCentreKm).HasColumnType("decimal(7, 2)");
+            entity.Property(e => e.DroughtProne)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+            entity.Property(e => e.ElectionRelatedIssues)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+            entity.Property(e => e.FlashFloodRisk)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+            entity.Property(e => e.FloodProne)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+            entity.Property(e => e.GramPanchayatMunicipality).HasMaxLength(100);
+            entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
+            entity.Property(e => e.Latitude).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.LocalInfluenceOnLending)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+            entity.Property(e => e.Longitude).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.MainOccupation)
+                .HasMaxLength(40)
+                .IsUnicode(false);
+            entity.Property(e => e.MainOccupationOther).HasMaxLength(100);
+            entity.Property(e => e.NearestLandmark).HasMaxLength(200);
+            entity.Property(e => e.OtherNaturalRisks)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+            entity.Property(e => e.OtherObservations).HasMaxLength(1000);
+            entity.Property(e => e.PoliticalDisturbance)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+            entity.Property(e => e.PoliticalStability)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+            entity.Property(e => e.RiverErosion)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+            entity.Property(e => e.RoadAccessibility)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+            entity.Property(e => e.SocialAcceptanceOfMicrofinance)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+            entity.Property(e => e.SuitableMeetingPlaces)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+            entity.Property(e => e.SurveyorComments).HasMaxLength(1000);
+            entity.Property(e => e.SurveyorRecommendation)
+                .HasMaxLength(30)
+                .IsUnicode(false);
+            entity.Property(e => e.SurveyorSubmitOn).HasColumnType("datetime");
+            entity.Property(e => e.VillageLocality).HasMaxLength(100);
+            entity.Property(e => e.WaterLogging)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+            entity.Property(e => e.WomenEconomicParticipation)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+
+            entity.HasOne(d => d.BranchManagerEmployee).WithMany(p => p.TblGroupSurveys)
+                .HasForeignKey(d => d.BranchManagerEmployeeId)
+                .HasConstraintName("FK_Tbl_GroupSurvey_Tbl_Employee_BranchManager");
+
+            entity.HasOne(d => d.Survey).WithOne(p => p.TblGroupSurvey)
+                .HasForeignKey<TblGroupSurvey>(d => d.SurveyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_GroupSurvey_Tbl_Survey");
         });
 
         modelBuilder.Entity<TblHoliday>(entity =>
@@ -2016,6 +2370,11 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.ArriveDistanceMeters).HasColumnType("decimal(9, 6)");
             entity.Property(e => e.ArrivedOn).HasColumnType("datetime");
             entity.Property(e => e.CompletedDistanceMeter).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.EwsBorrowerCondition).HasMaxLength(20);
+            entity.Property(e => e.EwsBorrowerStatus).HasMaxLength(10);
+            entity.Property(e => e.EwsFollowUpFrequency).HasMaxLength(20);
+            entity.Property(e => e.EwsLoanOutstanding).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.EwsOverdueAmount).HasColumnType("numeric(18, 2)");
             entity.Property(e => e.IsEmireceived).HasColumnName("IsEMIReceived");
             entity.Property(e => e.ModifiedOn).HasColumnType("datetime");
             entity.Property(e => e.Notes).HasMaxLength(100);
@@ -2042,6 +2401,18 @@ public partial class QubeFinDataContext : DbContext
             entity.HasOne(d => d.CoOrdinatedByNavigation).WithMany(p => p.TblJobTasks)
                 .HasForeignKey(d => d.CoOrdinatedBy)
                 .HasConstraintName("FK_Tbl_JobTask_Tbl_Employee");
+
+            entity.HasOne(d => d.EwsKeyIndicator).WithMany(p => p.TblJobTaskEwsKeyIndicators)
+                .HasForeignKey(d => d.EwsKeyIndicatorId)
+                .HasConstraintName("FK_Tbl_JobTask_EwsKeyIndicator");
+
+            entity.HasOne(d => d.EwsLoan).WithMany(p => p.TblJobTasks)
+                .HasForeignKey(d => d.EwsLoanId)
+                .HasConstraintName("FK_Tbl_JobTask_EwsLoan");
+
+            entity.HasOne(d => d.EwsRecommendation).WithMany(p => p.TblJobTaskEwsRecommendations)
+                .HasForeignKey(d => d.EwsRecommendationId)
+                .HasConstraintName("FK_Tbl_JobTask_EwsRecommendation");
 
             entity.HasOne(d => d.Job).WithMany(p => p.TblJobTasks)
                 .HasForeignKey(d => d.JobId)
@@ -2592,6 +2963,8 @@ public partial class QubeFinDataContext : DbContext
 
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.AadharNo).HasMaxLength(12);
+            entity.Property(e => e.AdmissionDate).HasColumnType("datetime");
+            entity.Property(e => e.AlternateMobileNo).HasMaxLength(20);
             entity.Property(e => e.Caste)
                 .HasMaxLength(50)
                 .IsUnicode(false);
@@ -2617,6 +2990,9 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.MiddleName).HasMaxLength(30);
             entity.Property(e => e.MobileNo).HasMaxLength(20);
             entity.Property(e => e.MotherName).HasMaxLength(200);
+            entity.Property(e => e.Nationality)
+                .HasMaxLength(20)
+                .IsUnicode(false);
             entity.Property(e => e.Occupation)
                 .HasMaxLength(50)
                 .IsUnicode(false);
@@ -2644,28 +3020,44 @@ public partial class QubeFinDataContext : DbContext
             entity.ToTable("Tbl_MemberAddress", "Global");
 
             entity.Property(e => e.Id).ValueGeneratedNever();
-            entity.Property(e => e.City).HasMaxLength(50);
-            entity.Property(e => e.HouseNo).HasMaxLength(100);
-            entity.Property(e => e.NearestLandmark).HasMaxLength(100);
-            entity.Property(e => e.PinCode).HasMaxLength(10);
-            entity.Property(e => e.PostOffice).HasMaxLength(100);
+            entity.Property(e => e.ParmanentCity).HasMaxLength(50);
+            entity.Property(e => e.ParmanentHouseNo).HasMaxLength(100);
+            entity.Property(e => e.ParmanentNearestLandmark).HasMaxLength(100);
+            entity.Property(e => e.ParmanentPinCode).HasMaxLength(10);
+            entity.Property(e => e.ParmanentPostOffice).HasMaxLength(100);
+            entity.Property(e => e.ParmanentStreetName).HasMaxLength(100);
+            entity.Property(e => e.PresentCity).HasMaxLength(50);
+            entity.Property(e => e.PresentHouseNo).HasMaxLength(100);
+            entity.Property(e => e.PresentNearestLandmark).HasMaxLength(100);
+            entity.Property(e => e.PresentPinCode).HasMaxLength(10);
+            entity.Property(e => e.PresentPostOffice).HasMaxLength(100);
+            entity.Property(e => e.PresentStreetName).HasMaxLength(100);
             entity.Property(e => e.Sequence).ValueGeneratedOnAdd();
-            entity.Property(e => e.StreetName).HasMaxLength(100);
-
-            entity.HasOne(d => d.AdministrativeUnit).WithMany(p => p.TblMemberAddresses)
-                .HasForeignKey(d => d.AdministrativeUnitId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_MemberAddress_Tbl_AdministrativeUnit");
 
             entity.HasOne(d => d.Member).WithMany(p => p.TblMemberAddresses)
                 .HasForeignKey(d => d.MemberId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_MemberAddress_Tbl_Member");
 
-            entity.HasOne(d => d.PoliceStation).WithMany(p => p.TblMemberAddresses)
-                .HasForeignKey(d => d.PoliceStationId)
+            entity.HasOne(d => d.ParmanentAdministrativeUnit).WithMany(p => p.TblMemberAddressParmanentAdministrativeUnits)
+                .HasForeignKey(d => d.ParmanentAdministrativeUnitId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_MemberAddress_Tbl_AdministrativeUnit");
+
+            entity.HasOne(d => d.ParmanentPoliceStation).WithMany(p => p.TblMemberAddressParmanentPoliceStations)
+                .HasForeignKey(d => d.ParmanentPoliceStationId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_MemberAddress_Tbl_PoliceStation");
+
+            entity.HasOne(d => d.PresentAdministrativeUnit).WithMany(p => p.TblMemberAddressPresentAdministrativeUnits)
+                .HasForeignKey(d => d.PresentAdministrativeUnitId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_MemberAddress_Tbl_AdministrativeUnit1");
+
+            entity.HasOne(d => d.PresentPoliceStation).WithMany(p => p.TblMemberAddressPresentPoliceStations)
+                .HasForeignKey(d => d.PresentPoliceStationId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_MemberAddress_Tbl_PoliceStation1");
         });
 
         modelBuilder.Entity<TblMemberDocument>(entity =>
@@ -2694,6 +3086,38 @@ public partial class QubeFinDataContext : DbContext
             entity.HasOne(d => d.Member).WithMany(p => p.TblMemberDocuments)
                 .HasForeignKey(d => d.MemberId)
                 .HasConstraintName("FK_Tbl_MemberDocument_Tbl_Member");
+        });
+
+        modelBuilder.Entity<TblMemberTransfer>(entity =>
+        {
+            entity.ToTable("Tbl_MemberTransfer", "Global");
+
+            entity.HasIndex(e => e.GroupId, "IX_Tbl_MemberTransfer_GroupId");
+
+            entity.HasIndex(e => e.MemberId, "IX_Tbl_MemberTransfer_MemberId");
+
+            entity.HasIndex(e => e.MemberId, "UX_Tbl_MemberTransfer_Current")
+                .IsUnique()
+                .HasFilter("([EffectiveTo] IS NULL)");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.EffectiveFrom).HasColumnType("datetime");
+            entity.Property(e => e.EffectiveTo).HasColumnType("datetime");
+
+            entity.HasOne(d => d.Group).WithMany(p => p.TblMemberTransfers)
+                .HasForeignKey(d => d.GroupId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_MemberTransfer_Tbl_Group");
+
+            entity.HasOne(d => d.Member).WithOne(p => p.TblMemberTransfer)
+                .HasForeignKey<TblMemberTransfer>(d => d.MemberId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_MemberTransfer_Tbl_Member");
+
+            entity.HasOne(d => d.OrganizationUnit).WithMany(p => p.TblMemberTransfers)
+                .HasForeignKey(d => d.OrganizationUnitId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_MemberTransfer_Tbl_OrganizationUnit");
         });
 
         modelBuilder.Entity<TblMenu>(entity =>
@@ -3102,18 +3526,60 @@ public partial class QubeFinDataContext : DbContext
         {
             entity.ToTable("Tbl_Survey", "Global");
 
+            entity.HasIndex(e => e.CompanyId, "IX_Tbl_Survey_CompanyId");
+
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.AssignmentNo).HasMaxLength(50);
             entity.Property(e => e.CreatedOn).HasColumnType("datetime");
             entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
             entity.Property(e => e.ProposedArea).HasMaxLength(200);
             entity.Property(e => e.Sequence).ValueGeneratedOnAdd();
+            entity.Property(e => e.Status)
+                .HasMaxLength(30)
+                .IsUnicode(false)
+                .HasDefaultValue("Assigned", "DF_Tbl_Survey_Status");
             entity.Property(e => e.SurveyType).HasMaxLength(50);
 
             entity.HasOne(d => d.AdministrativeUnit).WithMany(p => p.TblSurveys)
                 .HasForeignKey(d => d.AdministrativeUnitId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_Survey_Tbl_AdministrativeUnit");
+
+            entity.HasOne(d => d.BranchOrganizationUnit).WithMany(p => p.TblSurveys)
+                .HasForeignKey(d => d.BranchOrganizationUnitId)
+                .HasConstraintName("FK_Tbl_Survey_Tbl_OrganizationUnit");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.TblSurveys)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("FK_Tbl_Survey_Tbl_Company");
+
+            entity.HasOne(d => d.PreviousSurvey).WithMany(p => p.InversePreviousSurvey)
+                .HasForeignKey(d => d.PreviousSurveyId)
+                .HasConstraintName("FK_Tbl_Survey_Tbl_Survey_Previous");
+        });
+
+        modelBuilder.Entity<TblSurveyApproval>(entity =>
+        {
+            entity.ToTable("Tbl_SurveyApproval", "Global");
+
+            entity.HasIndex(e => e.SurveyId, "IX_Tbl_SurveyApproval_SurveyId");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Action)
+                .HasMaxLength(20)
+                .IsUnicode(false);
+            entity.Property(e => e.ActionOn).HasColumnType("datetime");
+            entity.Property(e => e.Comments).HasMaxLength(500);
+
+            entity.HasOne(d => d.AuthorityEmployee).WithMany(p => p.TblSurveyApprovals)
+                .HasForeignKey(d => d.AuthorityEmployeeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_SurveyApproval_Tbl_Employee");
+
+            entity.HasOne(d => d.Survey).WithMany(p => p.TblSurveyApprovals)
+                .HasForeignKey(d => d.SurveyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_SurveyApproval_Tbl_Survey");
         });
 
         modelBuilder.Entity<TblSurveyAssigned>(entity =>
@@ -3142,17 +3608,35 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.CreatedOn).HasColumnType("datetime");
             entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
 
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TblSurveyCommitteeCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_SurveyCommittee_Tbl_User");
+
             entity.HasOne(d => d.Employee).WithMany(p => p.TblSurveyCommittees)
                 .HasForeignKey(d => d.EmployeeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_SurveyCommittee_Tbl_Employee");
+
+            entity.HasOne(d => d.LastModifiedByNavigation).WithMany(p => p.TblSurveyCommitteeLastModifiedByNavigations)
+                .HasForeignKey(d => d.LastModifiedBy)
+                .HasConstraintName("FK_Tbl_SurveyCommittee_Tbl_User1");
         });
 
         modelBuilder.Entity<TblSurveyCommitteeEvaluation>(entity =>
         {
             entity.ToTable("Tbl_SurveyCommitteeEvaluation", "Global");
 
+            entity.HasIndex(e => new { e.SurveyId, e.EmployeeId }, "UX_Tbl_SurveyCommitteeEvaluation_Active")
+                .IsUnique()
+                .HasFilter("([IsArchived]=(0))");
+
+            entity.HasIndex(e => e.SurveyId, "UX_Tbl_SurveyCommitteeEvaluation_Final")
+                .IsUnique()
+                .HasFilter("([IsFinal]=(1) AND [IsArchived]=(0))");
+
             entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.ArchivedOn).HasColumnType("datetime");
             entity.Property(e => e.Comments).HasMaxLength(500);
             entity.Property(e => e.EvaluationDate).HasColumnType("datetime");
             entity.Property(e => e.Status)
@@ -3164,8 +3648,8 @@ public partial class QubeFinDataContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_SurveyCommitteeEvaluation_Tbl_Employee");
 
-            entity.HasOne(d => d.Survey).WithMany(p => p.TblSurveyCommitteeEvaluations)
-                .HasForeignKey(d => d.SurveyId)
+            entity.HasOne(d => d.Survey).WithOne(p => p.TblSurveyCommitteeEvaluation)
+                .HasForeignKey<TblSurveyCommitteeEvaluation>(d => d.SurveyId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_SurveyCommitteeEvaluation_Tbl_Survey");
         });
@@ -3175,6 +3659,11 @@ public partial class QubeFinDataContext : DbContext
             entity.ToTable("Tbl_SurveyDocument", "Global");
 
             entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.CreatedOn).HasColumnType("datetime");
+            entity.Property(e => e.DocumentType)
+                .HasMaxLength(30)
+                .IsUnicode(false)
+                .HasDefaultValue("Photograph", "DF_Tbl_SurveyDocument_DocumentType");
             entity.Property(e => e.FileName).HasMaxLength(300);
             entity.Property(e => e.FileSequence).HasMaxLength(300);
             entity.Property(e => e.Sequence).ValueGeneratedOnAdd();

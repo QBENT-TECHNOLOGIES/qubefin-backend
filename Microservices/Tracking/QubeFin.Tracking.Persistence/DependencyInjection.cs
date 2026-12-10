@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IGeoTagRepository, GeoTagRepository>();
         services.AddScoped<IBcListRepository, BcListRepository>();
         services.AddScoped<IOdMemberRepository, OdMemberRepository>();
+        services.AddScoped<IEwsRepository, EwsRepository>();
         services.AddScoped<IFileStorageRepository, FileStorageRepository>();
         return services;
     }

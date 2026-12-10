@@ -146,7 +146,7 @@ public class JobEndpoints : IEndpoint
         })
         .DisableAntiforgery()
         .WithSummary("Complete a task")
-        .WithDescription("multipart/form-data with Photo, Latitude, Longitude and Remarks; OD follow-up tasks also send MemberAvailable, Paid, AmountCollected (when paid) and PtpDate (when not paid). Only the job's assignee can complete a pending task. The distance from the place is worked out and a mismatch is flagged. If it was the last pending task, the job completes.")
+        .WithDescription("multipart/form-data with Photo, Latitude, Longitude and Remarks; OD follow-up tasks also send MemberAvailable, PaymentStatus, AmountCollected (when paid) and PtpDate (when not paid), and the EWS fields (Ews.KeyIndicatorId, Ews.RecommendationId, Ews.FollowUpFrequency, Ews.EscalationRequired, Ews.BorrowerCondition): required for OD follow-up only, the score is worked out by the server (see ews/lookups and jobs/{id}/tasks/{taskId}/ews). Only the job's assignee can complete a pending task. The distance from the place is worked out and a mismatch is flagged. If it was the last pending task, the job completes.")
         .WithTags("Jobs")
         .RequireAuthorization();
 
