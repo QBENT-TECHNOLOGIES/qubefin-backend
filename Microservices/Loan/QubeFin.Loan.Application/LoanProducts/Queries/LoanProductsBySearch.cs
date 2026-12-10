@@ -116,7 +116,6 @@ internal sealed class GetLoanProductsBySearchQueryHandler(QubeFinDataContext con
         {
             paramsByProduct.TryGetValue(p.Id, out var allParams);
 
-            // Active parameters first (EffectedFrom <= today and not expired); fallback to all if none active
             var activeParams = allParams?
                 .Where(sp => sp.EffectedFrom <= today && (sp.EffectedTo == null || sp.EffectedTo >= today))
                 .ToList();

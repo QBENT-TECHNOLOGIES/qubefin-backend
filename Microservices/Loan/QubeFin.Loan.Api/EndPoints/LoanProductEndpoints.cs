@@ -35,7 +35,7 @@ public class LoanProductEndpoints : IEndpoint
         .WithTags("LoanProducts")
         .RequireAuthorization();
 
-        app.MapPost("loan-types", async (ISender sender, LoanTypeReqest request, ClaimsPrincipal principal, CancellationToken cancellationToken) =>
+        app.MapPost("loan-types", async (ISender sender, LoanTypeRequest request, ClaimsPrincipal principal, CancellationToken cancellationToken) =>
         {
             if (principal.Identity is null || !principal.Identity.IsAuthenticated)
             {
@@ -55,6 +55,16 @@ public class LoanProductEndpoints : IEndpoint
         })
         .WithSummary("Get all active loan types")
         .WithDescription("Retrieves active loan types for category dropdown filter.")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+
+        app.MapGet("loan-products/{id:guid}", async ( Guid id, ISender sender, CancellationToken cancellationToken) =>
+        {
+            var result = await sender.Send(new GetLoanProductViewDetailByIdQuery(id), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get loan product details by Id")
+        .WithDescription("Retrieves detailed loan product information including branches and audit info.")
         .WithTags("LoanProducts")
         .RequireAuthorization();
     }
