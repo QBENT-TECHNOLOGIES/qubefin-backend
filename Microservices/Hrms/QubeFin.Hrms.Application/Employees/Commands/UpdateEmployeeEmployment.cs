@@ -1,3 +1,4 @@
+using QubeFin.Core.Extensions;
 ﻿using FluentResults;
 using FluentValidation;
 using MediatR;
@@ -91,11 +92,11 @@ namespace QubeFin.Hrms.Application.Employees.Commands
                     FromDate = req.FromDate,
                     ToDate = req.ToDate,
                     LastDrawnSalary = req.LastDrawnSalary,
-                    JobTitle = req.JobTitle,
+                    JobTitle = req.JobTitle.NullIfBlank(),
                     NocFileName = req.NocFileName,
-                    NocFileNo = req.NocFileNo,
+                    NocFileNo = req.NocFileNo.NullIfBlank(),
                     ExpCertFileName = req.ExpCertFileName,
-                    ExpCertFileNo = req.ExpCertFileNo,
+                    ExpCertFileNo = req.ExpCertFileNo.NullIfBlank(),
                     Sequence = sequenceValue,
                     CreatedBy = request.LastModifiedBy,
                     CreatedOn = DateTime.Now

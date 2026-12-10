@@ -1,3 +1,4 @@
+using QubeFin.Core.Extensions;
 ﻿using FluentResults;
 using FluentValidation;
 using MediatR;
@@ -58,11 +59,11 @@ namespace QubeFin.Hrms.Application.Employees.Commands
                 RelationWithInsuredPerson = req.RelationWithInsuredPerson,
                 DateOfBirth = req.DateOfBirth,
                 Age = req.Age,
-                UhidAbhaNumber = req.UhidAbhaNumber,
-                AbhaAddress = req.AbhaAddress,
-                Uan = req.Uan,
-                AadharNumber = req.AadharNumber,
-                VoterIdnumber = req.VoterIdnumber,
+                UhidAbhaNumber = req.UhidAbhaNumber.NullIfBlank(),
+                AbhaAddress = req.AbhaAddress.NullIfBlank(),
+                Uan = req.Uan.NullIfBlank(),
+                AadharNumber = req.AadharNumber.NullIfBlank(),
+                VoterIdnumber = req.VoterIdnumber.NullIfBlank(),
                 IsResidingWithIp = req.IsResidingWithIp,
                 StateId = req.StateId,
                 DistrictId = req.DistrictId,
