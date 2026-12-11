@@ -14,15 +14,34 @@ public class AttendanceEndpoints : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("attendances/punch", async (ClaimsPrincipal principal, [FromForm] AttendancePunchRequest request, ISender sender) =>
+        app.MapPost("attendances/punch", async (ClaimsPrincipal principal, [FromForm] AttendancePunchRequest request, ISender sender, ILogger<AttendanceEndpoints> logger) =>
         {
             if (principal.Identity is null)
             {
+                logger.LogWarning("Attendance punch rejected: no identity on the request.");
                 return Results.Forbid();
             }
+
             var empId = principal.Identity.GetEmployeeId();
-            var result = await sender.Send(new CreateAttendanceCommand(empId, request));
-            return result.ToHttpResult();
+            try
+            {
+                var result = await sender.Send(new CreateAttendanceCommand(empId, request));
+                if (result.IsFailed)
+                {
+                    var error = result.Errors[0];
+                    logger.LogWarning(
+                        "Attendance punch failed for Employee {EmployeeId}, Organization {OrganizationUnitId}, Time {PunchTime}: {ErrorType} - {ErrorMessage}",
+                        empId, request.OrganizationUnitId, request.Time, error.GetType().Name, error.Message);
+                }
+                return result.ToHttpResult();
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex,
+                    "Attendance punch threw an unhandled exception for Employee {EmployeeId}, Organization {OrganizationUnitId}, Time {PunchTime}",
+                    empId, request.OrganizationUnitId, request.Time);
+                throw;
+            }
         })
         .WithSummary("Attendance Check in and Check out Saved")
         .WithTags("Attendance")
