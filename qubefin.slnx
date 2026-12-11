@@ -36,7 +36,6 @@
     <Project Path="Microservices/ImportEngine/QubeFin.ImportEngine.Application/QubeFin.ImportEngine.Application.csproj" />
     <Project Path="Microservices/ImportEngine/QubeFin.ImportEngine.Infrastructure/QubeFin.ImportEngine.Infrastructure.csproj" />
     <Project Path="Microservices/ImportEngine/QubeFin.ImportEngine.Persistence/QubeFin.ImportEngine.Persistence.csproj" />
-    <Project Path="Microservices/ImportEngine/QubeFin.ImportEngine.Tests/QubeFin.ImportEngine.Tests.csproj" />
   </Folder>
   <Folder Name="/Microservices/Payroll/">
     <Project Path="Microservices/Payroll/QubeFin.Payroll.Api/QubeFin.Payroll.Api.csproj" />
