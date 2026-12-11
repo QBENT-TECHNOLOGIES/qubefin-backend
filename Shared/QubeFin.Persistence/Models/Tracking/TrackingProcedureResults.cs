@@ -17,6 +17,9 @@ public class TrackingViewerResult
     public string? UnitName { get; set; }
     public string? UnitIdsCsv { get; set; }
     public string? BranchIdsCsv { get; set; }
+    // Decided by the procedure: Admin (super admin or Head Office), a tracking post, or no row at all
+    public bool IsHeadOffice { get; set; }
+    public string Role { get; set; } = null!;
 }
 
 // Tracking.USP_GetTrackingOfficer
