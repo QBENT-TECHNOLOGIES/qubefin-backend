@@ -20,6 +20,7 @@ public interface IAuthRepository
     Task<string?> DeviceTagUsername(Guid UserId, string DeviceId);
     void RegisterDevice(UserDevice userDevice);
     Task<TblUser?> GetUserByUserNameAsync(string userName);
+    Task CloseActiveSessionsAsync(Guid userId, bool isMobile, CancellationToken cancellationToken = default);
 }
 
 public class AuthRepository(QubeFinDataContext context) : IAuthRepository
@@ -111,6 +112,23 @@ public class AuthRepository(QubeFinDataContext context) : IAuthRepository
             .FirstOrDefaultAsync();
 
         return userSessionEntity is null ? null : userSessionEntity.ToDomain();
+    }
+
+    public async Task CloseActiveSessionsAsync(Guid userId, bool isMobile, CancellationToken cancellationToken = default)
+    {
+        var query = context.TblUserSessions
+            .Where(m => m.UserId == userId && m.LogoutTime == null && !m.SessionToken.StartsWith("FP_"));
+
+        query = isMobile
+            ? query.Where(m => m.DeviceId != null && m.DeviceId.Trim() != "")
+            : query.Where(m => m.DeviceId == null || m.DeviceId.Trim() == "");
+
+        var activeSessions = await query.ToListAsync(cancellationToken);
+        var now = DateTime.Now;
+        foreach (var session in activeSessions)
+        {
+            session.LogoutTime = now;
+        }
     }
 
     public void UpdateSession(UserSession userSession)
