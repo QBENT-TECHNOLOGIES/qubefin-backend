@@ -3,17 +3,14 @@ using QubeFin.Tracking.Persistence.Repositories;
 
 namespace QubeFin.Tracking.Application.GeoTags;
 
-// Who may set or change a location:
-//   group or member: whoever holds the group's mapped designation (the CO), and the Branch, Area or Divisional Manager above it in scope;
-//   branch: a Branch, Area or Divisional Manager whose branches include it;
-//   employee home: a super admin only (employee tagging is still to be decided).
 internal static class GeoTagRules
 {
-    private static readonly string[] Managers = [TrackingRole.BranchManager, TrackingRole.AreaManager, TrackingRole.DivisionalManager];
+    private static readonly string[] Managers = [TrackingRole.AssistantBranchManager, TrackingRole.BranchManager, TrackingRole.AreaManager, TrackingRole.DivisionalManager];
 
     public static bool IsGroupOrMember(GeoTagTarget target) => target.Kind is "GroupCentre" or "Member" or "OdMember";
 
-    public static bool CanEdit(TrackingViewer viewer, GeoTagTarget target) => target.Kind switch
+    // Admin (super admin or Head Office) may update every place
+    public static bool CanEdit(TrackingViewer viewer, GeoTagTarget target) => viewer.Role == TrackingRole.Admin || target.Kind switch
     {
         "Branch" => Managers.Contains(viewer.Role) && viewer.BranchIds.Contains(target.BranchId!.Value),
         "EmployeeHome" => viewer.Role == TrackingRole.Admin,

@@ -6,6 +6,7 @@ using QubeFin.Core.Results;
 using QubeFin.Core.Security;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Mappers.App;
+using QubeFin.Persistence.Models.App;
 using System.Security.Claims;
 
 namespace QubeFin.Auth.Application.Accounts.Queries;
@@ -24,36 +25,37 @@ internal class ValidateRefreshTokenQueryHandler(QubeFinDataContext context, IAut
 {
     public async Task<Result<ValidateRefreshTokenResponse>> Handle(ValidateRefreshTokenQuery request, CancellationToken cancellationToken)
     {
-        var userSessionEntity = await context.TblUserSessions.AsNoTracking().FirstOrDefaultAsync(m => 
-            m.RefreshToken == request.RefreshToken || 
-            (!string.IsNullOrEmpty(request.DeviceId) && !string.IsNullOrEmpty(m.DeviceId) && m.DeviceId.Trim() == request.DeviceId.Trim()), cancellationToken);
-        if (userSessionEntity == null || userSessionEntity.LogoutTime != null)
+        var userSessionEntity = await context.TblUserSessions.AsNoTracking().Where(us =>
+            us.RefreshToken == request.RefreshToken && us.LogoutTime == null).FirstOrDefaultAsync(cancellationToken);
+        if (userSessionEntity == null && !string.IsNullOrWhiteSpace(request.DeviceId))
         {
-            return new UnauthorizedError($"User Session not found");
+            userSessionEntity = await context.TblUserSessions.AsNoTracking().Where(us => !string.IsNullOrEmpty(us.DeviceId) &&
+            us.DeviceId.Trim() == request.DeviceId.Trim() && us.LogoutTime == null).FirstOrDefaultAsync(cancellationToken);
+        }
+        if (userSessionEntity is null)
+        {
+            var deviceInfo = string.IsNullOrWhiteSpace(request.DeviceId)
+                ? "no DeviceId header was sent"
+                : $"no active session matches DeviceId '{request.DeviceId.Trim()}'";
+            return Fail(new UnauthorizedError(
+                $"No active session found: the refresh token does not match any active session and {deviceInfo}. " +
+                "The session may be logged out, deleted, or the refresh token was already replaced by a newer one."));
         }
 
         var userSession = userSessionEntity.ToDomain();
         var user = await authRepository.GetUserBySessionTokenAsync(userSession.SessionToken);
         if (user is null)
         {
-            return new RecordNotFoundError($"No User found for the session");
+            return Fail(new RecordNotFoundError("No User found for the session"));
         }
 
         if (!user.IsActive)
         {
-            return new ForbiddenError("User not active or does not have any permission");
+            return Fail(new ForbiddenError("User not active or does not have any permission"));
         }
 
         var permissions = await authRepository.GetPermissionsAsync(userSession.UserId);
-
-        var claims = permissions.Select(p => new Claim("permission", p)).ToList();
-        claims.Add(new Claim("UserId", userSession.UserId.ToString()));
-        if (user.EmployeeId != null)
-        {
-            claims.Add(new Claim("EmployeeId", user.EmployeeId.Value.ToString()));
-            claims.Add(new Claim("EmployeeName", user.EmployeeName ?? ""));
-            //claims.Add(new Claim("Role", user.Role.Name.ToString()));
-        }
+        var claims = BuildClaims(userSession.UserId, user, permissions);
 
         var accessToken = tokenGenerator.GenerateAccessToken(claims);
         var refreshToken = tokenGenerator.GenerateRefreshToken();
@@ -63,6 +65,21 @@ internal class ValidateRefreshTokenQueryHandler(QubeFinDataContext context, IAut
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Ok(new ValidateRefreshTokenResponse(accessToken, refreshToken));
+    }
+
+    private static Result<ValidateRefreshTokenResponse> Fail(IError error) =>
+        Result.Fail<ValidateRefreshTokenResponse>(error);
+
+    private static List<Claim> BuildClaims(Guid userId, User user, IEnumerable<string> permissions)
+    {
+        var claims = permissions.Select(p => new Claim("permission", p)).ToList();
+        claims.Add(new Claim("UserId", userId.ToString()));
+        if (user.EmployeeId != null)
+        {
+            claims.Add(new Claim("EmployeeId", user.EmployeeId.Value.ToString()));
+            claims.Add(new Claim("EmployeeName", user.EmployeeName ?? ""));
+        }
+        return claims;
     }
 }
 #endregion

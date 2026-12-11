@@ -6,6 +6,7 @@ using QubeFin.Core.Results;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Tracking;
 using QubeFin.Tracking.Application.Enums;
+using QubeFin.Tracking.Application.Ews;
 using QubeFin.External.Persistence.Repositories;
 using QubeFin.Tracking.Persistence.Repositories;
 
@@ -24,9 +25,10 @@ public class CompleteTaskRequest
     public bool? MemberAvailable { get; set; }
     // Paid | PartialPaid | NotPaid. When missing, Paid true / false is used (true = Paid, false = NotPaid).
     public PaymentStatus? PaymentStatus { get; set; }
-    public bool? Paid { get; set; }
     public decimal? AmountCollected { get; set; }
     public DateOnly? PtpDate { get; set; }
+    // EWS details: required for an OD follow-up (OdFollowUp), never read for any other task type
+    public EwsRequest? Ews { get; set; }
 }
 
 public record CompleteTaskCommand(Guid UserId, Guid JobId, Guid TaskId, CompleteTaskRequest Request) : IRequest<Result<string>>;
@@ -64,6 +66,7 @@ internal sealed class CompleteTaskCommandHandler(
     ITrackingScopeRepository scopeRepository,
     IJobRepository jobRepository,
     IGeoTagRepository geoTagRepository,
+    EwsEvaluator ewsEvaluator,
     IAwsFileStorage fileStorage,
     IUnitOfWork unitOfWork) : IRequestHandler<CompleteTaskCommand, Result<string>>
 {
@@ -83,8 +86,7 @@ internal sealed class CompleteTaskCommandHandler(
 
         var request = command.Request;
         var isOdFollowUp = task.TaskType == nameof(TaskType.OdFollowUp);
-        var payment = request.PaymentStatus
-            ?? (request.Paid is { } paid ? (paid ? PaymentStatus.Paid : PaymentStatus.NotPaid) : null);
+        var payment = request.PaymentStatus;
         if (isOdFollowUp)
         {
             if (request.MemberAvailable is null) return new ValidationError("Say whether the member was available.");
@@ -97,6 +99,15 @@ internal sealed class CompleteTaskCommandHandler(
             // NotPaid needs a promise-to-pay date; PartialPaid may give one for the rest
             if (payment == PaymentStatus.NotPaid && request.PtpDate is null) return new ValidationError("Enter the promise-to-pay date.");
             if (payment != PaymentStatus.Paid && request.PtpDate < TrackingClock.Today()) return new ValidationError("The promise-to-pay date cannot be in the past.");
+        }
+
+        // EWS (OD follow-up only): checked before anything is uploaded; other task types never reach this
+        EwsEvaluation? ews = null;
+        if (isOdFollowUp)
+        {
+            var evaluation = await ewsEvaluator.EvaluateAsync(task, viewer.EmployeeId, request.Ews, cancellationToken);
+            if (evaluation.IsFailed) return Result.Fail<string>(evaluation.Errors);
+            ews = evaluation.Value;
         }
 
         // Out of range: farther from the place than the task's radius (the tracking setting's when the task has none) is refused
@@ -153,6 +164,7 @@ internal sealed class CompleteTaskCommandHandler(
             task.ReceivedAmount = payment == PaymentStatus.NotPaid ? null : request.AmountCollected;
             task.Odptpdate = payment == PaymentStatus.Paid ? null : request.PtpDate;
         }
+        if (ews is not null) ewsEvaluator.Apply(task, ews);
         if (tagEmployee)
         {
             // The employee gets this location and the completion photo (TaggedBy / TaggedOn); their other pending tasks without
@@ -176,6 +188,7 @@ internal sealed class CompleteTaskCommandHandler(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         var message = tagEmployee ? $"Task {task.TaskNo} completed. Location updated for the employee." : $"Task {task.TaskNo} completed.";
+        if (ews is not null) message += $" EWS score: {ews.Score} ({ews.Info.BorrowerStatus}).";
         return Result.Ok(completed is null ? message : $"{message} {job.JobCode} is now completed.");
     }
 

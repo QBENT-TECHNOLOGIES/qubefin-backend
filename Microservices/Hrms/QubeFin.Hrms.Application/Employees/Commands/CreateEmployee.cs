@@ -1,4 +1,5 @@
-using FluentResults;
+using QubeFin.Core.Extensions;
+﻿using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Http;
@@ -91,8 +92,8 @@ internal sealed class CreateEmployeeCommandHandler(
             var employee = Employee.Create(
                 employeeId,
                 null,
-                new PersonalInfo(null, request.Salutation, request.FirstName, request.MiddleName, request.LastName, request.FatherName, request.MotherName, request.HusbandName,
-                    request.DateOfBirth, request.Gender, request.Religion, request.Caste, request.Nationality, request.BloodGroup, request.DisablityType, request.MaritalStatus),
+                new PersonalInfo(null, request.Salutation.NullIfBlank(), request.FirstName, request.MiddleName.NullIfBlank(), request.LastName, request.FatherName.NullIfBlank(), request.MotherName.NullIfBlank(), request.HusbandName.NullIfBlank(),
+                    request.DateOfBirth, request.Gender, request.Religion.NullIfBlank(), request.Caste.NullIfBlank(), request.Nationality, request.BloodGroup.NullIfBlank(), request.DisablityType.NullIfBlank(), request.MaritalStatus.NullIfBlank()),
                 new OfficialInfo(),
                 new ContactInfo(),
                 new AddressInfo(),

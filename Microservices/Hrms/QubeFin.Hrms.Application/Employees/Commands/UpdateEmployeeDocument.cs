@@ -1,4 +1,5 @@
-using FluentResults;
+using QubeFin.Core.Extensions;
+﻿using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -68,11 +69,11 @@ namespace QubeFin.Hrms.Application.Employees.Commands
                     Id = Guid.NewGuid(),
                     DocumentCategory = "KYC",
                     DocumentName = req.DocumentName,
-                    DocumentNo = req.DocumentNo,
+                    DocumentNo = req.DocumentNo.NullIfBlank(),
                     ValidFrom = req.ValidFrom != null ? DateOnly.FromDateTime(req.ValidFrom.Value) : null,
                     ValidTill = req.ValidTill != null ? DateOnly.FromDateTime(req.ValidTill.Value) : null,
-                    FileName = req.FileName,
-                    FileNo = fileNo,
+                    FileName = req.FileName.NullIfBlank(),
+                    FileNo = fileNo.NullIfBlank(),
                     EmployeeId = request.Id,
                     UploadedBy = request.LastModifiedBy,
                     UploadedOn = DateTime.Now

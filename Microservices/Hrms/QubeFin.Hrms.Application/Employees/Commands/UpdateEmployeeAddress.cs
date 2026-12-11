@@ -1,3 +1,4 @@
+using QubeFin.Core.Extensions;
 ﻿using FluentResults;
 using FluentValidation;
 using MediatR;
@@ -53,28 +54,28 @@ namespace QubeFin.Hrms.Application.Employees.Commands
 
             employee.UpdateAddressInfo(
                 new AddressInfo(
-                    request.PresentAddress?.HouseNo,
-                    request.PresentAddress?.RoadName,
-                    request.PresentAddress?.LandMark,
+                    request.PresentAddress?.HouseNo.NullIfBlank(),
+                    request.PresentAddress?.RoadName.NullIfBlank(),
+                    request.PresentAddress?.LandMark.NullIfBlank(),
                     //request.PresentAddress?.AdministrativeUnitId,
                     //request.PresentAddress?.PoliceStationId,
                     presentPostOfficeId,
-                    request.PresentAddress?.PinCode,
-                    request.PresentAddress?.Address,
-                    request.PresentAddress?.OwnerShipOfHouse,
+                    request.PresentAddress?.PinCode.NullIfBlank(),
+                    request.PresentAddress?.Address.NullIfBlank(),
+                    request.PresentAddress?.OwnerShipOfHouse.NullIfBlank(),
                     request.PresentAddress?.DurationOfStayInMonths),
 
 
                 new AddressInfo(
-                    request.PermanentAddress?.HouseNo,
-                    request.PermanentAddress?.RoadName,
-                    request.PermanentAddress?.LandMark,
+                    request.PermanentAddress?.HouseNo.NullIfBlank(),
+                    request.PermanentAddress?.RoadName.NullIfBlank(),
+                    request.PermanentAddress?.LandMark.NullIfBlank(),
                     //request.PermanentAddress?.AdministrativeUnitId,
                     //request.PermanentAddress?.PoliceStationId,
                     permanentPostOfficeId,
-                    request.PermanentAddress?.PinCode,
-                    request.PermanentAddress?.Address,
-                    request.PermanentAddress?.OwnerShipOfHouse,
+                    request.PermanentAddress?.PinCode.NullIfBlank(),
+                    request.PermanentAddress?.Address.NullIfBlank(),
+                    request.PermanentAddress?.OwnerShipOfHouse.NullIfBlank(),
                     request.PermanentAddress?.DurationOfStayInMonths),
                 request.PresentPermanentAddressSame,
                 request.UserId

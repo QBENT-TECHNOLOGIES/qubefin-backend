@@ -32,7 +32,8 @@ public class TrackingScopeRepository(QubeFinDataContext context) : ITrackingScop
             .FirstOrDefault();
         if (user is null) return null;
 
-        if (user.IsSuperAdmin)
+        // The procedure decides the access: Role is Admin (super admin or Head Office: everything), a tracking post, or there is no row
+        if (user.Role == TrackingRole.Admin)
         {
             return new TrackingViewer(
                 user.UserId,
@@ -45,14 +46,13 @@ public class TrackingScopeRepository(QubeFinDataContext context) : ITrackingScop
                 IdsOf(user.BranchIdsCsv));
         }
 
-        if (user.EmployeeId is null) return null;
-        if (user.PostName is null || user.UnitId is null || !TrackingRole.IsTrackingPost(user.PostName)) return null;
+        if (user.EmployeeId is null || user.UnitId is null || !TrackingRole.IsTrackingPost(user.Role)) return null;
 
         return new TrackingViewer(
             user.UserId,
             user.EmployeeId,
             user.EmployeeName ?? user.UserName,
-            user.PostName,
+            user.Role,
             user.UnitId,
             user.UnitName ?? string.Empty,
             IdsOf(user.UnitIdsCsv),

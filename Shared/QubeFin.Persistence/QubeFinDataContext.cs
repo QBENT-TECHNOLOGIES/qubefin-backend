@@ -192,8 +192,6 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblLoanProduct> TblLoanProducts { get; set; }
 
-    public virtual DbSet<TblLoanProductBranch> TblLoanProductBranches { get; set; }
-
     public virtual DbSet<TblLoanProductQuestion> TblLoanProductQuestions { get; set; }
 
     public virtual DbSet<TblLoanProductStep> TblLoanProductSteps { get; set; }
@@ -2872,23 +2870,6 @@ public partial class QubeFinDataContext : DbContext
                 .HasForeignKey(d => d.LoanTypeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_LoanProduct_Tbl_LoanType");
-        });
-
-        modelBuilder.Entity<TblLoanProductBranch>(entity =>
-        {
-            entity.ToTable("Tbl_LoanProductBranch", "Loan");
-
-            entity.Property(e => e.Id).ValueGeneratedNever();
-
-            entity.HasOne(d => d.LoanProduct).WithMany(p => p.TblLoanProductBranches)
-                .HasForeignKey(d => d.LoanProductId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_LoanProductBranch_Tbl_LoanProduct");
-
-            entity.HasOne(d => d.OrganizationUnit).WithMany(p => p.TblLoanProductBranches)
-                .HasForeignKey(d => d.OrganizationUnitId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_LoanProductBranch_Tbl_OrganizationUnit");
         });
 
         modelBuilder.Entity<TblLoanProductQuestion>(entity =>

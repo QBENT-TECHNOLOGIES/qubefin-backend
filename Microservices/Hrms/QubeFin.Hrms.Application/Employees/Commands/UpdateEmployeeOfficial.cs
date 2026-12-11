@@ -1,3 +1,4 @@
+using QubeFin.Core.Extensions;
 ﻿using FluentResults;
 using FluentValidation;
 using MediatR;
@@ -63,9 +64,9 @@ internal sealed class UpdateEmployeeOfficialCommandHandler(IEmployeeRepository e
 
             employee.UpdateOfficialInfo(
                 new OfficialInfo(
-                    request.OfficialInfo.CompanyId, request.OfficialInfo.OrganizationUnitId, request.OfficialInfo.DepartmentId, request.OfficialInfo.EmployementType,
+                    request.OfficialInfo.CompanyId, request.OfficialInfo.OrganizationUnitId, request.OfficialInfo.DepartmentId, request.OfficialInfo.EmployementType.NullIfBlank(),
                     request.OfficialInfo.DateOfJoining, request.OfficialInfo.DateOfConfirmation, request.OfficialInfo.SeparationDate, request.OfficialInfo.ReferedBy,
-                    request.OfficialInfo.HowYouKnow, request.OfficialInfo.OfficialEmail, request.OfficialInfo.SupervisorId), request.UserId
+                    request.OfficialInfo.HowYouKnow.NullIfBlank(), request.OfficialInfo.OfficialEmail.NullIfBlank(), request.OfficialInfo.SupervisorId), request.UserId
                 );
             await employeeRepository.UpdateAsync(employee);
 

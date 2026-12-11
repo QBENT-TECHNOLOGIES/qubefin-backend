@@ -25,7 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IGeoTagRepository, GeoTagRepository>();
         services.AddScoped<IBcListRepository, BcListRepository>();
         services.AddScoped<IOdMemberRepository, OdMemberRepository>();
-        // AWS file storage shared with the External project
+        services.AddScoped<IEwsRepository, EwsRepository>();
         services.AddSingleton<QubeFin.External.Persistence.Repositories.IAwsFileStorage, QubeFin.External.Persistence.Repositories.AwsFileStorage>();
         return services;
     }
