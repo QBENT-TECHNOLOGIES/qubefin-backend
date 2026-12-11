@@ -121,14 +121,15 @@ public class AwsFileStorage(IConfiguration configuration, IHostEnvironment envir
         new(configuration["aws:awsAccessKeyId"], configuration["aws:awsSecretAccessKey"], RegionEndpoint.GetBySystemName(Region));
 
     // aws:root, without slashes
-    private string Root => (configuration["aws:root"] ?? "WeGrow").Trim('/');
+    //private string Root => (configuration["aws:root"] ?? "WeGrow").Trim('/');
 
     private string BuildKey(string folder, string name)
     {
 
         // Production: root/folder/name. Otherwise: root/<environment, lower case>/folder/name
         var stage = DevRoot;
-        var parts = new[] { Root, stage, folder?.Trim('/'), name }.Where(p => !string.IsNullOrWhiteSpace(p));
+        //var parts = new[] { Root, stage, folder?.Trim('/'), name }.Where(p => !string.IsNullOrWhiteSpace(p));
+        var parts = new[] { stage, folder?.Trim('/'), name }.Where(p => !string.IsNullOrWhiteSpace(p));
         return string.Join('/', parts);
     }
 
