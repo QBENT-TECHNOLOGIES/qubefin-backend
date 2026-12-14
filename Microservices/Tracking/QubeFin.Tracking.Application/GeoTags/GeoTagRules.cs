@@ -3,6 +3,12 @@ using QubeFin.Tracking.Persistence.Repositories;
 
 namespace QubeFin.Tracking.Application.GeoTags;
 
+// Who may set or change a location:
+//   group or member: whoever holds the group's mapped designation (the CO), and any Assistant Branch, Branch, Area or Divisional Manager
+//     in whose hierarchy (own unit and the units under it) the owner's unit is;
+//   branch: an Assistant Branch, Branch, Area or Divisional Manager whose branches include it;
+//   employee home: an Admin only (employee tagging is still to be decided);
+//   everything: an Admin (super admin or Head Office).
 internal static class GeoTagRules
 {
     private static readonly string[] Managers = [TrackingRole.AssistantBranchManager, TrackingRole.BranchManager, TrackingRole.AreaManager, TrackingRole.DivisionalManager];
@@ -14,11 +20,11 @@ internal static class GeoTagRules
     {
         "Branch" => Managers.Contains(viewer.Role) && viewer.BranchIds.Contains(target.BranchId!.Value),
         "EmployeeHome" => viewer.Role == TrackingRole.Admin,
+        // Whoever is above the owner in the hierarchy: a manager whose scope (own unit and every unit under it) holds the owner's unit
         _ => target.IsOwnedByViewer
             || (Managers.Contains(viewer.Role)
-                && target.OwnerPostName is not null
-                && TrackingRole.Rank(viewer.Role) > TrackingRole.Rank(target.OwnerPostName)
-                && viewer.UnitIdsInScope.Contains(target.OwnerUnitId!.Value))
+                && target.OwnerUnitId is not null
+                && viewer.UnitIdsInScope.Contains(target.OwnerUnitId.Value))
     };
 
     // The place as E1 shows it, read back after a change
