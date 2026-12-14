@@ -1,3 +1,4 @@
+using QubeFin.Core.Extensions;
 ﻿using FluentResults;
 using FluentValidation;
 using MediatR;
@@ -57,9 +58,9 @@ internal sealed class UpdateEmployeePayrollCommandHandler(IEmployeeRepository em
         }
 
         employee.UpdatePayrollInfo(
-            new PayrollInfo(request.bankDetail.BankId, request.bankDetail.BankHolderName, request.bankDetail.BankAccountNo, request.bankDetail.IfscCode,
-            request.bankDetail.BankBranch, request.bankDetail.BankAccountType, request.bankDetail.UniversalAccountNumber, request.bankDetail.PFAccountNo,
-            request.bankDetail.HasEsiEligible, request.bankDetail.EsiIpNumber, request.bankDetail.IsPayrollActive), request.UserId);
+            new PayrollInfo(request.bankDetail.BankId, request.bankDetail.BankHolderName.NullIfBlank(), request.bankDetail.BankAccountNo, request.bankDetail.IfscCode.NullIfBlank(),
+            request.bankDetail.BankBranch.NullIfBlank(), request.bankDetail.BankAccountType.NullIfBlank(), request.bankDetail.UniversalAccountNumber.NullIfBlank(), request.bankDetail.PFAccountNo.NullIfBlank(),
+            request.bankDetail.HasEsiEligible, request.bankDetail.EsiIpNumber.NullIfBlank(), request.bankDetail.IsPayrollActive), request.UserId);
         //employeeRepository.UpdateEmployee(existingEmployee);
 
         await employeeRepository.UpdateAsync(employee);
