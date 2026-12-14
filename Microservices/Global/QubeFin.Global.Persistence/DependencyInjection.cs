@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<ISurveyCommitteeRepository, SurveyCommitteeRepository>();
         services.AddScoped<ISurveyRepository, SurveyRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IGroupTransferRepository, GroupTransferRepository>();
         return services;
     }
 }

@@ -27,6 +27,9 @@ var app = builder.Build();
     app.MapOpenApi();
 //}
 
+// Runs GlobalExceptionHandler: validation errors -> 400 ProblemDetails with "errors".
+app.UseExceptionHandler();
+
 // app.UseHttpsRedirection();
 
 app.UseQubeFinSwaggerUi("QubeFin Global API");
