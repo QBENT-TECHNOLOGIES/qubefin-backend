@@ -14,7 +14,8 @@ internal static class GeoTagRules
 
     public static bool IsGroupOrMember(GeoTagTarget target) => target.Kind is "GroupCentre" or "Member" or "OdMember";
 
-    public static bool CanEdit(TrackingViewer viewer, GeoTagTarget target) => target.Kind switch
+    // Admin (super admin or Head Office) may update every place
+    public static bool CanEdit(TrackingViewer viewer, GeoTagTarget target) => viewer.Role == TrackingRole.Admin || target.Kind switch
     {
         "Branch" => Managers.Contains(viewer.Role) && viewer.BranchIds.Contains(target.BranchId!.Value),
         "EmployeeHome" => viewer.Role == TrackingRole.Admin,

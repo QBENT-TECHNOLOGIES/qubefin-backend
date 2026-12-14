@@ -37,10 +37,25 @@ public class AuthEndpoints : IEndpoint
         .WithSummary("Verify MFA")
         .WithTags("Authentication");
 
-        app.MapGet("refresh-token", async ([FromHeader(Name = "Refresh-Token")] string refreshToken, [FromHeader(Name = "X-Device-Id")] string? deviceId, ISender sender) =>
+        app.MapGet("refresh-token", async ([FromHeader(Name = "Refresh-Token")] string refreshToken, [FromHeader(Name = "X-Device-Id")] string? deviceId, ISender sender, ILogger<AuthEndpoints> logger) =>
         {
-            var result = await sender.Send(new ValidateRefreshTokenQuery(refreshToken, deviceId));
-            return result.ToHttpResult();
+            try
+            {
+                var result = await sender.Send(new ValidateRefreshTokenQuery(refreshToken, deviceId));
+                if (result.IsFailed)
+                {
+                    var error = result.Errors[0];
+                    logger.LogWarning(
+                        "Refresh token failed for Device {DeviceId}: {ErrorType} - {ErrorMessage}",
+                        deviceId, error.GetType().Name, error.Message);
+                }
+                return result.ToHttpResult();
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Refresh token threw an unhandled exception for Device {DeviceId}", deviceId);
+                throw;
+            }
         })
         .WithSummary("Refresh Token")
         .WithTags("Authentication");

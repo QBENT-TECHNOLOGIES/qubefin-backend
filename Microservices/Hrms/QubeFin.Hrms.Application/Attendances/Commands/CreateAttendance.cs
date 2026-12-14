@@ -1,6 +1,8 @@
 ﻿using FluentResults;
 using FluentValidation;
 using MediatR;
+using Microsoft.AspNetCore.Http;
+using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.Attendances.Models;
 using QubeFin.Hrms.Persistence.Repositories;
 using QubeFin.Persistence;
@@ -29,30 +31,27 @@ namespace QubeFin.Hrms.Application.Attendances.Commands
     #endregion
 
     #region --- HANDLER ---
-         internal sealed class CreateAttendanceCommandHandler( IAttendanceRepository attendanceRepository, IFileStorageRepository fileStorageRepository, IUnitOfWork unitOfWork)
+    internal sealed class CreateAttendanceCommandHandler(IAttendanceRepository attendanceRepository, IFileStorageRepository fileStorageRepository, IUnitOfWork unitOfWork)
         : IRequestHandler<CreateAttendanceCommand, Result<string>>
     {
+        private const string MileageFolder = "Mileage";
+
         public async Task<Result<string>> Handle(CreateAttendanceCommand command, CancellationToken cancellationToken)
         {
             var request = command.Request;
             var organization = await attendanceRepository.GetOrganization(request.OrganizationUnitId);
-            if (organization == null || organization.AttendanceInTime == null || organization.AttendanceOutTime == null)
+            if (organization?.AttendanceInTime is null || organization.AttendanceOutTime is null)
             {
-                throw new Exception("Organization In / Out Time not set.");
+                return Result.Fail<string>(new RecordNotFoundError("Organization not found or In/Out Time not set."));
             }
+
             var todayAttendance = await attendanceRepository.GetTodayAttendanceData(command.EmployeeId);
-            var expectedInTime = new TimeOnly(organization.AttendanceInTime.Value.Hour, organization.AttendanceInTime.Value.Minute);
-            var expectedOutTime = new TimeOnly(organization.AttendanceOutTime.Value.Hour, organization.AttendanceOutTime.Value.Minute);
-            var actualTime = new TimeOnly(request.Time.Hour, request.Time.Minute);
+            var expectedInTime = ToTimeOnly(organization.AttendanceInTime.Value);
+            var expectedOutTime = ToTimeOnly(organization.AttendanceOutTime.Value);
+            var actualTime = ToTimeOnly(request.Time);
             if (todayAttendance is null)
             {
-                var startPhoto = (string?)null;
-                if (request.StartMileagePhoto != null && request.StartMileagePhoto.Length > 0)
-                {
-                    var file = request.StartMileagePhoto;
-                    await using var stream = file.OpenReadStream();
-                    startPhoto = await fileStorageRepository.UploadFileAsync(stream, file.FileName, file.ContentType ?? "application/octet-stream", cancellationToken, "Mileage").ConfigureAwait(false);
-                }
+                var startPhoto = await UploadMileagePhotoAsync(request.StartMileagePhoto, cancellationToken);
 
                 var attendance = Attendance.MarkCheckIn(Guid.NewGuid(), command.EmployeeId, actualTime, null, request.OrganizationUnitId, expectedInTime, expectedOutTime, request.Lat, request.Long, null, null, DateOnly.FromDateTime(DateTime.Now), startMileage: request.StartMileage, startMileagePhoto: startPhoto);
                 await attendanceRepository.Create(attendance);
@@ -63,13 +62,7 @@ namespace QubeFin.Hrms.Application.Attendances.Commands
             //}
             else
             {
-                var endPhoto = (string?)null;
-                if (request.EndMileagePhoto != null && request.EndMileagePhoto.Length > 0)
-                {
-                    var file = request.EndMileagePhoto;
-                    await using var stream = file.OpenReadStream();
-                    endPhoto = await fileStorageRepository.UploadFileAsync(stream, file.FileName, file.ContentType ?? "application/octet-stream", cancellationToken, "Mileage").ConfigureAwait(false);
-                }
+                var endPhoto = await UploadMileagePhotoAsync(request.EndMileagePhoto, cancellationToken);
 
                 todayAttendance.MarchCheckOut(actualTime, expectedOutTime, request.Lat, request.Long, request.OrganizationUnitId, endMileage: request.EndMileage,
                     endMileagePhoto: endPhoto,
@@ -78,9 +71,21 @@ namespace QubeFin.Hrms.Application.Attendances.Commands
             }
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
-            return Result.Ok($"{(todayAttendance is null ? "Checked In Success" : "Checked Out Success")}");
+            return Result.Ok(todayAttendance is null ? "Checked In Success" : "Checked Out Success");
         }
-       
+
+        private static TimeOnly ToTimeOnly(TimeOnly value) => new(value.Hour, value.Minute);
+
+        private async Task<string?> UploadMileagePhotoAsync(IFormFile? file, CancellationToken cancellationToken)
+        {
+            if (file is null || file.Length == 0)
+            {
+                return null;
+            }
+
+            await using var stream = file.OpenReadStream();
+            return await fileStorageRepository.UploadFileAsync(stream, file.FileName, file.ContentType ?? "application/octet-stream", cancellationToken, MileageFolder).ConfigureAwait(false);
+        }
     }
     #endregion
 }
