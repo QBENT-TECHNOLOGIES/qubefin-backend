@@ -67,5 +67,53 @@ public class LoanProductEndpoints : IEndpoint
         .WithDescription("Retrieves detailed loan product information including branches and audit info.")
         .WithTags("LoanProducts")
         .RequireAuthorization();
+
+        app.MapGet("loan-products/basic-details/{id:guid}", async (Guid id, ISender sender) =>
+        {
+            var result = await sender.Send(new GetLoanProductBasicDetailsQuery(id));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get Loan Product Basic Details")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+
+        app.MapPost("loan-products", async (
+            LoanProductBasicRequest request,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Forbid();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new CreateLoanProductCommand(request, userId), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Create Loan Product (Basic Details)")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+
+        app.MapPut("loan-products/basic/{id:guid}", async (
+            Guid id,
+            LoanProductBasicRequest request,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Forbid();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new UpdateLoanProductBasicCommand(id, request, userId), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Update Loan Product Basic Details")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
     }
 }

@@ -20,6 +20,8 @@ public class LoanProduct
 
     public string RepaymentFrequency { get; private set; } = null!;
 
+    public string HolidayAdjustmentType { get; private set; } = "NWD";
+
     public DateTime CreatedOn { get; private set; }
 
     public Guid CreatedBy { get; private set; }
@@ -28,9 +30,26 @@ public class LoanProduct
 
     public Guid? LastModifiedBy { get; private set; }
 
+    public List<LoanProductBranch> Branches { get; private set; } = [];
+
     private LoanProduct() { }
 
-    public LoanProduct(Guid id, string name, string alias, string productCode, Guid loanTypeId, bool isActive, string methodology, string repaymentFrequency, DateTime createdOn, Guid createdBy, DateTime? lastModifiedOn, Guid? lastModifiedBy, string? loanTypeName = null)
+    public LoanProduct(
+        Guid id,
+        string name,
+        string alias,
+        string productCode,
+        Guid loanTypeId,
+        bool isActive,
+        string methodology,
+        string repaymentFrequency,
+        DateTime createdOn,
+        Guid createdBy,
+        DateTime? lastModifiedOn,
+        Guid? lastModifiedBy,
+        string? loanTypeName = null,
+        string holidayAdjustmentType = "NWD",
+        List<LoanProductBranch>? branches = null)
     {
         Id = id;
         Name = name;
@@ -41,9 +60,74 @@ public class LoanProduct
         IsActive = isActive;
         Methodology = methodology;
         RepaymentFrequency = repaymentFrequency;
+        HolidayAdjustmentType = holidayAdjustmentType;
         CreatedOn = createdOn;
         CreatedBy = createdBy;
         LastModifiedOn = lastModifiedOn;
         LastModifiedBy = lastModifiedBy;
+        Branches = branches ?? [];
+    }
+
+    public static LoanProduct Create(
+        Guid id,
+        string name,
+        string alias,
+        string productCode,
+        Guid loanTypeId,
+        bool isActive,
+        Guid createdBy)
+    {
+        return new LoanProduct
+        {
+            Id = id,
+            Name = name,
+            Alias = alias,
+            ProductCode = productCode,
+            LoanTypeId = loanTypeId,
+            IsActive = isActive,
+            Methodology = string.Empty,
+            RepaymentFrequency = string.Empty,
+            HolidayAdjustmentType = "NWD", 
+            CreatedBy = createdBy,
+            CreatedOn = DateTime.UtcNow
+        };
+    }
+
+    public void UpdateBasicInfo(
+        string name,
+        string alias,
+        string productCode,
+        Guid loanTypeId,
+        bool isActive,
+        Guid modifiedBy)
+    {
+        Name = name;
+        Alias = alias;
+        ProductCode = productCode;
+        LoanTypeId = loanTypeId;
+        IsActive = isActive;
+        SetModified(modifiedBy);
+    }
+
+    public void SetModified(Guid userId)
+    {
+        LastModifiedBy = userId;
+        LastModifiedOn = DateTime.UtcNow;
+    }
+}
+
+public class LoanProductBranch
+{
+    public Guid Id { get; private set; }
+
+    public Guid LoanProductId { get; private set; }
+
+    public Guid OrganizationUnitId { get; private set; }
+
+    public LoanProductBranch(Guid id, Guid loanProductId, Guid organizationUnitId)
+    {
+        Id = id;
+        LoanProductId = loanProductId;
+        OrganizationUnitId = organizationUnitId;
     }
 }
