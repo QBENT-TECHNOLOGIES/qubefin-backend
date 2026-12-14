@@ -65,6 +65,11 @@ internal class ValidtateLoginCommandHandler(IAuthRepository authRepository, IUni
                 }
             }
 
+            // Single active session per login type: a mobile login (DeviceId present) closes the user's
+            // previous active mobile sessions, a web login (no DeviceId) closes previous active web sessions.
+            // Done after the device checks so a rejected login never logs the user out elsewhere.
+            await authRepository.CloseActiveSessionsAsync(user.Id, isMobile: !string.IsNullOrWhiteSpace(request.DeviceId), cancellationToken);
+
             await unitOfWork.SaveChangesAsync(cancellationToken);
             return Result.Ok(new ValidtateLoginResponse(sessionToken));
         }

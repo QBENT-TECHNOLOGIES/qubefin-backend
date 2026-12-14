@@ -87,6 +87,11 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
             entity.HasNoKey().ToView(null);
             entity.Property(e => e.Location).HasColumnType("geography");
         });
+
+        // EWS read procedures' results (the tables and Tbl_JobTask columns come from scaffolding)
+        modelBuilder.Entity<EwsMasterResult>().HasNoKey().ToView(null);
+        modelBuilder.Entity<EwsTaskInfoResult>().HasNoKey().ToView(null);
+        modelBuilder.Entity<EwsSavedResult>().HasNoKey().ToView(null);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

@@ -21,7 +21,7 @@ public static class ResultExtensions
         return error switch
         {
             UnauthorizedError => Microsoft.AspNetCore.Http.Results.Unauthorized(),
-            ForbiddenError => Microsoft.AspNetCore.Http.Results.Forbid(),
+            ForbiddenError => Microsoft.AspNetCore.Http.Results.Json(error, statusCode: StatusCodes.Status403Forbidden),
             RecordNotFoundError => Microsoft.AspNetCore.Http.Results.NotFound(error),
             ValidationError => Microsoft.AspNetCore.Http.Results.BadRequest(error),
             _ => Microsoft.AspNetCore.Http.Results.Problem(error.Message)

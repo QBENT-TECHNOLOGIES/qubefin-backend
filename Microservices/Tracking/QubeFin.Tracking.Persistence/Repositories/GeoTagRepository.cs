@@ -261,7 +261,7 @@ public class GeoTagRepository(QubeFinDataContext context) : IGeoTagRepository
                 g.Location is null ? null : g.TaggedByName, g.Location is null ? null : g.TaggedOn,
                 g.FieldOfficerName, g.FieldOfficerCode)),
             Member or OdMember => places.Select(m => new GeoTagRow(filter.Kind, m.RefId,
-                string.Join(' ', new[] { m.FirstName, m.MiddleName, m.LastName }.Where(n => !string.IsNullOrWhiteSpace(n))),
+                !string.IsNullOrWhiteSpace(m.Name) ? m.Name : string.Join(' ', new[] { m.FirstName, m.MiddleName, m.LastName }.Where(n => !string.IsNullOrWhiteSpace(n))),
                 m.Code, m.BranchId, m.BranchName,
                 string.Join(", ", new[] { m.AddressLine1, m.AddressLine2 }.Where(a => !string.IsNullOrWhiteSpace(a))) is { Length: > 0 } address ? address : null,
                 GeoCoordinates.ToGeoPoint(m.Location), filter.MatchRadiusMeters, m.LocationPhoto,
