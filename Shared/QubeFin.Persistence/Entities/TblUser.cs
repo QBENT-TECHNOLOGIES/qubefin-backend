@@ -55,6 +55,8 @@ public partial class TblUser
 
     public virtual ICollection<TblBcgroup> TblBcgroupTaggedByNavigations { get; set; } = new List<TblBcgroup>();
 
+    public virtual ICollection<TblBcgroupTransfer> TblBcgroupTransfers { get; set; } = new List<TblBcgroupTransfer>();
+
     public virtual ICollection<TblBcloanCollection> TblBcloanCollections { get; set; } = new List<TblBcloanCollection>();
 
     public virtual ICollection<TblBcloan> TblBcloanCreatedByNavigations { get; set; } = new List<TblBcloan>();

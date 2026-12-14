@@ -63,7 +63,9 @@ public partial class TblOrganizationUnit
 
     public virtual ICollection<TblAttendance> TblAttendanceCheckoutOrganizationUnits { get; set; } = new List<TblAttendance>();
 
-    public virtual ICollection<TblBcgroupTransfer> TblBcgroupTransfers { get; set; } = new List<TblBcgroupTransfer>();
+    public virtual ICollection<TblBcgroupTransfer> TblBcgroupTransferFromOrganizationUnits { get; set; } = new List<TblBcgroupTransfer>();
+
+    public virtual ICollection<TblBcgroupTransfer> TblBcgroupTransferToOrganizationUnits { get; set; } = new List<TblBcgroupTransfer>();
 
     public virtual ICollection<TblBcgroup> TblBcgroups { get; set; } = new List<TblBcgroup>();
 

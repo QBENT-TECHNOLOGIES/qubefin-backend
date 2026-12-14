@@ -647,22 +647,33 @@ public partial class QubeFinDataContext : DbContext
             entity.ToTable("Tbl_BCGroupTransfer", "BC");
 
             entity.Property(e => e.Id).ValueGeneratedNever();
-            entity.Property(e => e.BcgroupId).HasColumnName("BCGroupId");
+            entity.Property(e => e.Remarks).HasMaxLength(500);
+            entity.Property(e => e.TransferredOn).HasColumnType("datetime");
 
-            entity.HasOne(d => d.Bcgroup).WithMany(p => p.TblBcgroupTransfers)
-                .HasForeignKey(d => d.BcgroupId)
+            entity.HasOne(d => d.FromDesignation).WithMany(p => p.TblBcgroupTransferFromDesignations)
+                .HasForeignKey(d => d.FromDesignationId)
+                .HasConstraintName("FK_Tbl_BCGroupTransfer_Tbl_Designation");
+
+            entity.HasOne(d => d.FromOrganizationUnit).WithMany(p => p.TblBcgroupTransferFromOrganizationUnits)
+                .HasForeignKey(d => d.FromOrganizationUnitId)
+                .HasConstraintName("FK_Tbl_BCGroupTransfer_Tbl_OrganizationUnit");
+
+            entity.HasOne(d => d.Group).WithMany(p => p.TblBcgroupTransfers)
+                .HasForeignKey(d => d.GroupId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_BCGroupTransfer_Tbl_BCGroup");
 
-            entity.HasOne(d => d.Designation).WithMany(p => p.TblBcgroupTransfers)
-                .HasForeignKey(d => d.DesignationId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_BCGroupTransfer_Tbl_Designation");
+            entity.HasOne(d => d.ToDesignation).WithMany(p => p.TblBcgroupTransferToDesignations)
+                .HasForeignKey(d => d.ToDesignationId)
+                .HasConstraintName("FK_Tbl_BCGroupTransfer_Tbl_Designation1");
 
-            entity.HasOne(d => d.OrganizationUnit).WithMany(p => p.TblBcgroupTransfers)
-                .HasForeignKey(d => d.OrganizationUnitId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_BCGroupTransfer_Tbl_OrganizationUnit");
+            entity.HasOne(d => d.ToOrganizationUnit).WithMany(p => p.TblBcgroupTransferToOrganizationUnits)
+                .HasForeignKey(d => d.ToOrganizationUnitId)
+                .HasConstraintName("FK_Tbl_BCGroupTransfer_Tbl_OrganizationUnit1");
+
+            entity.HasOne(d => d.TransferredByNavigation).WithMany(p => p.TblBcgroupTransfers)
+                .HasForeignKey(d => d.TransferredBy)
+                .HasConstraintName("FK_Tbl_BCGroupTransfer_Tbl_User");
         });
 
         modelBuilder.Entity<TblBcloan>(entity =>
