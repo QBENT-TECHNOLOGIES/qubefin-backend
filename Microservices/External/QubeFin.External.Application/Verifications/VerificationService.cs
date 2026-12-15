@@ -96,13 +96,17 @@ public partial class VerificationService(ICashfreeClient cashfree, IVerification
             VerificationUpdate? update = null;
             if (response.IsSuccess && TryParse(response.Body, out var root))
             {
+                // Cashfree: CREATED = not paid yet, SUCCESS = paid (remitter account in the body), FAILURE, EXPIRED (10 minutes)
                 var status = Str(root, "status");
                 if (string.Equals(status, "SUCCESS", StringComparison.OrdinalIgnoreCase))
                     update = new VerificationUpdate("Valid", status, Raw(root, "ref_id"), Str(root, "name_at_bank"), response.Body, null);
-                else if (string.Equals(status, "PENDING", StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(status, "CREATED", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "PENDING", StringComparison.OrdinalIgnoreCase))
                     update = new VerificationUpdate("Pending", status, null, null, null, null);   // keeps the UPI link stored at creation
-                else
+                else if (string.Equals(status, "EXPIRED", StringComparison.OrdinalIgnoreCase))
+                    update = new VerificationUpdate("Failed", status, Raw(root, "ref_id"), null, response.Body, "The UPI link expired before the payment was made.");
+                else if (!string.IsNullOrWhiteSpace(status))
                     update = new VerificationUpdate("Failed", status, Raw(root, "ref_id"), Str(root, "name_at_bank"), response.Body, "The payment was not completed.");
+                // no status in the body: leave it Pending and read again later
             }
             // a failed status call changes nothing: the verification is still Pending on our side
 

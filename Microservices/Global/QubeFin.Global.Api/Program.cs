@@ -23,6 +23,9 @@ builder.Services.AddEndpoints(typeof(Program).Assembly);
 
 var app = builder.Build();
 
+// Validation failures come back as 400 { errors: [...] } instead of the developer exception page (500).
+app.UseExceptionHandler();
+
 // Configure the HTTP request pipeline.
 //if (app.Environment.IsDevelopment())
 //{

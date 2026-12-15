@@ -224,7 +224,145 @@ public class MemberEndpoints : IEndpoint
         .WithDescription("Verifies the member's voter ID (EPIC) with Cashfree. The number is optional when the member already has a Voter ID document. When it is Valid the Voter ID document is saved as verified with the voter photo as its file. The address is not changed (it comes from the Aadhaar verification). The response has the verification, whether the name matches the member, and what was saved.")
         .WithTags("Members")
         .RequireAuthorization();
+
+        app.MapGet("members/{id:guid}/kyc-status", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await sender.Send(new GetMemberKycStatusQuery(id));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get the member's KYC status")
+        .WithDescription("Where the member is in the onboarding: signed application form, personal info, Aadhaar eKYC, Voter ID and bank account. Stage is the first step still to do (ApplicationForm, PersonalInfo, Aadhaar, VoterId, BankAccount) or Completed.")
+        .WithTags("Members")
+        .RequireAuthorization();
+
+        app.MapPost("members/{id:guid}/kyc/aadhaar/otp", async (
+            Guid id,
+            AadhaarOtpBody body,
+            ClaimsPrincipal principal,
+            ISender sender) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new SendMemberAadhaarOtpCommand(userId, id, body.AadhaarNumber, body.MobileNo, body.Consent));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Send the Aadhaar eKYC OTP")
+        .WithDescription("Needs the member's consent. Sends an OTP to the Aadhaar-linked mobile and returns the reference id for the verify call. MOCK for now: no call to UIDAI, the OTP 123456 is accepted (isMock is true).")
+        .WithTags("Members")
+        .RequireAuthorization();
+
+        app.MapPost("members/{id:guid}/kyc/aadhaar/verify", async (
+            Guid id,
+            AadhaarVerifyBody body,
+            ClaimsPrincipal principal,
+            ISender sender) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new VerifyMemberAadhaarOtpCommand(userId, id, body.ReferenceId, body.AadhaarNumber, body.Otp));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Verify the Aadhaar eKYC OTP")
+        .WithDescription("Checks the OTP and returns the eKYC details. When verified, the Aadhaar document is saved on the member as verified (number masked to the last 4 digits) and the member is marked Aadhaar verified. MOCK for now: the details come from the member record and the address is not changed.")
+        .WithTags("Members")
+        .RequireAuthorization();
+
+        app.MapGet("members/{id:guid}/bank-account", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await sender.Send(new GetMemberBankAccountQuery(id));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get the member's bank account")
+        .WithDescription("The member's active verified bank account (account number masked), or null when there is none.")
+        .WithTags("Members")
+        .RequireAuthorization();
+
+        app.MapPost("members/{id:guid}/bank-account/verify", async (
+            Guid id,
+            MemberBankVerifyBody body,
+            ClaimsPrincipal principal,
+            ISender sender) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new VerifyMemberBankAccountCommand(userId, id, body.AccountNumber, body.Ifsc, body.AccountHolderName, body.AccountType, body.Phone));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Verify the member's bank account (penny drop)")
+        .WithDescription("Checks the account with Cashfree Bank Account Verification Sync (Rs 1 credited). Phone defaults to the member's mobile. When the status is Valid the account becomes the member's active bank account and the previous one is deactivated. The response has the verification, Cashfree's name match score, whether the name matches (score 80 or more) and the saved account.")
+        .WithTags("Members")
+        .RequireAuthorization();
+
+        app.MapPost("members/{id:guid}/bank-account/upi-link", async (
+            Guid id,
+            MemberUpiLinkBody? body,
+            ClaimsPrincipal principal,
+            ISender sender) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new CreateMemberBankUpiLinkCommand(userId, id, body?.AccountHolderName));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Create a UPI link to verify the member's bank account (reverse penny drop)")
+        .WithDescription("Creates a Cashfree reverse penny drop: a UPI link, per-app links (GPay, PhonePe, Paytm, BHIM) and a QR code (base64 PNG). The member pays Rs 1 from their bank app within ExpiresInSeconds (10 minutes); then call the status endpoint. AccountHolderName defaults to the member's name and is matched against the payer's name at the bank.")
+        .WithTags("Members")
+        .RequireAuthorization();
+
+        app.MapPost("members/{id:guid}/bank-account/upi-link/{verificationId:guid}/status", async (
+            Guid id,
+            Guid verificationId,
+            ClaimsPrincipal principal,
+            ISender sender) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new CheckMemberBankUpiLinkCommand(userId, id, verificationId));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Check the member's UPI-link bank verification")
+        .WithDescription("Reads the reverse penny drop status from Cashfree. Status Pending = not paid yet; Valid = paid, and the account the Rs 1 came from is saved as the member's active bank account (previous one deactivated); Failed = expired or not completed. Same response as bank-account/verify. Safe to call repeatedly.")
+        .WithTags("Members")
+        .RequireAuthorization();
     }
 }
 
+public record MemberUpiLinkBody(string? AccountHolderName);
+
 public record VoterIdVerifyBody(string? EpicNumber);
+
+public record AadhaarOtpBody(string? AadhaarNumber, string? MobileNo, bool Consent);
+
+public record AadhaarVerifyBody(string? ReferenceId, string? AadhaarNumber, string? Otp);
+
+public record MemberBankVerifyBody(string? AccountNumber, string? Ifsc, string? AccountHolderName, string? AccountType, string? Phone);

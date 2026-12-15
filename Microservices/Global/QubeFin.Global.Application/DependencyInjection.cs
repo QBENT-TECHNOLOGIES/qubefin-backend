@@ -15,6 +15,11 @@ public static class DependencyInjection
             config.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.AddProblemDetails();
+
+        // Aadhaar eKYC: mock until the real provider (Protean / UIDAI) is wired
+        services.AddScoped<Members.Aadhaar.IAadhaarEkycProvider, Members.Aadhaar.MockAadhaarEkycProvider>();
 
         return services;
     }
