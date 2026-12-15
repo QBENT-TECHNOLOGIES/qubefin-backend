@@ -81,3 +81,4 @@ nunit-*.xml
 /Microservices/Tracking/QubeFin.Tracking.Api/Properties/PublishProfiles
 /Microservices/Report/QubeFin.Report.Api/Properties/PublishProfiles
 /Microservices/Loan/QubeFin.Loan.Api/Properties/PublishProfiles
+/Microservices/Loan/QubeFin.Loan.Api/appsettings.json
