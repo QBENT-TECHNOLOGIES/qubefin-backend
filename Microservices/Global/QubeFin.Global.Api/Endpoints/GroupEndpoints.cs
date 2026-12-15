@@ -52,6 +52,18 @@ namespace QubeFin.Global.Api.Endpoints
             .WithTags("Groups")
             .RequireAuthorization();
 
+            // Paged and searchable: the same rows as GET groups/{id}/members, one page at a time.
+            app.MapPost("groups/{id:guid}/members/search", async (Guid id, GroupMemberSearchParam searchParam, ClaimsPrincipal principal, ISender sender) =>
+            {
+                var employeeId = principal.Identity.GetEmployeeId();
+                var result = await sender.Send(new GetGroupMembersQuery(id, employeeId, searchParam));
+                return result.ToHttpResult();
+            })
+            .WithSummary("Search Group Members")
+            .WithDescription("SearchText matches the name, code, mobile, or the last 4 digits of the Aadhaar number. SortOn: name, code, createdOn (default). PageIndex starts at 0; PageSize 1 to 100. TotalRecords is the count across all pages. The Aadhaar number comes back masked (XXXX XXXX 1234).")
+            .WithTags("Groups")
+            .RequireAuthorization();
+
             app.MapGet("groups/{id:guid}/members", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
                 var employeeId = principal.Identity.GetEmployeeId();
