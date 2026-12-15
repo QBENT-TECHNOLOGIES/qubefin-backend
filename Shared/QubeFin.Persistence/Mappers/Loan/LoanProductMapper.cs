@@ -25,7 +25,7 @@ public static class LoanProductMapper
         );
     }
 
-   public static Entity ToEntity(this LoanProduct product)
+    public static Entity ToEntity(this LoanProduct product)
     {
         return new Entity
         {

@@ -7,7 +7,6 @@ using QubeFin.Loan.Application.LoanProducts.Models;
 using QubeFin.Loan.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
-using QubeFin.Persistence.Models.Loan;
 
 namespace QubeFin.Loan.Application.LoanProducts.Commands;
 
@@ -29,14 +28,24 @@ public class UpdateLoanProductBasicCommandValidator : AbstractValidator<UpdateLo
 
         RuleFor(x => x.Request.Name)
             .NotEmpty().WithMessage("Product Name is required.")
-            .MaximumLength(100);
+            .MaximumLength(50).WithMessage("Product Name cannot exceed 50 characters.");
 
         RuleFor(x => x.Request.Alias)
             .NotEmpty().WithMessage("Alias is required.")
-            .MaximumLength(20);
+            .MaximumLength(20).WithMessage("Alias cannot exceed 20 characters.");
 
         RuleFor(x => x.Request.LoanTypeId)
             .NotEmpty().WithMessage("Category is required.");
+
+        RuleFor(x => x.Request.RepaymentFrequency)
+            .NotEmpty().WithMessage("Repayment Frequency is required.")
+            .Must(v => v?.Trim().ToUpperInvariant() is "W" or "B" or "M")
+            .WithMessage("Repayment Frequency must be W (Weekly), B (Fortnightly), or M (Monthly).");
+
+        RuleFor(x => x.Request.HolidayAdjustmentType)
+            .NotEmpty().WithMessage("Holiday Adjustment Type is required.")
+            .Must(v => v?.Trim().ToUpperInvariant() is "PWD" or "NWD")
+            .WithMessage("Holiday Adjustment Type must be PWD or NWD.");
 
         RuleFor(x => x.Request.OrgUnitIds)
             .NotEmpty().WithMessage("Please select at least one branch.");
@@ -68,14 +77,25 @@ internal sealed class UpdateLoanProductBasicCommandHandler(
             return new ValidationError($"Product Name '{req.Name.Trim()}' already exists.");
         }
 
+        var loanTypeExists = await context.TblLoanTypes
+            .AsNoTracking()
+            .AnyAsync(lt => lt.Id == req.LoanTypeId, cancellationToken);
+
+        if (!loanTypeExists)
+        {
+            return new ValidationError("Selected category does not exist.");
+        }
+
         existingProduct.UpdateBasicInfo(
-             req.Name.Trim(),
-             req.Alias.Trim(),
-             existingProduct.ProductCode,
-             req.LoanTypeId,
-             req.IsActive,
-             command.UserId
-         );
+            req.Name.Trim(),
+            req.Alias.Trim().ToUpperInvariant(),
+            existingProduct.ProductCode,
+            req.LoanTypeId,
+            req.RepaymentFrequency.Trim().ToUpperInvariant(),
+            req.HolidayAdjustmentType.Trim().ToUpperInvariant(),
+            req.IsActive,
+            command.UserId
+        );
 
         await loanProductRepository.UpdateBasicAsync(existingProduct);
 
