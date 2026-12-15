@@ -23,6 +23,10 @@ public partial class TblLoanSettingParameter
 
     public decimal DefaultInterestRate { get; set; }
 
+    public string CalculationMethod { get; set; } = null!;
+
+    public string InterestAccrualFrequency { get; set; } = null!;
+
     public decimal? ProcessingFeePercent { get; set; }
 
     public decimal? ProcessingFeeSgstpercent { get; set; }
@@ -47,5 +51,5 @@ public partial class TblLoanSettingParameter
 
     public DateOnly EffectedFrom { get; set; }
 
-    public virtual TblLoanProduct LoanProduct { get; set; } = null!;
+    public DateOnly? EffectedTo { get; set; }
 }

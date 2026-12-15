@@ -169,8 +169,6 @@ public partial class TblLoanApplication
 
     public virtual TblGroup Group { get; set; } = null!;
 
-    public virtual TblLoanProduct LoanProduct { get; set; } = null!;
-
     public virtual TblOrganizationUnit OrganizationUnit { get; set; } = null!;
 
     public virtual ICollection<TblLoanApplicationWorkflow> TblLoanApplicationWorkflows { get; set; } = new List<TblLoanApplicationWorkflow>();

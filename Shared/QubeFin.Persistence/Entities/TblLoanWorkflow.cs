@@ -23,8 +23,6 @@ public partial class TblLoanWorkflow
 
     public int Sequence { get; set; }
 
-    public virtual TblLoanProduct LoanProduct { get; set; } = null!;
-
     public virtual TblPost Post { get; set; } = null!;
 
     public virtual ICollection<TblLoanApplicationWorkflow> TblLoanApplicationWorkflows { get; set; } = new List<TblLoanApplicationWorkflow>();

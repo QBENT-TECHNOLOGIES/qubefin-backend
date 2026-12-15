@@ -42,4 +42,6 @@ public partial class TblVerificationTransaction
     public DateTime? CompletedOn { get; set; }
 
     public virtual ICollection<TblApiAuditLog> TblApiAuditLogs { get; set; } = new List<TblApiAuditLog>();
+
+    public virtual ICollection<TblMemberBankAccount> TblMemberBankAccounts { get; set; } = new List<TblMemberBankAccount>();
 }

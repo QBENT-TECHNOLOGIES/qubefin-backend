@@ -91,6 +91,8 @@ public partial class TblMember
 
     public virtual ICollection<TblMemberAddress> TblMemberAddresses { get; set; } = new List<TblMemberAddress>();
 
+    public virtual TblMemberBankAccount? TblMemberBankAccount { get; set; }
+
     public virtual ICollection<TblMemberDocument> TblMemberDocuments { get; set; } = new List<TblMemberDocument>();
 
     public virtual TblMemberTransfer? TblMemberTransfer { get; set; }

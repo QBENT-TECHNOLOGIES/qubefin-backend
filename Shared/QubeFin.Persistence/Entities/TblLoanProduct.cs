@@ -21,9 +21,49 @@ public partial class TblLoanProduct
 
     public bool TopupAllowed { get; set; }
 
-    public string CalculationMethod { get; set; } = null!;
+    public string RepaymentFrequency { get; set; } = null!;
 
-    public string InterestAccrualFrequency { get; set; } = null!;
+    public int MoratoriumPeriodInMonth { get; set; }
+
+    public string HolidayAdjustmentType { get; set; } = null!;
+
+    public bool PartialCollectionAllowed { get; set; }
+
+    public bool AdvanceCollectionAllowed { get; set; }
+
+    public bool PrepaymentCollectionAllowed { get; set; }
+
+    public int MinApplicantAge { get; set; }
+
+    public int MaxApplicantAge { get; set; }
+
+    public int MinCoApplicantAge { get; set; }
+
+    public int MaxCoApplicantAge { get; set; }
+
+    public decimal? MaxHouseholdIncome { get; set; }
+
+    public decimal? MaxFoirPercent { get; set; }
+
+    public decimal? MaxHouseholdIndebtedness { get; set; }
+
+    public int? MaxNumberOfLenders { get; set; }
+
+    public string? ResidenceType { get; set; }
+
+    public int? MinResidencePeriodInMonth { get; set; }
+
+    public int? MinBusinessExperienceInMonth { get; set; }
+
+    public int? MaxDistanceFromBranch { get; set; }
+
+    public bool NomineeRequired { get; set; }
+
+    public bool GroupMembershipRequired { get; set; }
+
+    public bool CreditBureauCheck { get; set; }
+
+    public int MaxBureauReportValidityInDays { get; set; }
 
     public Guid PrincipalGlaccount { get; set; }
 
@@ -56,16 +96,4 @@ public partial class TblLoanProduct
     public DateTime? LastModifiedOn { get; set; }
 
     public virtual TblLoanType LoanType { get; set; } = null!;
-
-    public virtual ICollection<TblLoanApplication> TblLoanApplications { get; set; } = new List<TblLoanApplication>();
-
-    public virtual ICollection<TblLoanProductBranch> TblLoanProductBranches { get; set; } = new List<TblLoanProductBranch>();
-
-    public virtual ICollection<TblLoanProductQuestion> TblLoanProductQuestions { get; set; } = new List<TblLoanProductQuestion>();
-
-    public virtual ICollection<TblLoanProductStep> TblLoanProductSteps { get; set; } = new List<TblLoanProductStep>();
-
-    public virtual ICollection<TblLoanSettingParameter> TblLoanSettingParameters { get; set; } = new List<TblLoanSettingParameter>();
-
-    public virtual ICollection<TblLoanWorkflow> TblLoanWorkflows { get; set; } = new List<TblLoanWorkflow>();
 }
