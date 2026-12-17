@@ -36,13 +36,6 @@ public class LoanProductBranchItem
     public Guid OrganizationUnitId { get; set; }
     public string Name { get; set; } = string.Empty;
 }
-public class LoanWorkFlow
-{
-    public Guid PostId { get; set; }
-    public string PostName { get; set; } = string.Empty;
-    public string? WorkflowStatus { get; set; }
-    public int Sequence { get; set; }
-}
 public class LoanProductViewResponse
 {
     public Guid Id { get; set; }
@@ -70,7 +63,6 @@ public class LoanProductViewResponse
     public bool IsAllBranches { get; set; }
     public IReadOnlyList<LoanProductBranchItem> Branches { get; set; } = [];
     //Work Flow
-    public IReadOnlyList<LoanWorkFlow> LoanWorkFlows { get; set; } = [];
     // Audit Information
     public AuditInfo AuditInfo { get; set; } = new();
 }

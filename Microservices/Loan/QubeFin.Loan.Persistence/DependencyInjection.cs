@@ -20,6 +20,7 @@ public static class DependencyInjection
 
         services.AddScoped<ITokenGenerator, TokenGenerator>();
         services.AddScoped<ILoanProductRepository, LoanProductRepository>();
+        services.AddScoped<ILoanWorkflowRepository, LoanWorkflowRepository>();
         return services;
     }
 }

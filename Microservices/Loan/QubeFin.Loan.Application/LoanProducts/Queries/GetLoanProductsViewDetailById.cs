@@ -99,19 +99,6 @@ internal sealed class GetLoanProductByIdQueryHandler(QubeFinDataContext context)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var loanWorkFlows = await context.TblLoanWorkflows
-            .AsNoTracking()
-            .Where(w => w.LoanProductId == product.Id)
-            .OrderBy(w => w.Sequence)
-            .Select(w => new LoanWorkFlow
-            {
-                PostId = w.PostId,
-                PostName = w.Post.Name,
-                WorkflowStatus = w.WorkflowStatus,
-                Sequence = w.Sequence,
-            })
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
         var response = new LoanProductViewResponse
         {
             Id = product.Id,
@@ -136,7 +123,6 @@ internal sealed class GetLoanProductByIdQueryHandler(QubeFinDataContext context)
 
             IsAllBranches = isAllBranches,
             Branches = isAllBranches ? [] : mappedBranches,
-            LoanWorkFlows = loanWorkFlows,
             AuditInfo = new AuditInfo
             {
                 CreatedBy = users.FirstOrDefault(u => u.Id == product.CreatedBy)?.UserName ?? string.Empty,
