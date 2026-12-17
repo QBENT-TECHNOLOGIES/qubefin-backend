@@ -3,11 +3,13 @@ using System.Collections.Generic;
 
 namespace QubeFin.Persistence.Entities;
 
-public partial class TblMemberBankAccount
+public partial class TblApplicationBankAccount
 {
     public Guid Id { get; set; }
 
     public Guid MemberId { get; set; }
+
+    public Guid? LoanApplicationId { get; set; }
 
     public string AccountNumber { get; set; } = null!;
 
@@ -46,6 +48,8 @@ public partial class TblMemberBankAccount
     public Guid? LastModifiedBy { get; set; }
 
     public DateTime? LastModifiedOn { get; set; }
+
+    public virtual TblLoanApplication? LoanApplication { get; set; }
 
     public virtual TblMember Member { get; set; } = null!;
 

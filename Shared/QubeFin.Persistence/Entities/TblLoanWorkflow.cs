@@ -15,13 +15,13 @@ public partial class TblLoanWorkflow
 
     public bool IsApprovalAccess { get; set; }
 
-    public bool IsCheckForCluster { get; set; }
-
     public bool IsAutofill { get; set; }
 
     public string? WorkflowStatus { get; set; }
 
     public int Sequence { get; set; }
+
+    public bool IsActive { get; set; }
 
     public virtual TblPost Post { get; set; } = null!;
 

@@ -171,5 +171,9 @@ public partial class TblLoanApplication
 
     public virtual TblOrganizationUnit OrganizationUnit { get; set; } = null!;
 
+    public virtual ICollection<TblApplicationBankAccount> TblApplicationBankAccounts { get; set; } = new List<TblApplicationBankAccount>();
+
     public virtual ICollection<TblLoanApplicationWorkflow> TblLoanApplicationWorkflows { get; set; } = new List<TblLoanApplicationWorkflow>();
+
+    public virtual ICollection<TblLoanIncomeExpance> TblLoanIncomeExpances { get; set; } = new List<TblLoanIncomeExpance>();
 }

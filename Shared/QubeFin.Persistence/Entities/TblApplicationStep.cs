@@ -7,6 +7,8 @@ public partial class TblApplicationStep
 {
     public Guid Id { get; set; }
 
+    public string Category { get; set; } = null!;
+
     public string Description { get; set; } = null!;
 
     public string? Color { get; set; }

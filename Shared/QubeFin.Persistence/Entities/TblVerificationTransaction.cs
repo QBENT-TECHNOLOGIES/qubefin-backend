@@ -43,5 +43,5 @@ public partial class TblVerificationTransaction
 
     public virtual ICollection<TblApiAuditLog> TblApiAuditLogs { get; set; } = new List<TblApiAuditLog>();
 
-    public virtual ICollection<TblMemberBankAccount> TblMemberBankAccounts { get; set; } = new List<TblMemberBankAccount>();
+    public virtual ICollection<TblApplicationBankAccount> TblApplicationBankAccounts { get; set; } = new List<TblApplicationBankAccount>();
 }
