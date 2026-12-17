@@ -115,5 +115,67 @@ public class LoanProductEndpoints : IEndpoint
         .WithSummary("Update Loan Product Basic Details")
         .WithTags("LoanProducts")
         .RequireAuthorization();
+
+        app.MapGet("loan-products/parameters/{id:guid}", async (Guid id, ISender sender) =>
+        {
+            var result = await sender.Send(new GetLoanSettingParametersQuery(id));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get Loan Product Parameters")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+
+        app.MapPut("loan-products/parameters/{id:guid}", async (
+            Guid id,
+            UpdateLoanSettingParametersRequest request,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Forbid();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(
+                new UpdateLoanSettingParametersCommand(id, request.Parameters, userId),
+                cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Update Loan Product Parameters")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+
+        app.MapGet("loan-products/steps/{id:guid}", async (Guid id, ISender sender) =>
+        {
+            var result = await sender.Send(new GetLoanProductStepsQuery(id));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get Loan Product Steps")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+
+        app.MapPut("loan-products/steps/{id:guid}", async (
+            Guid id,
+            UpdateLoanProductStepsRequest request,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Forbid();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(
+                new UpdateLoanProductStepsCommand(id, request.ApplicationStepIds, userId),
+                cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Update Loan Product Steps")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
     }
 }

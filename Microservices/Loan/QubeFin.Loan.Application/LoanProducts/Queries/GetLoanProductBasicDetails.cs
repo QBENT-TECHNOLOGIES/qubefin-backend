@@ -30,6 +30,8 @@ internal sealed class GetLoanProductBasicDetailsQueryHandler(QubeFinDataContext 
                 p.Alias,
                 p.ProductCode,
                 p.LoanTypeId,
+                p.RepaymentFrequency,
+                p.HolidayAdjustmentType,
                 p.IsActive
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -51,6 +53,8 @@ internal sealed class GetLoanProductBasicDetailsQueryHandler(QubeFinDataContext 
             product.Alias,
             product.ProductCode,
             product.LoanTypeId,
+            product.RepaymentFrequency,
+            product.HolidayAdjustmentType,
             product.IsActive,
             orgUnitIds
         ));

@@ -74,6 +74,8 @@ public class LoanProduct
         string alias,
         string productCode,
         Guid loanTypeId,
+        string repaymentFrequency,
+        string holidayAdjustmentType,
         bool isActive,
         Guid createdBy)
     {
@@ -86,8 +88,8 @@ public class LoanProduct
             LoanTypeId = loanTypeId,
             IsActive = isActive,
             Methodology = string.Empty,
-            RepaymentFrequency = string.Empty,
-            HolidayAdjustmentType = "NWD", 
+            RepaymentFrequency = repaymentFrequency,
+            HolidayAdjustmentType = holidayAdjustmentType,
             CreatedBy = createdBy,
             CreatedOn = DateTime.UtcNow
         };
@@ -98,6 +100,8 @@ public class LoanProduct
         string alias,
         string productCode,
         Guid loanTypeId,
+        string repaymentFrequency,
+        string holidayAdjustmentType,
         bool isActive,
         Guid modifiedBy)
     {
@@ -105,6 +109,8 @@ public class LoanProduct
         Alias = alias;
         ProductCode = productCode;
         LoanTypeId = loanTypeId;
+        RepaymentFrequency = repaymentFrequency;
+        HolidayAdjustmentType = holidayAdjustmentType;
         IsActive = isActive;
         SetModified(modifiedBy);
     }

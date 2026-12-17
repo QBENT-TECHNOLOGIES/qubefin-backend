@@ -52,6 +52,8 @@ public class LoanProductRepository(QubeFinDataContext context) : ILoanProductRep
         existing.Name = product.Name;
         existing.Alias = product.Alias;
         existing.ProductCode = product.ProductCode;
+        existing.RepaymentFrequency = product.RepaymentFrequency;
+        existing.HolidayAdjustmentType = product.HolidayAdjustmentType;
         existing.LoanTypeId = product.LoanTypeId;
         existing.IsActive = product.IsActive;
         existing.LastModifiedBy = product.LastModifiedBy;
