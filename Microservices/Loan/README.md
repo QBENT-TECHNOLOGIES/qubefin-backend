@@ -122,6 +122,8 @@ Base path: the service is reached through the gateway as `/loan-api/...`. All ro
 | `GET loan-products/basic-details/{id}` | Basic details for editing. |
 | `POST loan-products` | Create a product (basic details). Returns id, generated code and a message. |
 | `PUT loan-products/basic/{id}` | Update basic details. |
+| `GET loan-products/parameters/{id}` | Dated setting parameters (interest, amount, tenure) of the product. |
+| `PUT loan-products/parameters/{id}` | Save the setting parameters. Body: `UpdateLoanSettingParametersRequest { parameters }`. |
 
 Create/update body (`LoanProductBasicRequest`): `name` (max 100), `alias` (max 20), `loanTypeId`,
 `isActive`, `orgUnitIds` (at least one branch).
@@ -249,8 +251,9 @@ re-apply any manual edits.
 
   Check first that none of those stages was meant to be inactive.
 - **API usage audit (checked against the Angular app):**
-  - Missing on the server: the app calls `GET` and `PUT loan-products/parameters/{id}` (Parameters tab), but this
-    service has no such routes. The Parameters tab cannot load or save until they are added.
+  - The parameters routes (`loan-products/parameters/{id}`) exist and are used by the Parameters tab.
+  - Application steps are served only by `loan-products/{id}/application-steps` (4.2). The older
+    `loan-products/steps/{id}` routes were removed as duplicates; step and workflow routes do not belong in `LoanProductEndpoints`.
   - Not used by the app: `GET loan-products` (the list uses `POST loan-products/search`),
     `GET loan-products/{id}/workflows/{workflowId}` (the stage dialog uses the list and the steps/documents routes)
     and `GET application-documents` (documents come from `.../workflows/documents`). They are harmless but can be removed.
