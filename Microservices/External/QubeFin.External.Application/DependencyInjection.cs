@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using QubeFin.External.Application.Cashfree;
+using QubeFin.External.Application.Sms;
 using QubeFin.External.Application.Verifications;
 using QubeFin.External.Persistence;
 
@@ -32,6 +33,23 @@ public static class DependencyInjection
         services.AddHttpClient<ICashfreeClient, CashfreeClient>(client => client.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddExternalRepositories();
+        return services.AddSmsServices(configuration);
+    }
+
+    // The SMS provider: a typed HttpClient (TLS 1.2+, 30s).
+    private static IServiceCollection AddSmsServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddHttpClient<ISmsService, SmsService>(client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() =>
+            {
+                var handler = new SocketsHttpHandler
+                {
+                    SslOptions = { EnabledSslProtocols = System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13 }
+                };
+                if (configuration.GetValue<bool>("Sms:SkipCertValidation"))
+                    handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
+                return handler;
+            });
         return services;
     }
 }

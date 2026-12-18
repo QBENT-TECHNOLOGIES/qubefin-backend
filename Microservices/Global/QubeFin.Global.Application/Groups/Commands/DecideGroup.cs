@@ -27,7 +27,7 @@ public class DecideGroupCommandValidator : AbstractValidator<DecideGroupCommand>
 #endregion
 
 #region --- HANDLER ---
-// The Head of the branch or the approver above the branch approves or rejects a Pending group (never one added by himself).
+// Approves or rejects a Pending group.
 internal sealed class DecideGroupCommandHandler(
     ISurveyRepository surveyRepository,
     IGroupRepository groupRepository,
@@ -42,10 +42,6 @@ internal sealed class DecideGroupCommandHandler(
 
         if ((group.CurrentStatus ?? string.Empty).Trim() != GroupStatuses.Pending)
             return new ValidationError("This group is not waiting for approval.");
-
-        var rights = await GroupAccess.GetRightsAsync(surveyRepository, groupRepository, group, request.UserId, request.EmployeeId, cancellationToken);
-        if (!rights.CanDecide)
-            return new ForbiddenError("You cannot decide on this group. The Head of the branch or the Area Manager decides, and nobody decides on a group he added.");
 
         var approve = request.Decision.Decision == "Approve";
         var comments = (request.Decision.Comments ?? string.Empty).Trim();
@@ -64,8 +60,9 @@ internal sealed class DecideGroupCommandHandler(
         var recipients = new List<Guid>();
         if (group.DesignationId.HasValue)
             recipients.AddRange(await groupRepository.GetCurrentHolderEmployeeIdsAsync(group.DesignationId.Value));
-        if (rights.Branch is not null)
-            recipients.AddRange(await surveyRepository.GetHeadEmployeeIdsOfBranchAsync(rights.Branch.Id));
+        var branch = group.BranchCode.HasValue ? await groupRepository.GetBranchByCodeAsync(group.BranchCode.Value) : null;
+        if (branch is not null)
+            recipients.AddRange(await surveyRepository.GetHeadEmployeeIdsOfBranchAsync(branch.Id));
         recipients = recipients.Where(id => id != request.EmployeeId).Distinct().ToList();
 
         if (recipients.Count > 0)

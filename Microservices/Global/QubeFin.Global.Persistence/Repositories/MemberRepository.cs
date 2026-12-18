@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using QubeFin.Persistence;
+using QubeFin.Persistence.Models.Global;
 using QubeFin.Persistence.Entities;
 using QubeFin.Persistence.Mappers.Global;
 using QubeFin.Persistence.Models.Members;
@@ -49,7 +50,11 @@ public interface IMemberRepository
     Task DeactivateActiveBankAccountsAsync(Guid memberId, Guid userId, DateTime modifiedOn, CancellationToken cancellationToken);
     void AddBankAccount(TblApplicationBankAccount bankAccount);
     Task<TblApplicationBankAccount?> GetBankAccountByVerificationTransactionIdAsync(Guid verificationTransactionId, CancellationToken cancellationToken);
+
+    // --- Member List ([Global].[USP_SearchMembers]) ---
+    Task<List<MemberSearchRowResult>> SearchAsync(ListScope scope, int? branchCode, Guid? groupId, string? searchText, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken);
 }
+
 
 public sealed record MemberGroupInfo(Guid Id, Guid? GroupId);
 
@@ -57,6 +62,13 @@ public sealed record MemberNameInfo(string? FullName);
 
 public class MemberRepository(QubeFinDataContext context) : IMemberRepository
 {
+    public async Task<List<MemberSearchRowResult>> SearchAsync(ListScope scope, int? branchCode, Guid? groupId, string? searchText, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken)
+    {
+        var branchCodes = string.Join(',', scope.BranchCodes);
+        var designationIds = string.Join(',', scope.OwnDesignationIds);
+        return await context.SP_SearchMembers(scope.SeesAll, branchCodes, designationIds, branchCode, groupId, searchText, sortOn, sortDirection, pageIndex, pageSize, cancellationToken);
+    }
+
     public async Task AddAsync(Member member)
     {
         await context.TblMembers.AddAsync(member.ToEntity());

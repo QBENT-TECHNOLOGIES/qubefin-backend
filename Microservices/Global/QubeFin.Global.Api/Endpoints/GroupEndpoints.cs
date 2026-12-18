@@ -25,9 +25,10 @@ namespace QubeFin.Global.Api.Endpoints
                     return Results.Unauthorized();
                 }
 
+                var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SearchGroupsQuery(request.SearchText, request.Status, request.SortOn, request.SortDirection,
-                    request.PageIndex, request.PageSize, employeeId));
+                    request.PageIndex, request.PageSize, userId, employeeId));
                 return result.ToHttpResult();
             })
             .WithSummary("Search Groups")

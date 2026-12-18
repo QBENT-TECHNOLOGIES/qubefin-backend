@@ -26,7 +26,6 @@ public class GetGroupByIdQueryValidator : AbstractValidator<GetGroupByIdQuery>
 #region --- HANDLER ---
 internal sealed class GetGroupByIdQueryHandler(
     QubeFinDataContext context,
-    ISurveyRepository surveyRepository,
     IGroupRepository groupRepository) : IRequestHandler<GetGroupByIdQuery, Result<GroupDetailResponse>>
 {
     public async Task<Result<GroupDetailResponse>> Handle(GetGroupByIdQuery request, CancellationToken cancellationToken)
@@ -37,17 +36,16 @@ internal sealed class GetGroupByIdQueryHandler(
         if (group is null)
             return new RecordNotFoundError("Group not found.");
 
-        var rights = await GroupAccess.GetRightsAsync(surveyRepository, groupRepository, group, request.UserId, request.EmployeeId, cancellationToken);
-        if (!rights.CanView)
-            return new ForbiddenError("You do not have access to this group.");
+        var branch = group.BranchCode.HasValue ? await groupRepository.GetBranchByCodeAsync(group.BranchCode.Value) : null;
+        var status = (group.CurrentStatus ?? string.Empty).Trim();
 
         var response = new GroupDetailResponse
         {
             Id = group.Id,
             Code = group.Code ?? string.Empty,
             SurveyId = group.SurveyId,
-            BranchId = rights.Branch?.Id,
-            BranchName = rights.Branch?.Name,
+            BranchId = branch?.Id,
+            BranchName = branch?.Name,
             DesignationId = group.DesignationId,
             Name = group.Name,
             CollectionDay = group.CollectionDay,
@@ -65,12 +63,12 @@ internal sealed class GetGroupByIdQueryHandler(
             SittingPlace = group.SittingPlace,
             PoliceStation = group.PoliceStation,
             PostOffice = group.PostOffice,
-            Status = (group.CurrentStatus ?? string.Empty).Trim(),
+            Status = status,
             VerifiedOn = group.VerifiedOn,
             VerifiedRemarks = group.VerifiedRemarks,
             CreatedOn = group.CreatedOn,
-            CanEdit = rights.CanEdit,
-            CanDecide = rights.CanDecide
+            CanEdit = true,
+            CanDecide = status == GroupStatuses.Pending
         };
 
         if (group.SurveyId.HasValue)

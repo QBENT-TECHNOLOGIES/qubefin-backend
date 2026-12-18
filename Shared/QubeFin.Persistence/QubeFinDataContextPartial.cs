@@ -21,6 +21,8 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
         modelBuilder.Entity<AdministrativeHierarchyItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<OrganizationUnitHierarchyItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<SurveyResults>().HasNoKey().ToView(null);
+        modelBuilder.Entity<GroupSearchRowResult>().HasNoKey().ToView(null);
+        modelBuilder.Entity<MemberSearchRowResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<EmployeewiseLeaveTypeBalance>().HasNoKey().ToView(null);
         modelBuilder.Entity<EmployeeLeaveRequest>().HasNoKey().ToView(null);
         modelBuilder.Entity<RegularizationSearchResult>().HasNoKey().ToView(null);
@@ -118,6 +120,28 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
         return await Payslips
             .FromSqlInterpolated($"[Payroll].[USP_GetEmployeePayslip] @EmployeeId = {employeeId}")
             .ToListAsync();
+    }
+    // Business Sourcing lists: the scope CSVs hold the branch codes / designation ids the user may see (SeesAll = Head Office / super admin)
+    public async Task<List<GroupSearchRowResult>> SP_SearchGroups(bool seesAll, string? branchCodes, string? designationIds, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken = default)
+    {
+        return await Set<GroupSearchRowResult>()
+            .FromSqlInterpolated($"[Global].[USP_SearchGroups] @SeesAll = {seesAll}, @BranchCodes = {branchCodes}, @DesignationIds = {designationIds}, @SearchText = {searchText}, @Status = {status}, @SortOn = {sortOn}, @SortDirection = {sortDirection}, @PageIndex = {pageIndex}, @PageSize = {pageSize}")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+    public async Task<List<MemberSearchRowResult>> SP_SearchMembers(bool seesAll, string? branchCodes, string? designationIds, int? branchCode, Guid? groupId, string? searchText, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken = default)
+    {
+        return await Set<MemberSearchRowResult>()
+            .FromSqlInterpolated($"[Global].[USP_SearchMembers] @SeesAll = {seesAll}, @BranchCodes = {branchCodes}, @DesignationIds = {designationIds}, @BranchCode = {branchCode}, @GroupId = {groupId}, @SearchText = {searchText}, @SortOn = {sortOn}, @SortDirection = {sortDirection}, @PageIndex = {pageIndex}, @PageSize = {pageSize}")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+    public async Task<List<TrackingViewerResult>> SP_GetTrackingViewer(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await Set<TrackingViewerResult>()
+            .FromSqlInterpolated($"[Tracking].[USP_GetTrackingViewer] @UserId = {userId}")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
     }
     public async Task<List<UserLoginInfoResult>> SP_GetUserLoginInfo(Guid userId, Guid employeeId, string? deviceId)
     {

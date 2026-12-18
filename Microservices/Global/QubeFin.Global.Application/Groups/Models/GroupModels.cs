@@ -45,6 +45,7 @@ public class GroupListItem
     public string? BranchName { get; set; }
     public string? AreaName { get; set; }
     public string? CreditOfficerName { get; set; }
+    public string? CreditOfficerCode { get; set; }
     public int CollectionDay { get; set; }
     public string CollectionDayName { get; set; } = string.Empty;
     public TimeOnly CollectionTime { get; set; }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NetTopologySuite.Geometries;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
+using QubeFin.Persistence.Models.Global;
 
 namespace QubeFin.Global.Persistence.Repositories
 {
@@ -19,8 +20,6 @@ namespace QubeFin.Global.Persistence.Repositories
         Task<bool> AdministrativeUnitExistsAsync(Guid administrativeUnitId, CancellationToken cancellationToken);
         Task<TblGroup?> GetByIdNoTrackingAsync(Guid id, CancellationToken cancellationToken);
         Task<bool> IsCurrentHolderOfDesignationAsync(Guid employeeId, Guid designationId, CancellationToken cancellationToken);
-        Task<List<EmployeePosition>> GetActivePositionsOfEmployeeAsync(Guid employeeId, CancellationToken cancellationToken);
-        Task<List<OrganizationUnitNode>> GetOrganizationUnitNodesAsync(CancellationToken cancellationToken);
         Task<Guid?> GetBranchIdByCodeAsync(int branchCode, CancellationToken cancellationToken);
         Task AddMemberWithTransferAsync(TblMember member, TblMemberTransfer transfer);
         Task<TblSurvey?> GetSurveyWithAssigneesNoTrackingAsync(Guid surveyId, CancellationToken cancellationToken);
@@ -28,20 +27,24 @@ namespace QubeFin.Global.Persistence.Repositories
         Task<bool> GroupExistsForSurveyAsync(Guid surveyId, CancellationToken cancellationToken);
         Task<Geometry?> GetGroupSurveyLocationAsync(Guid surveyId, CancellationToken cancellationToken);
         Task<List<TblGroupBorrower>> GetBorrowersOfSurveyAsync(Guid surveyId, List<Guid> borrowerIds, CancellationToken cancellationToken);
+        // The Group List page, from [Global].[USP_SearchGroups]
+        Task<List<GroupSearchRowResult>> SearchAsync(ListScope scope, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken);
     }
 
+
     // A current Credit Officer position: the designation (which owns the groups) and who holds it now.
-    // A current position of an employee (used to work out which groups he can see).
-    public record EmployeePosition(Guid DesignationId, Guid OrganizationUnitId, bool IsIncharge, string PostName);
-
-    // One organization unit with its parent, its code and its type name.
-    public record OrganizationUnitNode(Guid Id, Guid? ParentId, int CodeVal, string TypeName);
-
     public record CreditOfficerPost(Guid DesignationId, Guid EmployeeId, string EmployeeName, Guid BranchId, string BranchName);
 
     // Group Master data access. The branch of a group is found from Tbl_Group.BranchCode = the branch organization unit code.
     public class GroupRepository(QubeFinDataContext context) : IGroupRepository
     {
+        public async Task<List<GroupSearchRowResult>> SearchAsync(ListScope scope, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken)
+        {
+            var branchCodes = string.Join(',', scope.BranchCodes);
+            var designationIds = string.Join(',', scope.OwnDesignationIds);
+            return await context.SP_SearchGroups(scope.SeesAll, branchCodes, designationIds, searchText, status, sortOn, sortDirection, pageIndex, pageSize, cancellationToken);
+        }
+
         public async Task<TblGroup?> GetByIdAsync(Guid id)
         {
             return await context.TblGroups.FirstOrDefaultAsync(g => g.Id == id);
@@ -129,21 +132,6 @@ namespace QubeFin.Global.Persistence.Repositories
         public async Task<TblGroup?> GetByIdNoTrackingAsync(Guid id, CancellationToken cancellationToken)
         {
             return await context.TblGroups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == id, cancellationToken);
-        }
-
-        public async Task<List<EmployeePosition>> GetActivePositionsOfEmployeeAsync(Guid employeeId, CancellationToken cancellationToken)
-        {
-            return await context.TblEmployeeDesignations.AsNoTracking()
-                .Where(ed => ed.EmployeeId == employeeId && ed.EffectiveTo == null && ed.Designation.IsActive)
-                .Select(ed => new EmployeePosition(ed.DesignationId, ed.Designation.OrganizationUnitId, ed.Designation.IsIncharge, ed.Designation.Post.Name))
-                .ToListAsync(cancellationToken);
-        }
-
-        public async Task<List<OrganizationUnitNode>> GetOrganizationUnitNodesAsync(CancellationToken cancellationToken)
-        {
-            return await context.TblOrganizationUnits.AsNoTracking()
-                .Select(o => new OrganizationUnitNode(o.Id, o.ParentId, o.CodeVal, o.OrganizationUnitType.Name))
-                .ToListAsync(cancellationToken);
         }
 
         public async Task<bool> IsCurrentHolderOfDesignationAsync(Guid employeeId, Guid designationId, CancellationToken cancellationToken)

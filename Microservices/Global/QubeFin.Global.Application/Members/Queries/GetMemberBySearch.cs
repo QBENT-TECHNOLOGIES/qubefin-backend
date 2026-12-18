@@ -1,12 +1,11 @@
 ﻿using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Global.Application.Members.Models;
-using QubeFin.Persistence;
+using QubeFin.Global.Persistence.Repositories;
 
 namespace QubeFin.Global.Application.Members.Queries;
 
 #region --- QUERY ---
-public record GetMembersBySearchQuery(MemberSearchParam SearchParam) : IRequest<GetMembersBySearchResponse>;
+public record GetMembersBySearchQuery(MemberSearchParam SearchParam, Guid UserId, Guid EmployeeId) : IRequest<GetMembersBySearchResponse>;
 #endregion
 
 #region --- RESPONSE ---
@@ -14,68 +13,41 @@ public record GetMembersBySearchResponse(IReadOnlyList<MemberSearchResult> Membe
 #endregion
 
 #region --- HANDLER ---
-internal sealed class GetMembersBySearchQueryHandler(QubeFinDataContext context)
+// The page comes from [Global].[USP_SearchMembers]: it filters by the user's scope, searches, sorts and pages in the database.
+internal sealed class GetMembersBySearchQueryHandler(IMemberRepository memberRepository, IListScopeRepository listScopeRepository)
     : IRequestHandler<GetMembersBySearchQuery, GetMembersBySearchResponse>
 {
     public async Task<GetMembersBySearchResponse> Handle(GetMembersBySearchQuery request, CancellationToken cancellationToken)
     {
-        var pageSize = request.SearchParam.PageSize > 0 ? request.SearchParam.PageSize : 10;
-        var skipRecordCount = request.SearchParam.PageIndex * pageSize;
+        var param = request.SearchParam;
+        var pageSize = param.PageSize > 0 ? param.PageSize : 10;
 
-        var filterEntitiesQuery = context.TblMembers.AsNoTracking().AsQueryable();
+        // Head Office / super admin sees every member; others the members of their branches and of the groups of their own designations.
+        var scope = await listScopeRepository.GetAsync(request.UserId, request.EmployeeId, cancellationToken);
+        var branchCode = param.BranchCode is > 0 ? param.BranchCode : null;
+        var groupId = param.GroupId is not null && param.GroupId != Guid.Empty ? param.GroupId : null;
 
-        if (request.SearchParam.BranchCode is > 0)
+        var rows = await memberRepository.SearchAsync(scope, branchCode, groupId, param.SearchText?.Trim(), param.SortOn, param.SortDirection,
+            param.PageIndex, pageSize, cancellationToken);
+
+        var members = rows.Select(r => new MemberSearchResult
         {
-            filterEntitiesQuery = filterEntitiesQuery.Where(m => m.BranchCode == request.SearchParam.BranchCode.Value);
-        }
+            Id = r.Id,
+            BranchCode = r.BranchCode,
+            Code = r.Code,
+            FullName = r.FullName,
+            GuardianName = r.GuardianName,
+            DateOfBirth = r.DateOfBirth,
+            Gender = r.Gender,
+            MobileNo = r.MobileNo,
+            IsMobileVerified = r.IsMobileVerified,
+            CreatedOn = r.CreatedOn,
+            BranchName = r.BranchName,
+            CreditOfficerName = r.CreditOfficerName,
+            CreditOfficerCode = r.CreditOfficerCode
+        }).ToList();
 
-        if (request.SearchParam.GroupId is not null && request.SearchParam.GroupId != Guid.Empty)
-        {
-            filterEntitiesQuery = filterEntitiesQuery.Where(m => m.GroupId == request.SearchParam.GroupId);
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.SearchParam.SearchText))
-        {
-            var searchText = request.SearchParam.SearchText.Trim();
-            filterEntitiesQuery = filterEntitiesQuery.Where(m =>
-                (m.Code != null && m.Code.Contains(searchText)) ||
-                m.FullName.Contains(searchText));
-        }
-
-        var isDesc = request.SearchParam.SortDirection?.Equals("DESC", StringComparison.OrdinalIgnoreCase) == true;
-
-        filterEntitiesQuery = request.SearchParam.SortOn?.ToLowerInvariant() switch
-        {
-            "code" => isDesc ? filterEntitiesQuery.OrderByDescending(m => m.Code) : filterEntitiesQuery.OrderBy(m => m.Code),
-            "name" or "fullname" => isDesc ? filterEntitiesQuery.OrderByDescending(m => m.FirstName) : filterEntitiesQuery.OrderBy(m => m.FirstName),
-            "branchcode" => isDesc ? filterEntitiesQuery.OrderByDescending(m => m.BranchCode) : filterEntitiesQuery.OrderBy(m => m.BranchCode),
-            "mobileno" => isDesc ? filterEntitiesQuery.OrderByDescending(m => m.MobileNo) : filterEntitiesQuery.OrderBy(m => m.MobileNo),
-            _ => isDesc ? filterEntitiesQuery.OrderByDescending(m => m.CreatedOn) : filterEntitiesQuery.OrderBy(m => m.CreatedOn),
-        };
-
-        var totalCount = await filterEntitiesQuery
-            .CountAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        var members = await filterEntitiesQuery
-            .Skip(skipRecordCount)
-            .Take(pageSize)
-            .Select(m => new MemberSearchResult
-            {
-                Id = m.Id,
-                BranchCode = m.BranchCode,
-                Code = m.Code,
-                FullName = m.FullName,
-                GuardianName = m.GuardianName,
-                DateOfBirth = m.DateOfBirth,
-                Gender = m.Gender,
-                MobileNo = m.MobileNo,
-                CreatedOn = m.CreatedOn
-            })
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        return new GetMembersBySearchResponse(members, totalCount);
+        return new GetMembersBySearchResponse(members, rows.Count > 0 ? rows[0].TotalRecords : 0);
     }
 }
 #endregion

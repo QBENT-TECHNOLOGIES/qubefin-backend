@@ -4,6 +4,10 @@
 
     public record VoterIdVerifyBody(string? EpicNumber);
 
+    public record MobileOtpSendBody(string? MobileNo);
+
+    public record MobileOtpVerifyBody(string? Otp);
+
     public record AadhaarOtpBody(string? AadhaarNumber, string? MobileNo, bool Consent);
 
     public record AadhaarVerifyBody(string? ReferenceId, string? AadhaarNumber, string? Otp);

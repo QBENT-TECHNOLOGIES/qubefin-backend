@@ -42,9 +42,29 @@ public class MemberEndpoints : IEndpoint
        .WithTags("Members")
        .RequireAuthorization();
 
-        app.MapPost("members/search", async (ISender sender, MemberSearchParam searchParam) =>
+        app.MapGet("members/sourcing-summary", async (ISender sender, ClaimsPrincipal principal) =>
         {
-            var result = await sender.Send(new GetMembersBySearchQuery(searchParam));
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await sender.Send(new GetMemberSourcingSummaryQuery(principal.Identity.GetUserId(), principal.Identity.GetEmployeeId()));
+            return Results.Ok(result);
+        })
+       .WithSummary("Business Sourcing: Individual summary")
+       .WithDescription("The members the user can see and how many of them are active borrowers (a disbursed, non-cancelled loan).")
+       .WithTags("Members")
+       .RequireAuthorization();
+
+        app.MapPost("members/search", async (ISender sender, ClaimsPrincipal principal, MemberSearchParam searchParam) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await sender.Send(new GetMembersBySearchQuery(searchParam, principal.Identity.GetUserId(), principal.Identity.GetEmployeeId()));
             return TypedResults.Ok(result);
         })
        .WithSummary("Search Members ")
@@ -200,6 +220,38 @@ public class MemberEndpoints : IEndpoint
         })
         .WithSummary("Verify the member's Voter ID")
         .WithDescription("Verifies the member's voter ID (EPIC) with Cashfree. The number is optional when the member already has a Voter ID document. When it is Valid the Voter ID document is saved as verified with the voter photo as its file. The address is not changed (it comes from the Aadhaar verification). The response has the verification, whether the name matches the member, and what was saved.")
+        .WithTags("Members")
+        .RequireAuthorization();
+
+        app.MapPost("members/{id:guid}/mobile/otp", async (Guid id, MobileOtpSendBody? body, ClaimsPrincipal principal, ISender sender) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new SendMemberMobileOtpCommand(userId, id, body?.MobileNo));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Send the mobile verification OTP")
+        .WithDescription("Sends a 6 digit OTP by SMS to the member's mobile number (an optional MobileNo in the body first corrects the saved number; valid 10 minutes, a new one can be asked after 30 seconds). Refused when the number is already used by 2 other members or is already verified.")
+        .WithTags("Members")
+        .RequireAuthorization();
+
+        app.MapPost("members/{id:guid}/mobile/verify", async (Guid id, MobileOtpVerifyBody body, ClaimsPrincipal principal, ISender sender) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new VerifyMemberMobileOtpCommand(userId, id, body.Otp));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Verify the mobile verification OTP")
+        .WithDescription("Checks the OTP. When it is right the member's IsMobileVerified is set. 5 wrong attempts need a new OTP.")
         .WithTags("Members")
         .RequireAuthorization();
 

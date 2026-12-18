@@ -47,6 +47,7 @@ public record MemberKycStatusResponse(
     string? GroupName,
     string? GroupCode,
     string MobileNo,
+    bool IsMobileVerified,
     bool ApplicationFormUploaded,
     bool PersonalInfoSaved,
     MemberKycDocumentStatus Aadhaar,
@@ -166,7 +167,7 @@ internal static class MemberKyc
             .Where(m => ids.Contains(m.Id))
             .Select(m => new
             {
-                m.Id, m.Code, m.FullName, m.GuardianName, m.SpouseName, m.MobileNo, m.DateOfBirth, m.Gender, m.IsAadharVerified, m.AadharNo,
+                m.Id, m.Code, m.FullName, m.GuardianName, m.SpouseName, m.MobileNo, m.IsMobileVerified, m.DateOfBirth, m.Gender, m.IsAadharVerified, m.AadharNo,
                 GroupId = m.GroupId ?? context.TblMemberTransfers.Where(t => t.MemberId == m.Id).Select(t => (Guid?)t.GroupId).FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
@@ -226,7 +227,7 @@ internal static class MemberKyc
 
             var group = member.GroupId is { } gid && groups.TryGetValue(gid, out var g) ? g : null;
             result.Add(new MemberKycStatusResponse(member.Id, member.Code, member.FullName, member.GuardianName ?? member.SpouseName,
-                member.GroupId, group?.Name, group?.Code, member.MobileNo, applicationFormUploaded, personalInfoSaved, aadhaar, voter, bank, stage));
+                member.GroupId, group?.Name, group?.Code, member.MobileNo, member.IsMobileVerified, applicationFormUploaded, personalInfoSaved, aadhaar, voter, bank, stage));
         }
         return result;
     }

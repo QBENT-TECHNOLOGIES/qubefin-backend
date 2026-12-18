@@ -26,7 +26,7 @@ public class UpdateGroupCommandValidator : AbstractValidator<UpdateGroupCommand>
 #endregion
 
 #region --- HANDLER ---
-// The owner Credit Officer or the Head of the branch can edit a group at any time. Code, branch, survey, Credit Officer
+// Code, branch, survey, Credit Officer
 // and Formation Date stay as they are. Editing an approved group needs no new approval; a Rejected group goes back to Pending.
 internal sealed class UpdateGroupCommandHandler(
     ISurveyRepository surveyRepository,
@@ -43,10 +43,6 @@ internal sealed class UpdateGroupCommandHandler(
         var group = await groupRepository.GetByIdAsync(request.Id);
         if (group is null)
             return new RecordNotFoundError("Group not found.");
-
-        var rights = await GroupAccess.GetRightsAsync(surveyRepository, groupRepository, group, request.UserId, request.EmployeeId, cancellationToken);
-        if (!rights.CanEdit)
-            return new ForbiddenError("Only the Credit Officer of the group or the Head of the branch can edit it.");
 
         if (!await groupRepository.AdministrativeUnitExistsAsync(input.AdministrativeUnitId, cancellationToken))
             return new ValidationError("The selected area was not found.");
@@ -85,10 +81,11 @@ internal sealed class UpdateGroupCommandHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        if (resubmitted && rights.Branch is not null)
+        var branch = group.BranchCode.HasValue ? await groupRepository.GetBranchByCodeAsync(group.BranchCode.Value) : null;
+        if (resubmitted && branch is not null)
         {
-            var recipients = (await surveyRepository.GetHeadEmployeeIdsOfBranchAsync(rights.Branch.Id))
-                .Concat(await surveyRepository.GetApproverEmployeeIdsOfBranchAsync(rights.Branch.Id))
+            var recipients = (await surveyRepository.GetHeadEmployeeIdsOfBranchAsync(branch.Id))
+                .Concat(await surveyRepository.GetApproverEmployeeIdsOfBranchAsync(branch.Id))
                 .Where(id => id != request.EmployeeId)
                 .Distinct()
                 .ToList();
@@ -97,7 +94,7 @@ internal sealed class UpdateGroupCommandHandler(
                 await notificationRepository.AddForEmployeesAsync(
                     recipients,
                     title: "Group Waiting For Approval",
-                    message: $"Group {name} ({rights.Branch.Name}) was corrected and needs approval again.",
+                    message: $"Group {name} ({branch.Name}) was corrected and needs approval again.",
                     icon: "users",
                     referenceId: group.Id,
                     referenceType: "GROUP",

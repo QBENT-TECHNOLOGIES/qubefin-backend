@@ -20,6 +20,11 @@ public class MemberSearchResult
     public DateOnly? DateOfBirth { get; set; }
     public string? Gender { get; set; }
     public string MobileNo { get; set; } = null!;
+    public bool IsMobileVerified { get; set; }
     public DateTime CreatedOn { get; set; }
+    public string? BranchName { get; set; }
+    // The Credit Officer of the member's group (none for a member without a group)
+    public string? CreditOfficerName { get; set; }
+    public string? CreditOfficerCode { get; set; }
 }
 public record SearchTextRequest(string? SearchText);

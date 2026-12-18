@@ -36,7 +36,8 @@ public record MemberPersonalDetailsResponse(
     string? MaritalStatus,
     string? EducationalQualification,
     string MobileNo,
-    string? AlternateMobileNo
+    string? AlternateMobileNo,
+    bool IsMobileVerified
 );
 #endregion
 
@@ -118,7 +119,8 @@ internal sealed class GetMemberPersonalDetailsQueryHandler(QubeFinDataContext co
             member.MaritalStatus,
             member.Qualification,
             member.MobileNo,
-            member.AlternateMobileNo
+            member.AlternateMobileNo,
+            member.IsMobileVerified
         );
 
         return Result.Ok(response);
