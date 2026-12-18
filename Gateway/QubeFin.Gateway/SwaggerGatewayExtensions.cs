@@ -13,6 +13,7 @@ public static class SwaggerGatewayExtensions
     [
         ("auth-api", "QubeFin Auth API"),
         ("app-api", "QubeFin App API"),
+        ("finance-api", "QubeFin Finance API"),
         ("global-api", "QubeFin Global API"),
         ("hrms-api", "QubeFin Hrms API"),
         ("loan-api", "QubeFin Loan API"),
