@@ -3758,7 +3758,7 @@ public partial class QubeFinDataContext : DbContext
         {
             entity.ToTable("Tbl_SmsProviderToken", "Global");
 
-            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())", "DF_Tbl_SmsProviderToken_Id");
             entity.Property(e => e.ExpiryDate).HasColumnType("datetime");
             entity.Property(e => e.Token).HasMaxLength(2000);
             entity.Property(e => e.UpdatedOn)
