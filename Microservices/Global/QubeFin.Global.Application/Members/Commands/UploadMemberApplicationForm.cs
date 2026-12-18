@@ -2,7 +2,6 @@ using FluentResults;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.External.Persistence.Repositories;
 using QubeFin.Global.Persistence.Repositories;
@@ -35,33 +34,23 @@ public class UploadMemberApplicationFormCommandValidator : AbstractValidator<Upl
 #region --- HANDLER ---
 // Only the Credit Officer who owns the member's group uploads the signed Member Application Form (a new upload replaces the old one).
 internal sealed class UploadMemberApplicationFormCommandHandler(
-    QubeFinDataContext context,
+    IMemberRepository memberRepository,
     IAwsFileStorage fileStorage,
     IUnitOfWork unitOfWork) : IRequestHandler<UploadMemberApplicationFormCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(UploadMemberApplicationFormCommand request, CancellationToken cancellationToken)
     {
-        var member = await context.TblMembers.AsNoTracking()
-            .Where(m => m.Id == request.MemberId)
-            .Select(m => new { m.Id, m.GroupId })
-            .FirstOrDefaultAsync(cancellationToken);
+        var member = await memberRepository.GetMemberGroupInfoAsync(request.MemberId, cancellationToken);
         if (member is null)
             return new RecordNotFoundError("Member not found.");
         if (!member.GroupId.HasValue)
             return new ValidationError("The member is not in a group.");
 
-        var isOwner = await context.TblGroups.AsNoTracking().AnyAsync(g =>
-            g.Id == member.GroupId
-            && g.DesignationId != null
-            && context.TblEmployeeDesignations.Any(ed => ed.EmployeeId == request.EmployeeId
-                && ed.EffectiveTo == null && ed.DesignationId == g.DesignationId), cancellationToken);
+        var isOwner = await memberRepository.IsGroupOwnerAsync(member.GroupId.Value, request.EmployeeId, cancellationToken);
         if (!isOwner)
             return new ForbiddenError("Only the Credit Officer of the member's group can upload the signed form.");
 
-        var kycDocumentId = await context.TblKycDocuments.AsNoTracking()
-            .Where(k => k.Name == MemberApplicationForm.KycDocumentName)
-            .Select(k => (Guid?)k.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+        var kycDocumentId = await memberRepository.GetKycDocumentIdByNameAsync(MemberApplicationForm.KycDocumentName, cancellationToken);
         if (kycDocumentId is null)
             return new ValidationError($"The document type '{MemberApplicationForm.KycDocumentName}' is missing in the KYC document list.");
 
@@ -73,11 +62,10 @@ internal sealed class UploadMemberApplicationFormCommandHandler(
         }
 
         var now = DateTime.Now;
-        var document = await context.TblMemberDocuments
-            .FirstOrDefaultAsync(d => d.MemberId == request.MemberId && d.KycDocumentId == kycDocumentId, cancellationToken);
+        var document = await memberRepository.GetMemberDocumentAsync(request.MemberId, kycDocumentId.Value, cancellationToken);
         if (document is null)
         {
-            context.TblMemberDocuments.Add(new TblMemberDocument
+            memberRepository.AddMemberDocument(new TblMemberDocument
             {
                 Id = Guid.NewGuid(),
                 MemberId = request.MemberId,

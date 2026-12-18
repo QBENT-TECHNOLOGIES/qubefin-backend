@@ -16,6 +16,11 @@ namespace QubeFin.Global.Api.Endpoints
         {
             app.MapGet("surveys/{id:guid}/group-form", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetGroupSurveyFormQuery(id, userId, employeeId));
@@ -27,6 +32,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPut("surveys/{id:guid}/group-form", async (Guid id, GroupSurveyForm form, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SaveGroupSurveyDraftCommand(id, form, userId, employeeId));
@@ -38,6 +48,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("surveys/{id:guid}/group-submit", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SubmitGroupSurveyCommand(id, userId, employeeId));
@@ -49,6 +64,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapGet("surveys/{id:guid}/group-review", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetGroupReviewQuery(id, userId, employeeId));
@@ -60,6 +80,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("surveys/{id:guid}/group-recommendation", async (Guid id, GroupRecommendationRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SaveGroupRecommendationCommand(id, request, userId, employeeId));
@@ -71,6 +96,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("surveys/{id:guid}/group-approval", async (Guid id, EvaluationRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SaveGroupApprovalCommand(id, request, userId, employeeId));

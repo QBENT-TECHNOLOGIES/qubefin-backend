@@ -15,6 +15,11 @@ namespace QubeFin.Global.Api.Endpoints
         {
             app.MapGet("surveys/{id:guid}/branch-form", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetBranchSurveyFormQuery(id, userId, employeeId));
@@ -26,6 +31,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPut("surveys/{id:guid}/branch-form", async (Guid id, BranchSurveyForm form, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SaveBranchSurveyDraftCommand(id, form, userId, employeeId));
@@ -37,6 +47,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("surveys/{id:guid}/submit", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SubmitBranchSurveyCommand(id, userId, employeeId));
@@ -48,6 +63,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapGet("surveys/{id:guid}/branch-create", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetBranchCreateInfoQuery(id, userId, employeeId));
@@ -59,6 +79,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("surveys/{id:guid}/branch-create", async (Guid id, CreateBranchRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new CreateBranchFromSurveyCommand(id, request, userId, employeeId));

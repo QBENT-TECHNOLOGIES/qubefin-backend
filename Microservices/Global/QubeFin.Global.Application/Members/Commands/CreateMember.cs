@@ -1,7 +1,6 @@
 ﻿using FluentResults;
 using FluentValidation;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Models.Members;
@@ -27,7 +26,7 @@ public record CreateMemberCommand(
     string? Nationality,
     string? MaritalStatus,
     string? EducationalQualification,
-    string MobileNo,
+    string? MobileNo,
     string? AlternateMobileNo,
     Guid CreatedBy,
     Guid EmployeeId
@@ -83,21 +82,14 @@ public record CreateMemberResponse(Guid Id, string? Message);
 #region --- HANDLER ---
 internal sealed class CreateMemberCommandHandler(
     IMemberRepository memberRepository,
-    IUnitOfWork unitOfWork,
-    QubeFinDataContext context)
+    IUnitOfWork unitOfWork)
     : IRequestHandler<CreateMemberCommand, Result<CreateMemberResponse?>>
 {
     public async Task<Result<CreateMemberResponse?>> Handle(CreateMemberCommand request, CancellationToken cancellationToken)
     {
         try
         {
-            var designationId = await context.TblEmployeeDesignations
-                .AsNoTracking()
-                .Where(ed => ed.EmployeeId == request.EmployeeId)
-                .OrderByDescending(ed => ed.EffectiveTo == null)
-                .ThenByDescending(ed => ed.EffectiveFrom)
-                .Select(ed => (Guid?)ed.DesignationId)
-                .FirstOrDefaultAsync(cancellationToken);
+            var designationId = await memberRepository.GetLatestDesignationIdAsync(request.EmployeeId, cancellationToken);
 
             Guid memberId = Guid.NewGuid();
 

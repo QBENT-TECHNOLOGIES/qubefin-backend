@@ -1,7 +1,6 @@
 using FluentResults;
 using FluentValidation;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Global.Application.Cgt;
 using QubeFin.Global.Persistence.Repositories;
@@ -30,7 +29,7 @@ public class SaveGrtCommandValidator : AbstractValidator<SaveGrtCommand>
 // The Head of the branch (Branch Manager) saves the GRT (In Progress) or submits it, once the CGT is Completed.
 // A submitted GRT is locked. A Fail stops the process: no group can be created from the survey.
 internal sealed class SaveGrtCommandHandler(
-    QubeFinDataContext context,
+    IGrtRepository grtRepository,
     ISurveyRepository surveyRepository,
     INotificationRepository notificationRepository,
     IUnitOfWork unitOfWork) : IRequestHandler<SaveGrtCommand, Result<string>>
@@ -41,9 +40,7 @@ internal sealed class SaveGrtCommandHandler(
     {
         var input = request.Grt;
 
-        var survey = await context.TblSurveys.AsNoTracking()
-            .Include(s => s.TblSurveyAssigneds)
-            .FirstOrDefaultAsync(s => s.Id == request.SurveyId, cancellationToken);
+        var survey = await grtRepository.GetSurveyWithAssigneesAsync(request.SurveyId, cancellationToken);
         if (survey is null)
             return new RecordNotFoundError("Survey not found.");
         if (survey.SurveyType != SurveyTypes.Group)
@@ -52,12 +49,10 @@ internal sealed class SaveGrtCommandHandler(
             return new ValidationError("The GRT can be filled in only after the Group Survey is Approved.");
         if (!await surveyRepository.IsHeadOfBranchAsync(request.EmployeeId, survey.BranchOrganizationUnitId.Value))
             return new ForbiddenError("Only the Head of the branch (Branch Manager) can fill in the GRT.");
-        if (!await context.TblGroupCgts.AnyAsync(c => c.SurveyId == survey.Id && c.Status == CgtStatuses.Completed, cancellationToken))
+        if (!await grtRepository.HasCompletedCgtAsync(survey.Id, CgtStatuses.Completed, cancellationToken))
             return new ValidationError("The GRT can start only after the CGT is Completed.");
 
-        var grt = await context.TblGroupGrts
-            .Include(g => g.TblGroupGrtComponents)
-            .FirstOrDefaultAsync(g => g.SurveyId == request.SurveyId, cancellationToken);
+        var grt = await grtRepository.GetBySurveyIdWithComponentsAsync(request.SurveyId, cancellationToken);
         if (grt is not null && grt.Status == GrtStatuses.Completed)
             return new ValidationError("This GRT is submitted and cannot be changed.");
 
@@ -92,7 +87,7 @@ internal sealed class SaveGrtCommandHandler(
                 CreatedBy = request.UserId,
                 CreatedOn = now
             };
-            await context.TblGroupGrts.AddAsync(grt, cancellationToken);
+            await grtRepository.AddAsync(grt, cancellationToken);
         }
         else
         {

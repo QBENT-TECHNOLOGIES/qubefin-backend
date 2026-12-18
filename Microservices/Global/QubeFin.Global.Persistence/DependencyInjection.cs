@@ -34,6 +34,9 @@ public static class DependencyInjection
         services.AddScoped<IGroupRepository, GroupRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IMemberRepository, MemberRepository>();
+        services.AddScoped<ICgtRepository, CgtRepository>();
+        services.AddScoped<IGrtRepository, GrtRepository>();
+        services.AddScoped<IMobilizationRepository, MobilizationRepository>();
         return services;
     }
 }

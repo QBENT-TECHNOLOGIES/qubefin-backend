@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Global.Application.Members;
+using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 
 namespace QubeFin.Global.Application.Groups.Commands;
@@ -39,35 +40,30 @@ public class AddGroupMemberCommandValidator : AbstractValidator<AddGroupMemberCo
 #region --- HANDLER ---
 // Only the Credit Officer who owns the group adds a member. One Tbl_Member row and one Tbl_MemberTransfer row are written together.
 internal sealed class AddGroupMemberCommandHandler(
-    QubeFinDataContext context,
+    IGroupRepository groupRepository,
     IUnitOfWork unitOfWork) : IRequestHandler<AddGroupMemberCommand, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(AddGroupMemberCommand request, CancellationToken cancellationToken)
     {
-        var group = await context.TblGroups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == request.GroupId, cancellationToken);
+        var group = await groupRepository.GetByIdNoTrackingAsync(request.GroupId, cancellationToken);
         if (group is null)
             return new RecordNotFoundError("Group not found.");
         if (group.DesignationId is null || group.BranchCode is null)
             return new ValidationError("The group has no Credit Officer or branch code.");
 
-        var isOwner = await context.TblEmployeeDesignations.AsNoTracking()
-            .AnyAsync(ed => ed.EmployeeId == request.EmployeeId && ed.EffectiveTo == null && ed.DesignationId == group.DesignationId, cancellationToken);
+        var isOwner = await groupRepository.IsCurrentHolderOfDesignationAsync(request.EmployeeId, group.DesignationId.Value, cancellationToken);
         if (!isOwner)
             return new ForbiddenError("Only the Credit Officer of this group can add a member.");
 
         // The branch (organization unit) of the group is found from its branch code.
-        var branchId = await context.TblOrganizationUnits.AsNoTracking()
-            .Where(o => o.CodeVal == group.BranchCode.Value && o.OrganizationUnitType.Name == "Branch")
-            .Select(o => (Guid?)o.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+        var branchId = await groupRepository.GetBranchIdByCodeAsync(group.BranchCode.Value, cancellationToken);
         if (branchId is null)
             return new ValidationError("The branch of the group was not found.");
 
         var input = request.Member;
         var (member, transfer) = MemberInitialInfo.Build(input.Name, input.GuardianName, input.MobileNo, input.MaritalStatus,
             group.BranchCode.Value, branchId.Value, group.Id, group.DesignationId.Value, request.UserId, DateTime.Now);
-        context.TblMembers.Add(member);
-        context.TblMemberTransfers.Add(transfer);
+        await groupRepository.AddMemberWithTransferAsync(member, transfer);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Ok(member.Id);

@@ -2,26 +2,29 @@ using MediatR;
 using QubeFin.Core.Endpoint;
 using QubeFin.Core.Identity;
 using QubeFin.Core.Results;
+using QubeFin.Global.Api.Requests;
 using QubeFin.Global.Application.Groups.Commands;
 using QubeFin.Global.Application.Groups.Models;
 using QubeFin.Global.Application.Groups.Queries;
 using QubeFin.Global.Application.Members.Models;
 using QubeFin.Global.Application.Members.Queries;
+using QubeFin.Persistence.Models;
 using System.Security.Claims;
 
 namespace QubeFin.Global.Api.Endpoints
 {
     public record GroupsKycSummaryRequest(List<Guid>? GroupIds);
-
-    public record GroupSearchRequest(string? SearchText, string? Status, string? SortOn, string? SortDirection, int PageIndex = 0, int PageSize = 10);
-
-    // Group Master (Member menu): list, view, add, edit, approve / reject.
     public class GroupEndpoints : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
         {
             app.MapPost("groups/search", async (GroupSearchRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SearchGroupsQuery(request.SearchText, request.Status, request.SortOn, request.SortDirection,
                     request.PageIndex, request.PageSize, employeeId));
@@ -33,6 +36,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapGet("groups/add-info", async (ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetGroupAddInfoQuery(employeeId));
                 return result.ToHttpResult();
@@ -43,6 +51,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapGet("groups/{id:guid}", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetGroupByIdQuery(id, userId, employeeId));
@@ -52,9 +65,13 @@ namespace QubeFin.Global.Api.Endpoints
             .WithTags("Groups")
             .RequireAuthorization();
 
-            // Paged and searchable: the same rows as GET groups/{id}/members, one page at a time.
             app.MapPost("groups/{id:guid}/members/search", async (Guid id, GroupMemberSearchParam searchParam, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetGroupMembersQuery(id, employeeId, searchParam));
                 return result.ToHttpResult();
@@ -66,6 +83,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapGet("groups/{id:guid}/members", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetGroupMembersQuery(id, employeeId));
                 return result.ToHttpResult();
@@ -96,6 +118,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("groups/{id:guid}/members", async (Guid id, AddGroupMemberRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new AddGroupMemberCommand(id, request, userId, employeeId));
@@ -107,6 +134,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("groups", async (GroupRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new CreateGroupCommand(request, userId, employeeId));
@@ -118,6 +150,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPut("groups/{id:guid}", async (Guid id, GroupRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new UpdateGroupCommand(id, request, userId, employeeId));
@@ -129,6 +166,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("groups/{id:guid}/decision", async (Guid id, GroupDecisionRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new DecideGroupCommand(id, request, userId, employeeId));

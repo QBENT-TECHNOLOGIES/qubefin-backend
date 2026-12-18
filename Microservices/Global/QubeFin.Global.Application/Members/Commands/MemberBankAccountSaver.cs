@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Global.Application.Members.Models;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
@@ -46,22 +45,16 @@ internal static class MemberBankAccountSaver
         MemberBankAccounts.AccountTypes.FirstOrDefault(t => t.Equals(type?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "Savings";
 
     // The new account becomes the active one; the previous active account is deactivated in the same transaction.
-    public static async Task<TblMemberBankAccount> SaveAsync(
-        QubeFinDataContext context, IUnitOfWork unitOfWork, VerifiedBankAccount a, CancellationToken cancellationToken)
+    public static async Task<TblApplicationBankAccount> SaveAsync(
+        IMemberRepository memberRepository, IUnitOfWork unitOfWork, VerifiedBankAccount a, CancellationToken cancellationToken)
     {
         var now = DateTime.Now;
-        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await memberRepository.BeginTransactionAsync(cancellationToken);
 
-        // Switched off without loading it: the scaffold maps member -> bank account as one-to-one (filtered unique index),
-        // so tracking the old and the new row together would make EF delete the old one.
-        await context.TblMemberBankAccounts
-            .Where(b => b.MemberId == a.MemberId && b.IsActive)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(b => b.IsActive, false)
-                .SetProperty(b => b.LastModifiedBy, a.UserId)
-                .SetProperty(b => b.LastModifiedOn, now), cancellationToken);
+        // Switched off without loading it (see IMemberRepository.DeactivateActiveBankAccountsAsync).
+        await memberRepository.DeactivateActiveBankAccountsAsync(a.MemberId, a.UserId, now, cancellationToken);
 
-        var bank = new TblMemberBankAccount
+        var bank = new TblApplicationBankAccount
         {
             Id = Guid.NewGuid(),
             MemberId = a.MemberId,
@@ -83,7 +76,7 @@ internal static class MemberBankAccountSaver
             CreatedBy = a.UserId,
             CreatedOn = now
         };
-        context.TblMemberBankAccounts.Add(bank);
+        memberRepository.AddBankAccount(bank);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return bank;

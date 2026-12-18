@@ -14,6 +14,11 @@ namespace QubeFin.Global.Api.Endpoints
         {
             app.MapGet("surveys/{id:guid}/documents", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetSurveyDocumentsQuery(id, userId, employeeId));
@@ -23,9 +28,13 @@ namespace QubeFin.Global.Api.Endpoints
             .WithTags("SurveyDocuments")
             .RequireAuthorization();
 
-            // Multipart upload, same as the other upload endpoints in the project.
             app.MapPost("surveys/{id:guid}/documents", async (Guid id, IFormFile file, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
 
@@ -41,6 +50,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapDelete("surveys/{id:guid}/documents/{documentId:guid}", async (Guid id, Guid documentId, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new DeleteSurveyDocumentCommand(id, documentId, employeeId));
                 return result.ToHttpResult();

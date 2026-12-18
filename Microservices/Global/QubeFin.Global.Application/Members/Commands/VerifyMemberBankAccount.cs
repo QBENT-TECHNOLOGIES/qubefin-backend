@@ -1,7 +1,6 @@
 using FluentResults;
 using FluentValidation;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.External.Application.Verifications;
 using QubeFin.Global.Application.Members.Models;
@@ -56,17 +55,17 @@ public class VerifyMemberBankAccountCommandValidator : AbstractValidator<VerifyM
 
 #region --- HANDLER ---
 internal sealed class VerifyMemberBankAccountCommandHandler(
-    QubeFinDataContext context,
+    IMemberRepository memberRepository,
     IUnitOfWork unitOfWork,
     IVerificationService verificationService)
     : IRequestHandler<VerifyMemberBankAccountCommand, Result<MemberBankVerifyResponse>>
 {
     public async Task<Result<MemberBankVerifyResponse>> Handle(VerifyMemberBankAccountCommand command, CancellationToken cancellationToken)
     {
-        if (await MemberApplicationForm.IsLockedAsync(context, command.MemberId, cancellationToken))
+        if (await memberRepository.IsApplicationFormLockedAsync(command.MemberId, MemberApplicationForm.KycDocumentName, cancellationToken))
             return new ValidationError("Upload the signed Member Application Form first.");
 
-        var member = await context.TblMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == command.MemberId, cancellationToken);
+        var member = await memberRepository.GetMemberEntityNoTrackingAsync(command.MemberId, cancellationToken);
         if (member is null) return new RecordNotFoundError("Member not found");
 
         var account = command.AccountNumber!.Trim();
@@ -88,7 +87,7 @@ internal sealed class VerifyMemberBankAccountCommandHandler(
         if (verification.Status != "Valid")
             return Result.Ok(new MemberBankVerifyResponse(verification, score, nameMatches, false, null));
 
-        var bank = await MemberBankAccountSaver.SaveAsync(context, unitOfWork, new VerifiedBankAccount(
+        var bank = await MemberBankAccountSaver.SaveAsync(memberRepository, unitOfWork, new VerifiedBankAccount(
             command.MemberId, command.UserId, account, ifsc, command.AccountType, holder,
             verification.ResultName, score, matchResult,
             MemberBankAccountSaver.Str(result, "bank_name"), MemberBankAccountSaver.Str(result, "branch"),

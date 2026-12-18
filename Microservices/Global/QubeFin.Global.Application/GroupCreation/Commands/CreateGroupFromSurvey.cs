@@ -35,7 +35,6 @@ public class CreateGroupFromSurveyCommandValidator : AbstractValidator<CreateGro
 // its eligible borrowers (linked to it, with the proposed loan, purpose and remarks) and its three leaders.
 // The group belongs to the Credit Officer's designation and is Approved at once (no approval for a survey group).
 internal sealed class CreateGroupFromSurveyCommandHandler(
-    QubeFinDataContext context,
     IGroupRepository groupRepository,
     IUnitOfWork unitOfWork) : IRequestHandler<CreateGroupFromSurveyCommand, Result<string>>
 {
@@ -58,9 +57,7 @@ internal sealed class CreateGroupFromSurveyCommandHandler(
     {
         var input = request.Group;
 
-        var survey = await context.TblSurveys.AsNoTracking()
-            .Include(s => s.TblSurveyAssigneds)
-            .FirstOrDefaultAsync(s => s.Id == request.SurveyId, cancellationToken);
+        var survey = await groupRepository.GetSurveyWithAssigneesNoTrackingAsync(request.SurveyId, cancellationToken);
         if (survey is null)
             return new RecordNotFoundError("Survey not found.");
         if (survey.SurveyType != SurveyTypes.Group || survey.Status != SurveyStatuses.Approved || survey.BranchOrganizationUnitId is null)
@@ -68,13 +65,13 @@ internal sealed class CreateGroupFromSurveyCommandHandler(
         if (!survey.TblSurveyAssigneds.Any(a => a.EmployeeId == request.EmployeeId))
             return new ForbiddenError("Only the Credit Officers of this survey can create the group.");
 
-        var grt = await context.TblGroupGrts.AsNoTracking().FirstOrDefaultAsync(g => g.SurveyId == survey.Id, cancellationToken);
+        var grt = await groupRepository.GetGrtOfSurveyNoTrackingAsync(survey.Id, cancellationToken);
         if (grt is null || grt.Status != GrtStatuses.Completed)
             return new ValidationError("The group can be created after the GRT is submitted.");
         if (grt.OverallRecommendation != "Pass")
             return new ValidationError("The GRT is failed. A group cannot be created from this survey.");
 
-        if (await context.TblGroups.AnyAsync(g => g.SurveyId == survey.Id, cancellationToken))
+        if (await groupRepository.GroupExistsForSurveyAsync(survey.Id, cancellationToken))
             return new ValidationError("A group is already created for this survey.");
 
         // The Responsible Credit Officer: the creator, at this branch.
@@ -85,10 +82,7 @@ internal sealed class CreateGroupFromSurveyCommandHandler(
         // The survey location is fixed. The group location must be within 100 m of it.
         if (!input.Latitude.HasValue || !input.Longitude.HasValue)
             return new ValidationError("The group location is required. Allow location access and try again.");
-        var surveyLocation = await context.TblGroupSurveys.AsNoTracking()
-            .Where(g => g.SurveyId == survey.Id)
-            .Select(g => g.Location)
-            .FirstOrDefaultAsync(cancellationToken);
+        var surveyLocation = await groupRepository.GetGroupSurveyLocationAsync(survey.Id, cancellationToken);
         if (surveyLocation is not null)
         {
             var distance = DistanceInMeters(surveyLocation.Coordinate.Y, surveyLocation.Coordinate.X,
@@ -107,9 +101,7 @@ internal sealed class CreateGroupFromSurveyCommandHandler(
 
         // The chosen borrowers must be Pending borrowers of this survey that are not in a group yet.
         var borrowerIds = input.Members.Select(m => m.BorrowerId).ToList();
-        var borrowers = await context.TblGroupBorrowers
-            .Where(b => b.SurveyId == survey.Id && borrowerIds.Contains(b.Id))
-            .ToListAsync(cancellationToken);
+        var borrowers = await groupRepository.GetBorrowersOfSurveyAsync(survey.Id, borrowerIds, cancellationToken);
         if (borrowers.Count != borrowerIds.Count)
             return new ValidationError("A selected borrower was not found in this survey.");
         if (borrowers.Any(b => b.Status != BorrowerStatuses.Pending || b.GroupId != null))
@@ -164,8 +156,7 @@ internal sealed class CreateGroupFromSurveyCommandHandler(
             // The borrower becomes a member with the initial info, and the member's place (branch + group) is written.
             var (newMember, transfer) = MemberInitialInfo.Build(borrower.Name, borrower.GuardianName, borrower.MobileNo,
                 borrower.MaritalStatus, branchCode.Value, post.BranchId, group.Id, post.DesignationId, request.UserId, now);
-            context.TblMembers.Add(newMember);
-            context.TblMemberTransfers.Add(transfer);
+            await groupRepository.AddMemberWithTransferAsync(newMember, transfer);
             borrower.MemberId = newMember.Id;
             borrower.Status = BorrowerStatuses.MemberCreated;
         }

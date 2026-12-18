@@ -1,7 +1,6 @@
 ﻿using FluentResults;
 using FluentValidation;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Global.Application.Members.Models;
 using QubeFin.Global.Persistence.Repositories;
@@ -66,8 +65,7 @@ public class UpdateMemberAddressCommandValidator : AbstractValidator<UpdateMembe
 #region --- HANDLER ---
 internal sealed class UpdateMemberAddressCommandHandler(
     IMemberRepository memberRepository,
-    IUnitOfWork unitOfWork,
-    QubeFinDataContext context)
+    IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateMemberAddressCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(
@@ -75,7 +73,7 @@ internal sealed class UpdateMemberAddressCommandHandler(
         CancellationToken cancellationToken)
     {
         // A member made from a group stays locked until the signed Member Application Form is uploaded.
-        if (await MemberApplicationForm.IsLockedAsync(context, request.MemberId, cancellationToken))
+        if (await memberRepository.IsApplicationFormLockedAsync(request.MemberId, MemberApplicationForm.KycDocumentName, cancellationToken))
             return new ValidationError("Upload the signed Member Application Form first.");
 
         var existingMember = await memberRepository.GetByIdAsync(request.MemberId);
@@ -84,9 +82,7 @@ internal sealed class UpdateMemberAddressCommandHandler(
             return new ValidationError("Member does not exist with the given id.");
         }
 
-        var existingAddresses = await context.TblMemberAddresses
-            .Where(a => a.MemberId == request.MemberId)
-            .ToListAsync(cancellationToken);
+        var existingAddresses = await memberRepository.GetMemberAddressesAsync(request.MemberId, cancellationToken);
 
         var incomingIds = request.Addresses
             .Where(a => a.Id.HasValue && a.Id.Value != Guid.Empty)
@@ -99,7 +95,7 @@ internal sealed class UpdateMemberAddressCommandHandler(
 
         if (toRemove.Count > 0)
         {
-            context.TblMemberAddresses.RemoveRange(toRemove);
+            memberRepository.RemoveMemberAddresses(toRemove);
         }
 
         var hasAnyDefault = request.Addresses.Any(a => a.IsDefault);
@@ -148,7 +144,7 @@ internal sealed class UpdateMemberAddressCommandHandler(
             }
             else
             {
-                context.TblMemberAddresses.Add(new TblMemberAddress
+                memberRepository.AddMemberAddress(new TblMemberAddress
                 {
                     Id = Guid.NewGuid(),
                     MemberId = request.MemberId,

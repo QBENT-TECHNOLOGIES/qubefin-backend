@@ -1,8 +1,8 @@
 using FluentResults;
 using FluentValidation;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
+using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
 using QubeFin.Persistence.Models.Global;
@@ -27,16 +27,14 @@ public class SaveCgtCommandValidator : AbstractValidator<SaveCgtCommand>
 #region --- HANDLER ---
 // Any Credit Officer of an Approved Group Survey saves the CGT (In Progress) or completes it. A Completed CGT is locked.
 internal sealed class SaveCgtCommandHandler(
-    QubeFinDataContext context,
+    ICgtRepository cgtRepository,
     IUnitOfWork unitOfWork) : IRequestHandler<SaveCgtCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(SaveCgtCommand request, CancellationToken cancellationToken)
     {
         var input = request.Cgt;
 
-        var survey = await context.TblSurveys.AsNoTracking()
-            .Include(s => s.TblSurveyAssigneds)
-            .FirstOrDefaultAsync(s => s.Id == request.SurveyId, cancellationToken);
+        var survey = await cgtRepository.GetSurveyWithAssigneesAsync(request.SurveyId, cancellationToken);
         if (survey is null)
             return new RecordNotFoundError("Survey not found.");
         if (survey.SurveyType != SurveyTypes.Group)
@@ -46,16 +44,14 @@ internal sealed class SaveCgtCommandHandler(
         if (!survey.TblSurveyAssigneds.Any(a => a.EmployeeId == request.EmployeeId))
             return new ForbiddenError("Only the Credit Officers of this survey can fill in the CGT.");
 
-        var cgt = await context.TblGroupCgts
-            .Include(c => c.TblGroupCgtTopics)
-            .FirstOrDefaultAsync(c => c.SurveyId == request.SurveyId, cancellationToken);
+        var cgt = await cgtRepository.GetBySurveyIdWithTopicsAsync(request.SurveyId, cancellationToken);
         if (cgt is not null && cgt.Status == CgtStatuses.Completed)
             return new ValidationError("This CGT is completed and cannot be changed.");
 
         // The CGT starts (is saved the first time) only when Community Mobilization has enough borrowers.
         if (cgt is null)
         {
-            var borrowerCount = await context.TblGroupBorrowers.AsNoTracking().CountAsync(b => b.SurveyId == request.SurveyId, cancellationToken);
+            var borrowerCount = await cgtRepository.CountBorrowersAsync(request.SurveyId, cancellationToken);
             if (borrowerCount < CgtRules.MinBorrowers)
                 return new ValidationError($"Add at least {CgtRules.MinBorrowers} borrowers in Community Mobilization before starting the CGT. There are {borrowerCount} now.");
         }
@@ -83,7 +79,7 @@ internal sealed class SaveCgtCommandHandler(
                 CreatedBy = request.UserId,
                 CreatedOn = now
             };
-            await context.TblGroupCgts.AddAsync(cgt, cancellationToken);
+            await cgtRepository.AddAsync(cgt, cancellationToken);
         }
         else
         {

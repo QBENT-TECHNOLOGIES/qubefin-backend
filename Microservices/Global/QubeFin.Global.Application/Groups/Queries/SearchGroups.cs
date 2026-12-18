@@ -3,6 +3,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Global.Application.Groups.Models;
+using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 
 namespace QubeFin.Global.Application.Groups.Queries;
@@ -24,11 +25,14 @@ public class SearchGroupsQueryValidator : AbstractValidator<SearchGroupsQuery>
 #endregion
 
 #region --- HANDLER ---
-internal sealed class SearchGroupsQueryHandler(QubeFinDataContext context) : IRequestHandler<SearchGroupsQuery, Result<GroupSearchResponse>>
+internal sealed class SearchGroupsQueryHandler(
+    QubeFinDataContext context,
+    ISurveyRepository surveyRepository,
+    IGroupRepository groupRepository) : IRequestHandler<SearchGroupsQuery, Result<GroupSearchResponse>>
 {
     public async Task<Result<GroupSearchResponse>> Handle(SearchGroupsQuery request, CancellationToken cancellationToken)
     {
-        var visibility = await GroupAccess.GetVisibilityAsync(context, request.EmployeeId, cancellationToken);
+        var visibility = await GroupAccess.GetVisibilityAsync(surveyRepository, groupRepository, request.EmployeeId, cancellationToken);
         var ownIds = visibility.OwnDesignationIds;
         var branchCodes = visibility.BranchCodes.Select(c => (int?)c).ToList();
 

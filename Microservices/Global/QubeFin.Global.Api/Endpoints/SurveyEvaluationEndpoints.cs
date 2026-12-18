@@ -15,6 +15,11 @@ namespace QubeFin.Global.Api.Endpoints
         {
             app.MapGet("surveys/{id:guid}/evaluations", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetSurveyEvaluationsQuery(id, userId, employeeId));
@@ -26,6 +31,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPut("surveys/{id:guid}/evaluations", async (Guid id, EvaluationRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SaveMemberEvaluationCommand(id, request, userId, employeeId));
@@ -37,6 +47,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("surveys/{id:guid}/evaluations/final", async (Guid id, EvaluationRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SaveFinalEvaluationCommand(id, request, userId, employeeId));

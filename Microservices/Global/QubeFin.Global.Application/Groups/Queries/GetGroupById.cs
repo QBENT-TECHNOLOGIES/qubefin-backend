@@ -37,7 +37,7 @@ internal sealed class GetGroupByIdQueryHandler(
         if (group is null)
             return new RecordNotFoundError("Group not found.");
 
-        var rights = await GroupAccess.GetRightsAsync(context, surveyRepository, groupRepository, group, request.UserId, request.EmployeeId, cancellationToken);
+        var rights = await GroupAccess.GetRightsAsync(surveyRepository, groupRepository, group, request.UserId, request.EmployeeId, cancellationToken);
         if (!rights.CanView)
             return new ForbiddenError("You do not have access to this group.");
 

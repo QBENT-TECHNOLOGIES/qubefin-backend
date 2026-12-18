@@ -27,21 +27,17 @@ namespace QubeFin.Global.Application.Groups
             return post is null ? null : new GroupAdder(post.BranchId, post.BranchName, false, [post]);
         }
 
-        public static async Task<GroupVisibility> GetVisibilityAsync(QubeFinDataContext context, Guid employeeId, CancellationToken cancellationToken)
+        public static async Task<GroupVisibility> GetVisibilityAsync(
+            ISurveyRepository surveyRepository, IGroupRepository groupRepository, Guid employeeId, CancellationToken cancellationToken)
         {
-            var mine = await context.TblEmployeeDesignations.AsNoTracking()
-                .Where(ed => ed.EmployeeId == employeeId && ed.EffectiveTo == null && ed.Designation.IsActive)
-                .Select(ed => new { ed.DesignationId, ed.Designation.OrganizationUnitId, ed.Designation.IsIncharge, PostName = ed.Designation.Post.Name })
-                .ToListAsync(cancellationToken);
+            var mine = await groupRepository.GetActivePositionsOfEmployeeAsync(employeeId, cancellationToken);
 
             var ownDesignationIds = mine.Select(m => m.DesignationId).ToList();
             var codes = new HashSet<int>();
             if (mine.Count == 0)
                 return new GroupVisibility(ownDesignationIds, codes);
 
-            var units = await context.TblOrganizationUnits.AsNoTracking()
-                .Select(o => new { o.Id, o.ParentId, o.CodeVal, TypeName = o.OrganizationUnitType.Name })
-                .ToListAsync(cancellationToken);
+            var units = await groupRepository.GetOrganizationUnitNodesAsync(cancellationToken);
             var parents = units.ToDictionary(u => u.Id, u => u.ParentId);
             var myUnitIds = mine.Select(m => m.OrganizationUnitId).ToHashSet();
 
@@ -67,7 +63,7 @@ namespace QubeFin.Global.Application.Groups
 
                 // The approver is the head of the first unit above the branch that has a head; only people who hold
                 // a position at or above the branch can be that, so the exact check runs for them only.
-                if (!visible && mayBeApprover && await BranchHierarchy.IsApproverAsync(context, employeeId, branch.Id))
+                if (!visible && mayBeApprover && await surveyRepository.IsApproverOfBranchAsync(employeeId, branch.Id))
                     visible = true;
 
                 if (visible) codes.Add(branch.CodeVal);
@@ -77,7 +73,6 @@ namespace QubeFin.Global.Application.Groups
         }
 
         public static async Task<GroupRights> GetRightsAsync(
-            QubeFinDataContext context,
             ISurveyRepository surveyRepository,
             IGroupRepository groupRepository,
             TblGroup group,
@@ -87,15 +82,15 @@ namespace QubeFin.Global.Application.Groups
         {
             var branch = group.BranchCode.HasValue ? await groupRepository.GetBranchByCodeAsync(group.BranchCode.Value) : null;
 
-            var isOwner = group.DesignationId.HasValue && await context.TblEmployeeDesignations.AnyAsync(ed =>
-                ed.EmployeeId == employeeId && ed.EffectiveTo == null && ed.DesignationId == group.DesignationId, cancellationToken);
+            var isOwner = group.DesignationId.HasValue
+                && await groupRepository.IsCurrentHolderOfDesignationAsync(employeeId, group.DesignationId.Value, cancellationToken);
             var isHead = branch is not null && await surveyRepository.IsHeadOfBranchAsync(employeeId, branch.Id);
             var isApprover = branch is not null && await surveyRepository.IsApproverOfBranchAsync(employeeId, branch.Id);
 
             var canView = isOwner || isHead || isApprover;
             if (!canView)
             {
-                var visibility = await GetVisibilityAsync(context, employeeId, cancellationToken);
+                var visibility = await GetVisibilityAsync(surveyRepository, groupRepository, employeeId, cancellationToken);
                 canView = group.BranchCode.HasValue && visibility.BranchCodes.Contains(group.BranchCode.Value);
             }
 

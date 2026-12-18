@@ -1,7 +1,6 @@
 using FluentResults;
 using FluentValidation;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Global.Application.Members.Aadhaar;
 using QubeFin.Global.Persistence.Repositories;
@@ -30,15 +29,15 @@ public class SendMemberAadhaarOtpCommandValidator : AbstractValidator<SendMember
     }
 }
 
-internal sealed class SendMemberAadhaarOtpCommandHandler(QubeFinDataContext context, IAadhaarEkycProvider provider)
+internal sealed class SendMemberAadhaarOtpCommandHandler(IMemberRepository memberRepository, IAadhaarEkycProvider provider)
     : IRequestHandler<SendMemberAadhaarOtpCommand, Result<MemberAadhaarOtpResponse>>
 {
     public async Task<Result<MemberAadhaarOtpResponse>> Handle(SendMemberAadhaarOtpCommand command, CancellationToken cancellationToken)
     {
-        if (await MemberApplicationForm.IsLockedAsync(context, command.MemberId, cancellationToken))
+        if (await memberRepository.IsApplicationFormLockedAsync(command.MemberId, MemberApplicationForm.KycDocumentName, cancellationToken))
             return new ValidationError("Upload the signed Member Application Form first.");
 
-        var member = await context.TblMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == command.MemberId, cancellationToken);
+        var member = await memberRepository.GetMemberEntityNoTrackingAsync(command.MemberId, cancellationToken);
         if (member is null) return new RecordNotFoundError("Member not found");
 
         var aadhaar = AadhaarText.Digits(command.AadhaarNumber);
@@ -75,22 +74,22 @@ public class VerifyMemberAadhaarOtpCommandValidator : AbstractValidator<VerifyMe
     }
 }
 
-internal sealed class VerifyMemberAadhaarOtpCommandHandler(QubeFinDataContext context, IUnitOfWork unitOfWork, IAadhaarEkycProvider provider)
+internal sealed class VerifyMemberAadhaarOtpCommandHandler(IMemberRepository memberRepository, IUnitOfWork unitOfWork, IAadhaarEkycProvider provider)
     : IRequestHandler<VerifyMemberAadhaarOtpCommand, Result<MemberAadhaarVerifyResponse>>
 {
     public async Task<Result<MemberAadhaarVerifyResponse>> Handle(VerifyMemberAadhaarOtpCommand command, CancellationToken cancellationToken)
     {
-        if (await MemberApplicationForm.IsLockedAsync(context, command.MemberId, cancellationToken))
+        if (await memberRepository.IsApplicationFormLockedAsync(command.MemberId, MemberApplicationForm.KycDocumentName, cancellationToken))
             return new ValidationError("Upload the signed Member Application Form first.");
 
-        var member = await context.TblMembers.FirstOrDefaultAsync(m => m.Id == command.MemberId, cancellationToken);
+        var member = await memberRepository.GetMemberEntityAsync(command.MemberId, cancellationToken);
         if (member is null) return new RecordNotFoundError("Member not found");
 
         var aadhaar = AadhaarText.Digits(command.AadhaarNumber);
         if (MemberAadhaar.Conflicts(member.AadharNo, aadhaar))
             return new ValidationError("The Aadhaar number does not match the one on the member's record.");
 
-        var aadhaarType = await MemberAadhaar.DocumentTypeAsync(context, cancellationToken);
+        var aadhaarType = await MemberAadhaar.DocumentTypeAsync(memberRepository, cancellationToken);
         if (aadhaarType.IsFailed) return Result.Fail<MemberAadhaarVerifyResponse>(aadhaarType.Errors);
 
         var hint = new AadhaarMemberHint(member.FullName, member.DateOfBirth, member.Gender, member.GuardianName ?? member.SpouseName, member.MobileNo);
@@ -99,8 +98,7 @@ internal sealed class VerifyMemberAadhaarOtpCommandHandler(QubeFinDataContext co
             return Result.Ok(new MemberAadhaarVerifyResponse(false, provider.IsMock, ekyc.Message, null, false));
 
         var now = DateTime.Now;
-        var document = await context.TblMemberDocuments
-            .FirstOrDefaultAsync(d => d.MemberId == command.MemberId && d.CoBorrowerId == null && d.KycDocumentId == aadhaarType.Value.Id, cancellationToken);
+        var document = await memberRepository.GetMemberOwnDocumentAsync(command.MemberId, aadhaarType.Value.Id, cancellationToken);
         if (document is null)
         {
             document = new TblMemberDocument
@@ -111,7 +109,7 @@ internal sealed class VerifyMemberAadhaarOtpCommandHandler(QubeFinDataContext co
                 CreatedBy = command.UserId,
                 CreatedOn = now
             };
-            context.TblMemberDocuments.Add(document);
+            memberRepository.AddMemberDocument(document);
         }
         else
         {
@@ -147,11 +145,9 @@ internal static class MemberAadhaar
     }
 
     // The Aadhaar document type (found by name, as the KYC screen does)
-    public static async Task<Result<TblKycDocument>> DocumentTypeAsync(QubeFinDataContext context, CancellationToken cancellationToken)
+    public static async Task<Result<TblKycDocument>> DocumentTypeAsync(IMemberRepository memberRepository, CancellationToken cancellationToken)
     {
-        var types = await context.TblKycDocuments.AsNoTracking()
-            .Where(k => k.Name.ToLower().Contains("aadhar") || k.Name.ToLower().Contains("aadhaar"))
-            .ToListAsync(cancellationToken);
+        var types = await memberRepository.GetAadhaarKycDocumentsAsync(cancellationToken);
         if (types.Count == 0) return new ValidationError("The Aadhaar document type is not set up.");
         if (types.Count > 1) return new ValidationError("More than one Aadhaar document type exists.");
         return types[0];

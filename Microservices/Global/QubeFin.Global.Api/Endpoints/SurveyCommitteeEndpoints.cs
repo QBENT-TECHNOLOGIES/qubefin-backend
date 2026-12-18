@@ -33,6 +33,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("survey-committees", async (MemberAddRequest request, ISender sender, ClaimsPrincipal principal) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var result = await sender.Send(new AddMemberCommand(request, principal.Identity.GetUserId()));
                 return result.ToHttpResult();
             })
@@ -42,6 +47,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPut("survey-committees", async (MemberUpdateRequest request, ISender sender, ClaimsPrincipal principal) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var result = await sender.Send(new UpdateMemberCommand(request, principal.Identity.GetUserId()));
                 return result.ToHttpResult();
             })

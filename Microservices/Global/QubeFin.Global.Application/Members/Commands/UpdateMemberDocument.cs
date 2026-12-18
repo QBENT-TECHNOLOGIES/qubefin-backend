@@ -1,7 +1,6 @@
 using FluentResults;
 using FluentValidation;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Global.Application.Members.Models;
 using QubeFin.External.Persistence.Repositories;
@@ -88,7 +87,6 @@ public class UpdateMemberDocumentCommandValidator : AbstractValidator<UpdateMemb
 internal sealed class UpdateMemberDocumentCommandHandler(
     IMemberRepository memberRepository,
     IUnitOfWork unitOfWork,
-    QubeFinDataContext context,
     IAwsFileStorage fileStorage)
     : IRequestHandler<UpdateMemberDocumentCommand, Result<string>>
 {
@@ -99,7 +97,7 @@ internal sealed class UpdateMemberDocumentCommandHandler(
         CancellationToken cancellationToken)
     {
         // A member made from a group stays locked until the signed Member Application Form is uploaded.
-        if (await MemberApplicationForm.IsLockedAsync(context, request.MemberId, cancellationToken))
+        if (await memberRepository.IsApplicationFormLockedAsync(request.MemberId, MemberApplicationForm.KycDocumentName, cancellationToken))
             return new ValidationError("Upload the signed Member Application Form first.");
 
         var existingMember = await memberRepository.GetByIdAsync(request.MemberId);
@@ -108,11 +106,9 @@ internal sealed class UpdateMemberDocumentCommandHandler(
             return new ValidationError("Member does not exist with the given id.");
         }
 
-        var existingDocs = await context.TblMemberDocuments
-            // The signed Member Application Form is kept apart: this screen neither lists nor removes it.
-            .Where(d => d.MemberId == request.MemberId && d.CoBorrowerId == null
-                && d.KycDocument.Name != MemberApplicationForm.KycDocumentName)
-            .ToListAsync(cancellationToken);
+        // The signed Member Application Form is kept apart: this screen neither lists nor removes it.
+        var existingDocs = await memberRepository.GetEditableMemberDocumentsAsync(
+            request.MemberId, MemberApplicationForm.KycDocumentName, cancellationToken);
 
         var matchedExistingIds = new HashSet<Guid>();
 
@@ -190,7 +186,7 @@ internal sealed class UpdateMemberDocumentCommandHandler(
             }
             else
             {
-                context.TblMemberDocuments.Add(new TblMemberDocument
+                memberRepository.AddMemberDocument(new TblMemberDocument
                 {
                     Id = Guid.NewGuid(),
                     MemberId = request.MemberId,
@@ -222,7 +218,7 @@ internal sealed class UpdateMemberDocumentCommandHandler(
 
         if (toRemove.Count > 0)
         {
-            context.TblMemberDocuments.RemoveRange(toRemove);
+            memberRepository.RemoveMemberDocuments(toRemove);
         }
 
         existingMember.SetModified(request.LastModifiedBy);
@@ -232,10 +228,7 @@ internal sealed class UpdateMemberDocumentCommandHandler(
             .Distinct()
             .ToList();
 
-        var kycDocNames = await context.TblKycDocuments
-            .AsNoTracking()
-            .Where(k => kycDocIds.Contains(k.Id))
-            .ToDictionaryAsync(k => k.Id, k => k.Name, cancellationToken);
+        var kycDocNames = await memberRepository.GetKycDocumentNamesAsync(kycDocIds, cancellationToken);
 
         var aadharDoc = request.Documents.FirstOrDefault(d =>
             kycDocNames.TryGetValue(d.KycDocumentId, out var docName) &&
@@ -247,7 +240,7 @@ internal sealed class UpdateMemberDocumentCommandHandler(
         existingMember.SetModified(request.LastModifiedBy);
         await memberRepository.UpdateAsync(existingMember);
 
-        var memberEntity = await context.TblMembers.FindAsync([request.MemberId], cancellationToken);
+        var memberEntity = await memberRepository.FindMemberEntityAsync(request.MemberId, cancellationToken);
         if (memberEntity is not null)
         {
             memberEntity.AadharNo = aadharDoc is not null

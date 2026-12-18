@@ -16,6 +16,11 @@ namespace QubeFin.Global.Api.Endpoints
         {
             app.MapGet("surveys/{id:guid}/grt", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetGrtQuery(id, userId, employeeId));
@@ -27,6 +32,10 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPut("surveys/{id:guid}/grt", async (Guid id, GrtRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SaveGrtCommand(id, request, userId, employeeId));

@@ -15,6 +15,11 @@ namespace QubeFin.Global.Api.Endpoints
         {
             app.MapPost("surveys/search", async (SurveySearchParam searchParam, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var employeeId = principal.Identity.GetEmployeeId();
                 var userId = principal.Identity.GetUserId();
                 var searchResults = await sender.Send(new GetSurveyBySearchQuery(searchParam, employeeId, userId));
@@ -26,6 +31,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapGet("surveys/can-create", async (ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new CanCreateSurveyQuery(employeeId));
                 return result.ToHttpResult();
@@ -36,6 +46,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapGet("surveys/credit-officers", async (ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetCreditOfficersQuery(employeeId));
                 return result.ToHttpResult();
@@ -46,6 +61,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapGet("surveys/{id:guid}",async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var employeeId = principal.Identity.GetEmployeeId();
                 var userId = principal.Identity.GetUserId();
                 var result = await sender.Send(new GetSurveyByIdQuery(id, employeeId, userId));

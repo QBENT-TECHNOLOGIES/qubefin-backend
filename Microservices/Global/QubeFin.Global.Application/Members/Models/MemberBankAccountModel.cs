@@ -27,7 +27,7 @@ public static class MemberBankAccounts
     public static string Mask(string account) =>
         account.Length <= 4 ? account : "XXXX XXXX " + account[^4..];
 
-    public static MemberBankAccountResponse Map(TblMemberBankAccount b, string? verificationId) =>
+    public static MemberBankAccountResponse Map(TblApplicationBankAccount b, string? verificationId) =>
         new(b.Id, b.MemberId, Mask(b.AccountNumber), b.Ifsc, b.BankName, b.BranchName, b.City, b.AccountType,
             b.AccountHolderName, b.NameAtBank, b.NameMatchScore, b.NameMatchResult, b.IsVerified, b.VerifiedOn, verificationId);
 }

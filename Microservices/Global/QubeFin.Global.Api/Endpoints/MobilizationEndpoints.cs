@@ -9,13 +9,17 @@ using System.Security.Claims;
 
 namespace QubeFin.Global.Api.Endpoints
 {
-    // Community Mobilization: the prospective borrowers of an Approved Group Survey.
     public class MobilizationEndpoints : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
         {
             app.MapGet("surveys/{id:guid}/mobilization", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetMobilizationQuery(id, userId, employeeId));
@@ -27,6 +31,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("surveys/{id:guid}/borrowers", async (Guid id, BorrowerRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SaveBorrowerCommand(id, null, request, userId, employeeId));
@@ -38,6 +47,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPut("surveys/{id:guid}/borrowers/{borrowerId:guid}", async (Guid id, Guid borrowerId, BorrowerRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SaveBorrowerCommand(id, borrowerId, request, userId, employeeId));
@@ -49,6 +63,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("surveys/{id:guid}/borrowers/{borrowerId:guid}/decision", async (Guid id, Guid borrowerId, BorrowerDecisionRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                {
+                    return Results.Forbid();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new ChangeBorrowerDecisionCommand(id, borrowerId, request, userId, employeeId));

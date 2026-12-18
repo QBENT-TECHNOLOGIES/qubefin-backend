@@ -30,7 +30,6 @@ public class CreateGroupCommandValidator : AbstractValidator<CreateGroupCommand>
 // The Credit Officer (for himself) or the Head of the branch (for a Credit Officer of the branch) adds a group manually.
 // The group starts as Pending and waits for approval. A group made from a survey is created by the Group Creation command.
 internal sealed class CreateGroupCommandHandler(
-    QubeFinDataContext context,
     ISurveyRepository surveyRepository,
     IGroupRepository groupRepository,
     INotificationRepository notificationRepository,
@@ -55,7 +54,7 @@ internal sealed class CreateGroupCommandHandler(
         if (branchCode is null)
             return new ValidationError("The branch has no code.");
 
-        if (!await context.TblAdministrativeUnits.AnyAsync(a => a.Id == input.AdministrativeUnitId, cancellationToken))
+        if (!await groupRepository.AdministrativeUnitExistsAsync(input.AdministrativeUnitId, cancellationToken))
             return new ValidationError("The selected area was not found.");
 
         var name = input.Name.Trim();

@@ -1,8 +1,8 @@
 using FluentResults;
 using FluentValidation;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
+using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
 using QubeFin.Persistence.Models.Global;
@@ -30,16 +30,14 @@ public class SaveBorrowerCommandValidator : AbstractValidator<SaveBorrowerComman
 // A person with NPA or a Write-off needs a decision (Add / Block) and a reason; this is checked here, not trusted from the screen.
 // Income and pending loan only set the two Yes / No fields (they never block).
 internal sealed class SaveBorrowerCommandHandler(
-    QubeFinDataContext context,
+    IMobilizationRepository mobilizationRepository,
     IUnitOfWork unitOfWork) : IRequestHandler<SaveBorrowerCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(SaveBorrowerCommand request, CancellationToken cancellationToken)
     {
         var input = request.Borrower;
 
-        var survey = await context.TblSurveys.AsNoTracking()
-            .Include(s => s.TblSurveyAssigneds)
-            .FirstOrDefaultAsync(s => s.Id == request.SurveyId, cancellationToken);
+        var survey = await mobilizationRepository.GetSurveyWithAssigneesAsync(request.SurveyId, cancellationToken);
         if (survey is null)
             return new RecordNotFoundError("Survey not found.");
         if (survey.SurveyType != SurveyTypes.Group)
@@ -52,7 +50,7 @@ internal sealed class SaveBorrowerCommandHandler(
         TblGroupBorrower? borrower = null;
         if (request.BorrowerId.HasValue)
         {
-            borrower = await context.TblGroupBorrowers.FirstOrDefaultAsync(b => b.Id == request.BorrowerId && b.SurveyId == request.SurveyId, cancellationToken);
+            borrower = await mobilizationRepository.GetBorrowerAsync(request.BorrowerId.Value, request.SurveyId, cancellationToken);
             if (borrower is null)
                 return new RecordNotFoundError("Borrower not found.");
             if (borrower.GroupId != null || (borrower.Status != BorrowerStatuses.Pending && borrower.Status != BorrowerStatuses.Blocked))
@@ -79,7 +77,7 @@ internal sealed class SaveBorrowerCommandHandler(
                 CreatedBy = request.UserId,
                 CreatedOn = now
             };
-            await context.TblGroupBorrowers.AddAsync(borrower, cancellationToken);
+            await mobilizationRepository.AddBorrowerAsync(borrower, cancellationToken);
         }
         else
         {

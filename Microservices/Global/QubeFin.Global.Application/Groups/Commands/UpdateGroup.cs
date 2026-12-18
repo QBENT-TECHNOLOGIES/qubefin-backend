@@ -29,7 +29,6 @@ public class UpdateGroupCommandValidator : AbstractValidator<UpdateGroupCommand>
 // The owner Credit Officer or the Head of the branch can edit a group at any time. Code, branch, survey, Credit Officer
 // and Formation Date stay as they are. Editing an approved group needs no new approval; a Rejected group goes back to Pending.
 internal sealed class UpdateGroupCommandHandler(
-    QubeFinDataContext context,
     ISurveyRepository surveyRepository,
     IGroupRepository groupRepository,
     INotificationRepository notificationRepository,
@@ -45,11 +44,11 @@ internal sealed class UpdateGroupCommandHandler(
         if (group is null)
             return new RecordNotFoundError("Group not found.");
 
-        var rights = await GroupAccess.GetRightsAsync(context, surveyRepository, groupRepository, group, request.UserId, request.EmployeeId, cancellationToken);
+        var rights = await GroupAccess.GetRightsAsync(surveyRepository, groupRepository, group, request.UserId, request.EmployeeId, cancellationToken);
         if (!rights.CanEdit)
             return new ForbiddenError("Only the Credit Officer of the group or the Head of the branch can edit it.");
 
-        if (!await context.TblAdministrativeUnits.AnyAsync(a => a.Id == input.AdministrativeUnitId, cancellationToken))
+        if (!await groupRepository.AdministrativeUnitExistsAsync(input.AdministrativeUnitId, cancellationToken))
             return new ValidationError("The selected area was not found.");
 
         var name = input.Name.Trim();

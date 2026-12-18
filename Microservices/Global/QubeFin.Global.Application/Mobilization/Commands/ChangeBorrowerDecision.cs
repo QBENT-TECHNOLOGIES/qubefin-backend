@@ -1,7 +1,6 @@
 using FluentResults;
 using FluentValidation;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
@@ -30,13 +29,13 @@ public class ChangeBorrowerDecisionCommandValidator : AbstractValidator<ChangeBo
 #region --- HANDLER ---
 // R-14: the Head of the branch sees flagged borrowers highlighted and can change Add to Block or Block to Add. No approval step.
 internal sealed class ChangeBorrowerDecisionCommandHandler(
-    QubeFinDataContext context,
+    IMobilizationRepository mobilizationRepository,
     ISurveyRepository surveyRepository,
     IUnitOfWork unitOfWork) : IRequestHandler<ChangeBorrowerDecisionCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(ChangeBorrowerDecisionCommand request, CancellationToken cancellationToken)
     {
-        var survey = await context.TblSurveys.AsNoTracking().FirstOrDefaultAsync(s => s.Id == request.SurveyId, cancellationToken);
+        var survey = await mobilizationRepository.GetSurveyAsync(request.SurveyId, cancellationToken);
         if (survey is null)
             return new RecordNotFoundError("Survey not found.");
         if (survey.SurveyType != SurveyTypes.Group || survey.Status != SurveyStatuses.Approved || survey.BranchOrganizationUnitId is null)
@@ -44,7 +43,7 @@ internal sealed class ChangeBorrowerDecisionCommandHandler(
         if (!await surveyRepository.IsHeadOfBranchAsync(request.EmployeeId, survey.BranchOrganizationUnitId.Value))
             return new ForbiddenError("Only the Head of the branch can change the decision.");
 
-        var borrower = await context.TblGroupBorrowers.FirstOrDefaultAsync(b => b.Id == request.BorrowerId && b.SurveyId == request.SurveyId, cancellationToken);
+        var borrower = await mobilizationRepository.GetBorrowerAsync(request.BorrowerId, request.SurveyId, cancellationToken);
         if (borrower is null)
             return new RecordNotFoundError("Borrower not found.");
         if (!borrower.IsFlagged)

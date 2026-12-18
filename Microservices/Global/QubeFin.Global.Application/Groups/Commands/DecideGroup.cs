@@ -29,7 +29,6 @@ public class DecideGroupCommandValidator : AbstractValidator<DecideGroupCommand>
 #region --- HANDLER ---
 // The Head of the branch or the approver above the branch approves or rejects a Pending group (never one added by himself).
 internal sealed class DecideGroupCommandHandler(
-    QubeFinDataContext context,
     ISurveyRepository surveyRepository,
     IGroupRepository groupRepository,
     INotificationRepository notificationRepository,
@@ -44,7 +43,7 @@ internal sealed class DecideGroupCommandHandler(
         if ((group.CurrentStatus ?? string.Empty).Trim() != GroupStatuses.Pending)
             return new ValidationError("This group is not waiting for approval.");
 
-        var rights = await GroupAccess.GetRightsAsync(context, surveyRepository, groupRepository, group, request.UserId, request.EmployeeId, cancellationToken);
+        var rights = await GroupAccess.GetRightsAsync(surveyRepository, groupRepository, group, request.UserId, request.EmployeeId, cancellationToken);
         if (!rights.CanDecide)
             return new ForbiddenError("You cannot decide on this group. The Head of the branch or the Area Manager decides, and nobody decides on a group he added.");
 

@@ -2,7 +2,6 @@ using System.Globalization;
 using FluentResults;
 using FluentValidation;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.External.Application.Verifications;
 using QubeFin.Global.Application.Members.Models;
@@ -62,7 +61,7 @@ public class CheckMemberBankUpiLinkCommandValidator : AbstractValidator<CheckMem
 
 #region --- HANDLERS ---
 internal sealed class CreateMemberBankUpiLinkCommandHandler(
-    QubeFinDataContext context,
+    IMemberRepository memberRepository,
     IVerificationService verificationService)
     : IRequestHandler<CreateMemberBankUpiLinkCommand, Result<MemberUpiLinkResponse>>
 {
@@ -70,13 +69,10 @@ internal sealed class CreateMemberBankUpiLinkCommandHandler(
 
     public async Task<Result<MemberUpiLinkResponse>> Handle(CreateMemberBankUpiLinkCommand command, CancellationToken cancellationToken)
     {
-        if (await MemberApplicationForm.IsLockedAsync(context, command.MemberId, cancellationToken))
+        if (await memberRepository.IsApplicationFormLockedAsync(command.MemberId, MemberApplicationForm.KycDocumentName, cancellationToken))
             return new ValidationError("Upload the signed Member Application Form first.");
 
-        var member = await context.TblMembers.AsNoTracking()
-            .Where(m => m.Id == command.MemberId)
-            .Select(m => new { m.FullName })
-            .FirstOrDefaultAsync(cancellationToken);
+        var member = await memberRepository.GetMemberNameInfoAsync(command.MemberId, cancellationToken);
         if (member is null) return new RecordNotFoundError("Member not found");
 
         // The name Cashfree matches the payer's name at the bank against
@@ -118,7 +114,7 @@ internal sealed class CreateMemberBankUpiLinkCommandHandler(
 }
 
 internal sealed class CheckMemberBankUpiLinkCommandHandler(
-    QubeFinDataContext context,
+    IMemberRepository memberRepository,
     IUnitOfWork unitOfWork,
     IVerificationService verificationService)
     : IRequestHandler<CheckMemberBankUpiLinkCommand, Result<MemberBankVerifyResponse>>
@@ -144,8 +140,7 @@ internal sealed class CheckMemberBankUpiLinkCommandHandler(
             return Result.Ok(new MemberBankVerifyResponse(verification, score, nameMatches, false, null));
 
         // Already saved by an earlier check
-        var existing = await context.TblMemberBankAccounts.AsNoTracking()
-            .FirstOrDefaultAsync(b => b.VerificationTransactionId == verification.Id, cancellationToken);
+        var existing = await memberRepository.GetBankAccountByVerificationTransactionIdAsync(verification.Id, cancellationToken);
         if (existing is not null)
             return Result.Ok(new MemberBankVerifyResponse(verification, score, nameMatches, true, MemberBankAccounts.Map(existing, verification.VerificationId)));
 
@@ -158,10 +153,10 @@ internal sealed class CheckMemberBankUpiLinkCommandHandler(
 
         var holder = verification.InputName
             ?? verification.ResultName
-            ?? await context.TblMembers.Where(m => m.Id == command.MemberId).Select(m => m.FullName).FirstOrDefaultAsync(cancellationToken)
+            ?? await memberRepository.GetMemberFullNameAsync(command.MemberId, cancellationToken)
             ?? string.Empty;
 
-        var bank = await MemberBankAccountSaver.SaveAsync(context, unitOfWork, new VerifiedBankAccount(
+        var bank = await MemberBankAccountSaver.SaveAsync(memberRepository, unitOfWork, new VerifiedBankAccount(
             command.MemberId, command.UserId, account, ifsc, MemberBankAccountSaver.Str(r, "account_type"), holder,
             verification.ResultName, score, matchResult, null, null, null,
             MemberBankAccountSaver.Str(r, "utr"), verification.Id, verification.CompletedOn), cancellationToken);

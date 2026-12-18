@@ -2,7 +2,6 @@ using System.Text.Json;
 using FluentResults;
 using FluentValidation;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using QubeFin.Core.Results;
 using QubeFin.External.Persistence.Repositories;
 using QubeFin.Global.Persistence.Repositories;
@@ -41,7 +40,7 @@ public class VerifyMemberVoterIdCommandValidator : AbstractValidator<VerifyMembe
 
 #region --- HANDLER ---
 internal sealed class VerifyMemberVoterIdCommandHandler(
-    QubeFinDataContext context,
+    IMemberRepository memberRepository,
     IUnitOfWork unitOfWork,
     IVerificationService verificationService,
     IAwsFileStorage fileStorage,
@@ -54,22 +53,19 @@ internal sealed class VerifyMemberVoterIdCommandHandler(
     public async Task<Result<MemberVoterIdResponse>> Handle(VerifyMemberVoterIdCommand command, CancellationToken cancellationToken)
     {
         // Same rule as the KYC screen: a member made from a group stays locked until the signed application form is uploaded
-        if (await MemberApplicationForm.IsLockedAsync(context, command.MemberId, cancellationToken))
+        if (await memberRepository.IsApplicationFormLockedAsync(command.MemberId, MemberApplicationForm.KycDocumentName, cancellationToken))
             return new ValidationError("Upload the signed Member Application Form first.");
 
-        var member = await context.TblMembers.FirstOrDefaultAsync(m => m.Id == command.MemberId, cancellationToken);
+        var member = await memberRepository.GetMemberEntityAsync(command.MemberId, cancellationToken);
         if (member is null) return new RecordNotFoundError("Member not found");
 
         // The Voter ID document type (found by name, as the KYC screen does)
-        var voterTypes = await context.TblKycDocuments.AsNoTracking()
-            .Where(k => k.Name.ToLower().Contains("voter"))
-            .ToListAsync(cancellationToken);
+        var voterTypes = await memberRepository.GetVoterKycDocumentsAsync(cancellationToken);
         if (voterTypes.Count == 0) return new ValidationError("The Voter ID document type is not set up.");
         if (voterTypes.Count > 1) return new ValidationError("More than one Voter ID document type exists.");
         var voterType = voterTypes[0];
 
-        var document = await context.TblMemberDocuments
-            .FirstOrDefaultAsync(d => d.MemberId == command.MemberId && d.CoBorrowerId == null && d.KycDocumentId == voterType.Id, cancellationToken);
+        var document = await memberRepository.GetMemberOwnDocumentAsync(command.MemberId, voterType.Id, cancellationToken);
 
         // The number: the one typed now, else the one already on the member's Voter ID document
         var epic = (string.IsNullOrWhiteSpace(command.EpicNumber) ? document?.DocumentNo : command.EpicNumber)?.Trim().ToUpperInvariant();
@@ -96,7 +92,7 @@ internal sealed class VerifyMemberVoterIdCommandHandler(
                 CreatedBy = command.UserId,
                 CreatedOn = now
             };
-            context.TblMemberDocuments.Add(document);
+            memberRepository.AddMemberDocument(document);
         }
         else
         {

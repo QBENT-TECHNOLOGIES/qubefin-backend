@@ -14,8 +14,7 @@ namespace QubeFin.Global.Api.Endpoints;
 public class MemberEndpoints : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
-    {
-       
+    {      
 
         app.MapGet("members/personal-details/{id:guid}", async ([FromRoute] Guid id, ISender sender) =>
         {
@@ -128,11 +127,7 @@ public class MemberEndpoints : IEndpoint
 
        
 
-        app.MapPut("members/addresses/{id:guid}", async (
-            Guid id,
-            List<MemberAddressRequest> request,
-            ClaimsPrincipal principal,
-            ISender sender) =>
+        app.MapPut("members/addresses/{id:guid}", async (Guid id, List<MemberAddressRequest> request, ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null)
             {
@@ -147,7 +142,6 @@ public class MemberEndpoints : IEndpoint
         .WithTags("Members")
         .RequireAuthorization();
 
-        // The signed Member Application Form: its status, and the upload by the Credit Officer of the group.
         app.MapGet("members/{id:guid}/application-form", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null)
@@ -162,19 +156,14 @@ public class MemberEndpoints : IEndpoint
         .WithTags("Members")
         .RequireAuthorization();
 
-        app.MapPost("members/{id:guid}/application-form", async (
-            Guid id,
-            IFormFile file,
-            ClaimsPrincipal principal,
-            ISender sender) =>
+        app.MapPost("members/{id:guid}/application-form", async (Guid id, IFormFile file, ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null)
             {
                 return Results.Forbid();
             }
 
-            var result = await sender.Send(new UploadMemberApplicationFormCommand(
-                id, file, principal.Identity.GetUserId(), principal.Identity.GetEmployeeId()));
+            var result = await sender.Send(new UploadMemberApplicationFormCommand(id, file, principal.Identity.GetUserId(), principal.Identity.GetEmployeeId()));
             return result.ToHttpResult();
         })
         .WithSummary("Upload The Signed Member Application Form")
@@ -182,11 +171,7 @@ public class MemberEndpoints : IEndpoint
         .DisableAntiforgery()
         .RequireAuthorization();
 
-        app.MapPut("members/documents/{id:guid}", async (
-            Guid id,
-            [FromForm] MemberDocumentsFormRequest request,
-            ClaimsPrincipal principal,
-            ISender sender) =>
+        app.MapPut("members/documents/{id:guid}", async (Guid id, [FromForm] MemberDocumentsFormRequest request, ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null)
             {
@@ -194,10 +179,7 @@ public class MemberEndpoints : IEndpoint
             }
 
             var userId = principal.Identity.GetUserId();
-            var result = await sender.Send(new UpdateMemberDocumentCommand(
-                id,
-                request.Documents,
-                userId));
+            var result = await sender.Send(new UpdateMemberDocumentCommand(id, request.Documents, userId));
             return result.ToHttpResult();
         })
         .WithSummary("Update Member KYC Documents")
@@ -205,11 +187,7 @@ public class MemberEndpoints : IEndpoint
         .DisableAntiforgery()
         .RequireAuthorization();
 
-        app.MapPost("members/{id:guid}/kyc/voter-id", async (
-            Guid id,
-            VoterIdVerifyBody? body,
-            ClaimsPrincipal principal,
-            ISender sender) =>
+        app.MapPost("members/{id:guid}/kyc/voter-id", async ( Guid id, VoterIdVerifyBody? body, ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null || !principal.Identity.IsAuthenticated)
             {
@@ -240,11 +218,7 @@ public class MemberEndpoints : IEndpoint
         .WithTags("Members")
         .RequireAuthorization();
 
-        app.MapPost("members/{id:guid}/kyc/aadhaar/otp", async (
-            Guid id,
-            AadhaarOtpBody body,
-            ClaimsPrincipal principal,
-            ISender sender) =>
+        app.MapPost("members/{id:guid}/kyc/aadhaar/otp", async (Guid id, AadhaarOtpBody body, ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null || !principal.Identity.IsAuthenticated)
             {
@@ -260,11 +234,7 @@ public class MemberEndpoints : IEndpoint
         .WithTags("Members")
         .RequireAuthorization();
 
-        app.MapPost("members/{id:guid}/kyc/aadhaar/verify", async (
-            Guid id,
-            AadhaarVerifyBody body,
-            ClaimsPrincipal principal,
-            ISender sender) =>
+        app.MapPost("members/{id:guid}/kyc/aadhaar/verify", async (Guid id, AadhaarVerifyBody body, ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null || !principal.Identity.IsAuthenticated)
             {
@@ -295,11 +265,7 @@ public class MemberEndpoints : IEndpoint
         .WithTags("Members")
         .RequireAuthorization();
 
-        app.MapPost("members/{id:guid}/bank-account/verify", async (
-            Guid id,
-            MemberBankVerifyBody body,
-            ClaimsPrincipal principal,
-            ISender sender) =>
+        app.MapPost("members/{id:guid}/bank-account/verify", async (Guid id, MemberBankVerifyBody body, ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null || !principal.Identity.IsAuthenticated)
             {
@@ -315,11 +281,7 @@ public class MemberEndpoints : IEndpoint
         .WithTags("Members")
         .RequireAuthorization();
 
-        app.MapPost("members/{id:guid}/bank-account/upi-link", async (
-            Guid id,
-            MemberUpiLinkBody? body,
-            ClaimsPrincipal principal,
-            ISender sender) =>
+        app.MapPost("members/{id:guid}/bank-account/upi-link", async (Guid id, MemberUpiLinkBody? body, ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null || !principal.Identity.IsAuthenticated)
             {
@@ -335,11 +297,7 @@ public class MemberEndpoints : IEndpoint
         .WithTags("Members")
         .RequireAuthorization();
 
-        app.MapPost("members/{id:guid}/bank-account/upi-link/{verificationId:guid}/status", async (
-            Guid id,
-            Guid verificationId,
-            ClaimsPrincipal principal,
-            ISender sender) =>
+        app.MapPost("members/{id:guid}/bank-account/upi-link/{verificationId:guid}/status", async (Guid id, Guid verificationId, ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null || !principal.Identity.IsAuthenticated)
             {
@@ -356,13 +314,3 @@ public class MemberEndpoints : IEndpoint
         .RequireAuthorization();
     }
 }
-
-public record MemberUpiLinkBody(string? AccountHolderName);
-
-public record VoterIdVerifyBody(string? EpicNumber);
-
-public record AadhaarOtpBody(string? AadhaarNumber, string? MobileNo, bool Consent);
-
-public record AadhaarVerifyBody(string? ReferenceId, string? AadhaarNumber, string? Otp);
-
-public record MemberBankVerifyBody(string? AccountNumber, string? Ifsc, string? AccountHolderName, string? AccountType, string? Phone);

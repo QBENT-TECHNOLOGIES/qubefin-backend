@@ -239,7 +239,7 @@ internal static class MemberKyc
 
     private static async Task<Dictionary<Guid, MemberBankAccountResponse>> ActiveBankAccountsAsync(QubeFinDataContext context, List<Guid> memberIds, CancellationToken cancellationToken)
     {
-        var rows = await context.TblMemberBankAccounts.AsNoTracking()
+        var rows = await context.TblApplicationBankAccounts.AsNoTracking()
             .Where(b => memberIds.Contains(b.MemberId) && b.IsActive)
             .Select(b => new { Bank = b, VerificationId = b.VerificationTransaction != null ? b.VerificationTransaction.VerificationId : null })
             .ToListAsync(cancellationToken);

@@ -9,13 +9,17 @@ using System.Security.Claims;
 
 namespace QubeFin.Global.Api.Endpoints
 {
-    // Group Creation: after a GRT Pass, a Credit Officer of the survey creates the group.
     public class GroupCreationEndpoints : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
         {
             app.MapGet("surveys/{id:guid}/group-create-info", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new GetGroupCreateInfoQuery(id, userId, employeeId));
@@ -27,6 +31,11 @@ namespace QubeFin.Global.Api.Endpoints
 
             app.MapPost("surveys/{id:guid}/group-create", async (Guid id, CreateGroupFromSurveyRequest request, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new CreateGroupFromSurveyCommand(id, request, userId, employeeId));
