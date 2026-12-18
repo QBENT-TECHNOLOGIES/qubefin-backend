@@ -60,6 +60,7 @@ nunit-*.xml
 /Microservices/App/QubeFin.App.Api/appsettings.json
 /Microservices/Auth/QubeFin.Auth.Api/appsettings.json
 /Microservices/Global/QubeFin.Global.Api/appsettings.json
+/Microservices/Finance/QubeFin.Finance.Api/appsettings.json
 /Microservices/Hrms/QubeFin.Hrms.Api/appsettings.json
 /Microservices/Payroll/QubeFin.Payroll.Api/appsettings.json
 /Microservices/ImportEngine/QubeFin.ImportEngine.Api/appsettings.json

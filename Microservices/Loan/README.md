@@ -124,6 +124,10 @@ Base path: the service is reached through the gateway as `/loan-api/...`. All ro
 | `PUT loan-products/basic/{id}` | Update basic details. |
 | `GET loan-products/parameters/{id}` | Dated setting parameters (interest, amount, tenure) of the product. |
 | `PUT loan-products/parameters/{id}` | Save the setting parameters. Body: `UpdateLoanSettingParametersRequest { parameters }`. |
+| `GET loan-products/{id}/ledger-mapping` | The 11 general ledgers the product posts to, each with its "Code - Description" (see 4.1a). |
+| `PUT loan-products/{id}/ledger-mapping` | Save the ledger mapping. Same body shape as the GET; only each `ledgerId` is read. |
+| `GET loan-products/{id}/rules` | Repayment, collection and eligibility rules of the product (see 4.1b). |
+| `PUT loan-products/{id}/rules` | Save the rules. Same body shape as the GET. |
 
 Create/update body (`LoanProductBasicRequest`): `name` (max 100), `alias` (max 20), `loanTypeId`,
 `isActive`, `orgUnitIds` (at least one branch).
@@ -133,6 +137,49 @@ Rules on create: the name must be unique; the category must exist; the product c
 
 The product endpoints carry no step or workflow data. Steps and stages are served only by the routes in 4.2 and 4.3;
 the view page loads its workflow panel from `GET loan-products/{id}/workflows`.
+
+### 4.1a Ledger mapping
+
+The product row (`Tbl_LoanProduct`) stores the ledger ids; the ledgers themselves are in `Tbl_AccountLedger` (managed by the
+Finance service). The Loan API only reads and writes the ids and checks that the ledgers exist. There is no account group in this API.
+
+| Field in the body | Column | Required |
+| --- | --- | --- |
+| `principalGlAccount` | `PrincipalGLAccount` | yes |
+| `interestGlAccount` | `InterestGLAccount` | yes |
+| `processingFeesGlAccount` | `ProcessingFeesGLAccount` | no |
+| `documentationGlAccount` | `DocumentationGLAccount` | no |
+| `insuranceGlAccount` | `InsuranceGLAccount` | no |
+| `sgstGlAccount` | `SGSTGGLAccount` | no |
+| `cgstGlAccount` | `CGSTGLAccount` | no |
+| `igstGlAccount` | `IGSTGLAccount` | no |
+| `loanWriteOffGlAccount` | `LoanWriteOffGLAccount` | no |
+| `loanRecoveryGlAccount` | `LoanRecoveryGLAccount` | no |
+| `roundoffGlAccount` | `RoundoffGLAccount` | no |
+
+Each field is `{ ledgerId, ledgerName }`. On save only `ledgerId` is used; an empty id clears an optional ledger.
+On read, `ledgerName` ("Code - Description") is filled from the ledger so the dropdown can show it straight away.
+
+Rules (`SaveLoanLedgerMapping.cs`): principal and interest are required; every selected ledger must exist; the product
+must exist (404 otherwise). The dropdown data comes from the Finance API: `GET account-ledgers?searchText=&limit=`
+(see `Microservices/Finance/README.md`).
+
+### 4.1b Rules and eligibility
+
+The rules are columns of `Tbl_LoanProduct`. They are read and saved only by `loan-products/{id}/rules`; create and the basic-details update do not touch them.
+
+| Section | Fields |
+| --- | --- |
+| Repayment and collection | `methodology`, `topupAllowed`, `moratoriumPeriodInMonth`, `partialCollectionAllowed`, `advanceCollectionAllowed`, `prepaymentCollectionAllowed` |
+| Applicant eligibility | `minApplicantAge`, `maxApplicantAge`, `minCoApplicantAge`, `maxCoApplicantAge`, `residenceType`, `minResidencePeriodInMonth`, `minBusinessExperienceInMonth`, `maxDistanceFromBranch` |
+| Income and credit checks | `maxHouseholdIncome`, `maxFoirPercent`, `maxHouseholdIndebtedness`, `maxNumberOfLenders`, `nomineeRequired`, `groupMembershipRequired`, `creditBureauCheck`, `maxBureauReportValidityInDays` |
+
+Optional limits (`residenceType`, the `min...InMonth` periods, `maxDistanceFromBranch`, the household and FOIR limits, `maxNumberOfLenders`) are null when there is no limit.
+
+Rules (`SaveLoanProductRules.cs`): `methodology` is required (max 50); applicant ages are 1 to 120 and the maximum cannot be below the minimum;
+co-applicant ages are 0 to 120 with the same min/max rule; `maxFoirPercent` is 0 to 100; amounts, periods and counts cannot be negative;
+`maxBureauReportValidityInDays` must be above 0 when `creditBureauCheck` is on; the product must exist (404 otherwise).
+Existing products start with 0 in the age fields and an empty methodology, so the form asks for them on first save.
 
 ### 4.2 Application steps of a product (`LoanWorkflowEndpoints`)
 
@@ -201,7 +248,7 @@ reverse stage must still share a level with a forward stage, otherwise nothing i
 | Task | File |
 | --- | --- |
 | Add or change a route | `QubeFin.Loan.Api/EndPoints/*.cs` |
-| Product use cases | `QubeFin.Loan.Application/LoanProducts/{Commands,Queries,Models}` |
+| Product use cases | `QubeFin.Loan.Application/LoanProducts/{Commands,Queries,Models}` (ledger mapping: `GetLoanLedgerMapping.cs`, `SaveLoanLedgerMapping.cs`; rules: `GetLoanProductRules.cs`, `SaveLoanProductRules.cs`) |
 | Workflow use cases | `QubeFin.Loan.Application/LoanWorkflows/{Commands,Queries,Models}` |
 | Workflow data access | `QubeFin.Loan.Persistence/Repositories/LoanWorkflowRepository.cs` |
 | Product data access | `QubeFin.Loan.Persistence/Repositories/LoanProductRepository.cs` |
