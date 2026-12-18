@@ -105,7 +105,6 @@ public class LoanPurposeRepository(QubeFinDataContext context) : ILoanPurposeRep
                 p.LastModifiedOn))
             .ToListAsync(cancellationToken);
 
-    // Implementation-e:
     public async Task<(List<LoanPurposeRow> Results, int TotalRecords)> SearchPurposesAsync(
         string? searchText,
         bool? isActive,

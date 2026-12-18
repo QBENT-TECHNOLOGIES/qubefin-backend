@@ -48,12 +48,12 @@ internal sealed class SaveLoanSubPurposeCommandHandler(
 
         if (!await loanPurposeRepository.PurposeExistsAsync(req.PurposeId, cancellationToken))
         {
-            return new ValidationError("Selected Loan Purpose does not exist.");
+            return Result.Fail("Selected Loan Purpose does not exist.");
         }
 
         if (await loanPurposeRepository.SubPurposeDescriptionExistsAsync(req.PurposeId, description, exceptId, cancellationToken))
         {
-            return new ValidationError($"Sub Purpose '{description}' already exists under this purpose.");
+            return Result.Fail($"Sub Purpose '{description}' already exists under this purpose.");
         }
 
         if (isUpdate)
@@ -61,7 +61,7 @@ internal sealed class SaveLoanSubPurposeCommandHandler(
             var existing = await loanPurposeRepository.GetSubPurposeForUpdateAsync(req.Id!.Value, cancellationToken);
             if (existing is null)
             {
-                return new ValidationError("Sub Purpose does not exist with the given id.");
+                return Result.Fail("Sub Purpose does not exist with the given id.");
             }
 
             existing.PurposeId = req.PurposeId;

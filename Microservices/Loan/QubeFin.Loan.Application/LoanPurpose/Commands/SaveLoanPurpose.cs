@@ -45,7 +45,7 @@ internal sealed class SaveLoanPurposeCommandHandler(
 
         if (await loanPurposeRepository.PurposeDescriptionExistsAsync(description, exceptId, cancellationToken))
         {
-            return new ValidationError($"Loan Purpose '{description}' already exists.");
+            return Result.Fail($"Loan Purpose '{description}' already exists.");
         }
 
         if (isUpdate)
@@ -53,7 +53,7 @@ internal sealed class SaveLoanPurposeCommandHandler(
             var existing = await loanPurposeRepository.GetPurposeForUpdateAsync(req.Id!.Value, cancellationToken);
             if (existing is null)
             {
-                return new ValidationError("Loan Purpose does not exist with the given id.");
+                return Result.Fail("Loan Purpose does not exist with the given id.");
             }
 
             existing.Description = description;
