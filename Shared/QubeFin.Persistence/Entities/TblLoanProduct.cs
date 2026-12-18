@@ -65,9 +65,9 @@ public partial class TblLoanProduct
 
     public int MaxBureauReportValidityInDays { get; set; }
 
-    public Guid PrincipalGlaccount { get; set; }
+    public Guid? PrincipalGlaccount { get; set; }
 
-    public Guid InterestGlaccount { get; set; }
+    public Guid? InterestGlaccount { get; set; }
 
     public Guid? ProcessingFeesGlaccount { get; set; }
 

@@ -202,7 +202,11 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblLoanProductStep> TblLoanProductSteps { get; set; }
 
+    public virtual DbSet<TblLoanPurpose> TblLoanPurposes { get; set; }
+
     public virtual DbSet<TblLoanSettingParameter> TblLoanSettingParameters { get; set; }
+
+    public virtual DbSet<TblLoanSubPurpose> TblLoanSubPurposes { get; set; }
 
     public virtual DbSet<TblLoanType> TblLoanTypes { get; set; }
 
@@ -217,6 +221,8 @@ public partial class QubeFinDataContext : DbContext
     public virtual DbSet<TblMemberAddress> TblMemberAddresses { get; set; }
 
     public virtual DbSet<TblMemberDocument> TblMemberDocuments { get; set; }
+
+    public virtual DbSet<TblMemberMobileOtp> TblMemberMobileOtps { get; set; }
 
     public virtual DbSet<TblMemberTransfer> TblMemberTransfers { get; set; }
 
@@ -261,6 +267,8 @@ public partial class QubeFinDataContext : DbContext
     public virtual DbSet<TblSalaryStructure> TblSalaryStructures { get; set; }
 
     public virtual DbSet<TblSalaryStructureComponent> TblSalaryStructureComponents { get; set; }
+
+    public virtual DbSet<TblSmsProviderToken> TblSmsProviderTokens { get; set; }
 
     public virtual DbSet<TblSurvey> TblSurveys { get; set; }
 
@@ -3042,6 +3050,16 @@ public partial class QubeFinDataContext : DbContext
                 .HasConstraintName("FK_Tbl_LoanProductApplicationStep_Tbl_ApplicationStep");
         });
 
+        modelBuilder.Entity<TblLoanPurpose>(entity =>
+        {
+            entity.ToTable("Tbl_LoanPurpose", "Loan");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.CreatedOn).HasColumnType("datetime");
+            entity.Property(e => e.Description).HasMaxLength(200);
+            entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
+        });
+
         modelBuilder.Entity<TblLoanSettingParameter>(entity =>
         {
             entity.ToTable("Tbl_LoanSettingParameter", "Loan");
@@ -3076,6 +3094,21 @@ public partial class QubeFinDataContext : DbContext
                 .HasColumnName("ProcessingFeeSGSTPercent");
             entity.Property(e => e.TenureUnit).HasMaxLength(50);
             entity.Property(e => e.ValuationCharges).HasColumnType("numeric(9, 2)");
+        });
+
+        modelBuilder.Entity<TblLoanSubPurpose>(entity =>
+        {
+            entity.ToTable("Tbl_LoanSubPurpose", "Loan");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.CreatedOn).HasColumnType("datetime");
+            entity.Property(e => e.Description).HasMaxLength(200);
+            entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
+
+            entity.HasOne(d => d.Purpose).WithMany(p => p.TblLoanSubPurposes)
+                .HasForeignKey(d => d.PurposeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_LoanSubPurpose_Tbl_LoanPurpose");
         });
 
         modelBuilder.Entity<TblLoanType>(entity =>
@@ -3266,6 +3299,25 @@ public partial class QubeFinDataContext : DbContext
             entity.HasOne(d => d.Member).WithMany(p => p.TblMemberDocuments)
                 .HasForeignKey(d => d.MemberId)
                 .HasConstraintName("FK_Tbl_MemberDocument_Tbl_Member");
+        });
+
+        modelBuilder.Entity<TblMemberMobileOtp>(entity =>
+        {
+            entity.ToTable("Tbl_MemberMobileOtp", "Global");
+
+            entity.HasIndex(e => new { e.MemberId, e.GenerationDateTime }, "IX_Tbl_MemberMobileOtp_MemberId").IsDescending(false, true);
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.ExpirationDateTime).HasColumnType("datetime");
+            entity.Property(e => e.GenerationDateTime)
+                .HasDefaultValueSql("(getdate())", "DF_Tbl_MemberMobileOtp_Generation")
+                .HasColumnType("datetime");
+            entity.Property(e => e.MobileNo)
+                .HasMaxLength(15)
+                .IsUnicode(false);
+            entity.Property(e => e.OtpHash)
+                .HasMaxLength(64)
+                .IsUnicode(false);
         });
 
         modelBuilder.Entity<TblMemberTransfer>(entity =>
@@ -3700,6 +3752,18 @@ public partial class QubeFinDataContext : DbContext
                 .HasForeignKey(d => d.SalaryStructureId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_SalaryStructureComponent_Tbl_SalaryStructure");
+        });
+
+        modelBuilder.Entity<TblSmsProviderToken>(entity =>
+        {
+            entity.ToTable("Tbl_SmsProviderToken", "Global");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.ExpiryDate).HasColumnType("datetime");
+            entity.Property(e => e.Token).HasMaxLength(2000);
+            entity.Property(e => e.UpdatedOn)
+                .HasDefaultValueSql("(getdate())", "DF_Tbl_SmsProviderToken_UpdatedOn")
+                .HasColumnType("datetime");
         });
 
         modelBuilder.Entity<TblSurvey>(entity =>
