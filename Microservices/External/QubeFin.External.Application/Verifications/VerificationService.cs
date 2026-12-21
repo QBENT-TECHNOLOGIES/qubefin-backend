@@ -14,6 +14,8 @@ public interface IVerificationService
     Task<Result<VerificationResponse>> VerifyBankAccountAsync(BankAccountVerifyRequest request, Guid? userId, CancellationToken cancellationToken = default);
     // One stored verification. A UPI-link (reverse penny drop) that is still Pending is refreshed from Cashfree first.
     Task<Result<VerificationResponse>> GetAsync(Guid id, Guid? userId, CancellationToken cancellationToken = default);
+    // The latest Valid verification of a type for a linked record (e.g. the member's Voter ID), or null.
+    Task<VerificationResponse?> GetLatestValidLinkedAsync(string linkedType, Guid linkedId, string verificationType, CancellationToken cancellationToken = default);
     // Cashfree's callback: kept in the audit log for now (the webhook read/write methods come with Cashfree's webhook details).
     Task RecordWebhookAsync(string body, CancellationToken cancellationToken = default);
 }
@@ -119,6 +121,13 @@ public partial class VerificationService(ICashfreeClient cashfree, IVerification
             }
         }
         return Map(txn);
+    }
+
+    public async Task<VerificationResponse?> GetLatestValidLinkedAsync(string linkedType, Guid linkedId, string verificationType, CancellationToken cancellationToken = default)
+    {
+        var rows = await repository.GetLinkedAsync(VerificationLinks.Canonical(linkedType) ?? linkedType, linkedId, cancellationToken);
+        var latest = rows.Where(r => r.VerificationType == verificationType && r.Status == "Valid").OrderByDescending(r => r.CreatedOn).FirstOrDefault();
+        return latest is null ? null : Map(latest);
     }
 
     public async Task RecordWebhookAsync(string body, CancellationToken cancellationToken = default)

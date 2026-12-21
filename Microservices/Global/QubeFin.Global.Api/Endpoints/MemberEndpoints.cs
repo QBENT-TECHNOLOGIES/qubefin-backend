@@ -224,6 +224,16 @@ public class MemberEndpoints : IEndpoint
         .WithTags("Members")
         .RequireAuthorization();
 
+        app.MapGet("members/{id:guid}/kyc/voter-id", async (Guid id, ISender sender) =>
+        {
+            var result = await sender.Send(new GetMemberVoterVerificationQuery(id));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get the member's saved Voter ID verification")
+        .WithDescription("The latest Valid Voter ID verification stored for the member (name, relation, age, constituency, part number and the name match), or null when none exists.")
+        .WithTags("Members")
+        .RequireAuthorization();
+
         app.MapPost("members/{id:guid}/mobile/otp", async (Guid id, MobileOtpSendBody? body, ClaimsPrincipal principal, ISender sender) =>
         {
             if (principal.Identity is null || !principal.Identity.IsAuthenticated)

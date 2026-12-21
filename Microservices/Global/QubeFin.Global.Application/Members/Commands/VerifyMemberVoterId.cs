@@ -142,7 +142,7 @@ internal sealed class VerifyMemberVoterIdCommandHandler(
         }
     }
 
-    private static bool SameName(string? a, string? b) =>
+    internal static bool SameName(string? a, string? b) =>
         !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b)
         && string.Equals(Normalize(a), Normalize(b), StringComparison.OrdinalIgnoreCase);
 
