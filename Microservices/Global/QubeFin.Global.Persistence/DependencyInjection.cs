@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<ICgtRepository, CgtRepository>();
         services.AddScoped<IGrtRepository, GrtRepository>();
         services.AddScoped<IMobilizationRepository, MobilizationRepository>();
+        services.AddScoped<IGroupTransferRepository, GroupTransferRepository>();
         return services;
     }
 }

@@ -14,6 +14,8 @@ public static class DependencyInjection
             config.RegisterServicesFromAssembly(assembly);
             config.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.AddProblemDetails();
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();

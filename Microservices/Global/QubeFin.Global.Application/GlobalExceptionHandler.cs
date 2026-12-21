@@ -29,11 +29,25 @@ namespace QubeFin.Global.Application
                 }
                 problemDetails.Extensions.Add("errors", validationErrors);
                 logger.LogWarning("Validation failed on {Path}: {Errors}", httpContext.Request.Path, string.Join("; ", validationErrors));
+                logger.LogWarning("Validation failed on {Path}: {Errors}", httpContext.Request.Path, string.Join(" | ", validationErrors));
+            }
+            else if (exception is BadHttpRequestException badRequest)
+            {
+                // The body or query could not be read (e.g. a malformed date or GUID): the caller's mistake, so 400 with the reason.
+                problemDetails.Title = "one or more validation errors occurred.";
+                problemDetails.Type = "https://tools.ietf.org/html/rfc7231#section-6.5.1";
+                httpContext.Response.StatusCode = badRequest.StatusCode;
+                var reason = exception.InnerException is System.Text.Json.JsonException json
+                    ? $"Invalid value at {json.Path?.TrimStart('$', '.')}. Check the allowed values for that field."
+                    : exception.Message;
+                problemDetails.Extensions.Add("errors", new List<string> { reason });
+                logger.LogWarning("Bad request on {Path}: {Reason}", httpContext.Request.Path, reason);
             }
             else
             {
                 httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
                 problemDetails.Title = exception.Message;
+                httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
                 logger.LogError(exception, "Unhandled exception on {Path}", httpContext.Request.Path);
             }
 
