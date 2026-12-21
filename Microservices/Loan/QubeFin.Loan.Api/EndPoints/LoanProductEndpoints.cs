@@ -115,5 +115,94 @@ public class LoanProductEndpoints : IEndpoint
         .WithSummary("Update Loan Product Basic Details")
         .WithTags("LoanProducts")
         .RequireAuthorization();
+
+        app.MapGet("loan-products/parameters/{id:guid}", async (Guid id, ISender sender) =>
+        {
+            var result = await sender.Send(new GetLoanSettingParametersQuery(id));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get Loan Product Parameters")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+
+        app.MapPut("loan-products/parameters/{id:guid}", async (
+            Guid id,
+            UpdateLoanSettingParametersRequest request,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Forbid();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(
+                new UpdateLoanSettingParametersCommand(id, request.Parameters, userId),
+                cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Update Loan Product Parameters")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+        app.MapGet("loan-products/{id:guid}/ledger-mapping", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
+        {
+            var result = await sender.Send(new GetLoanLedgerMappingQuery(id), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get Loan Product Ledger Mapping")
+        .WithDescription("Returns the general ledgers the product posts to, each with its account group for the dropdowns.")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+
+        app.MapPut("loan-products/{id:guid}/ledger-mapping", async (
+            Guid id,
+            LoanLedgerMappingModel request,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Forbid();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new SaveLoanLedgerMappingCommand(id, request, userId), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Save Loan Product Ledger Mapping")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+        app.MapGet("loan-products/{id:guid}/rules", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
+        {
+            var result = await sender.Send(new GetLoanProductRulesQuery(id), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get Loan Product Rules")
+        .WithDescription("Returns the repayment, collection and eligibility rules of the product.")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+
+        app.MapPut("loan-products/{id:guid}/rules", async (
+            Guid id,
+            LoanProductRulesModel request,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Forbid();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new SaveLoanProductRulesCommand(id, request, userId), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Save Loan Product Rules")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
     }
 }
