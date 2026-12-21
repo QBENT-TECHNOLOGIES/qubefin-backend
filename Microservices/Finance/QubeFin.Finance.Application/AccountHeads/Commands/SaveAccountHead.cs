@@ -2,12 +2,13 @@
 using FluentValidation;
 using MediatR;
 using QubeFin.Core.Results;
-using QubeFin.Finance.Application.AccountHeads.Models;
 using QubeFin.Finance.Persistence.Repositories;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
+using QubeFin.Finance.Application.AccountHeads.Models;
 
 namespace QubeFin.Finance.Application.AccountHeads.Commands;
+
 
 #region --- COMMAND ---
 public record SaveAccountHeadCommand(AccountHeadRequest Request, Guid UserId) : IRequest<Result<string>>;
@@ -42,10 +43,8 @@ internal sealed class SaveAccountHeadCommandHandler(IAccountHeadRepository repos
             if (entity is null)
                 return Result.Fail<string>(new RecordNotFoundError("Account head not found."));
 
-            if (entity.IsSystemDefined)
-                return Result.Fail<string>(new ValidationError("System defined account head cannot be modified."));
-
             entity.Name = name;
+            entity.IsSystemDefined = model.IsSystemDefined;
             entity.LastModifiedBy = command.UserId;
             entity.LastModifiedOn = DateTime.Now;
         }
@@ -55,7 +54,7 @@ internal sealed class SaveAccountHeadCommandHandler(IAccountHeadRepository repos
             {
                 Id = Guid.NewGuid(),
                 Name = name,
-                IsSystemDefined = false,
+                IsSystemDefined = model.IsSystemDefined,
                 CreatedBy = command.UserId,
                 CreatedOn = DateTime.Now
             }, cancellationToken);

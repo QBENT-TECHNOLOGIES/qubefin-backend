@@ -1,5 +1,4 @@
-﻿// Namespace: QubeFin.Persistence.Models.Finance  (AccountGroupResponse er pashe)
-using System;
+﻿using System;
 
 namespace QubeFin.Persistence.Models.Finance
 {

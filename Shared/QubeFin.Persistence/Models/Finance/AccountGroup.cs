@@ -44,16 +44,18 @@ namespace QubeFin.Persistence.Models.Finance
             LastModifiedOn = lastModifiedOn;
         }
 
-        public static AccountGroup Create(string name, int codeSequence, string code, Guid accHeadId, Guid? parentId, Guid createdBy)
+        public static AccountGroup Create(string name, int codeSequence, string code, Guid accHeadId, Guid? parentId,
+            Guid createdBy, bool isSystemDefined = false)
         {
             return new AccountGroup(Guid.NewGuid(), name.Trim(), codeSequence, code.Trim(), accHeadId, parentId,
-                false, createdBy, DateTime.Now, null, null);
+                isSystemDefined, createdBy, DateTime.Now, null, null);
         }
 
-        public static AccountGroup ForUpdate(Guid id, string name, string code, Guid accHeadId, Guid? parentId, Guid modifiedBy)
+        public static AccountGroup ForUpdate(Guid id, string name, string code, Guid accHeadId, Guid? parentId,
+            Guid modifiedBy, bool isSystemDefined)
         {
             return new AccountGroup(id, name.Trim(), 0, code.Trim(), accHeadId, parentId,
-                false, Guid.Empty, default, modifiedBy, DateTime.Now);
+                isSystemDefined, Guid.Empty, default, modifiedBy, DateTime.Now);
         }
     }
 }
