@@ -33,12 +33,13 @@ public class MemberEndpoints : IEndpoint
        .WithTags("Members")
        .RequireAuthorization();
 
-        app.MapGet("members/documents/{id:guid}", async (Guid id, ISender sender) =>
+        app.MapGet("members/documents/{id:guid}", async (Guid id, ISender sender, bool masked = false) =>
         {
-            var result = await sender.Send(new GetMemberDocumentsQuery(id));
+            var result = await sender.Send(new GetMemberDocumentsQuery(id, masked));
             return result.ToHttpResult();
         })
        .WithSummary("Get Member KYC Documents")
+       .WithDescription("The edit form loads it as it is. For a screen that only views the documents, pass masked=true: the Aadhaar number then comes back as XXXX XXXX 1234.")
        .WithTags("Members")
        .RequireAuthorization();
 

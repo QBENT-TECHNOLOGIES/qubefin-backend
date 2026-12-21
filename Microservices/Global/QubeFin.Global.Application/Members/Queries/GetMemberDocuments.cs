@@ -3,13 +3,15 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QubeFin.External.Persistence.Repositories;
+using QubeFin.Global.Application.Members.Aadhaar;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
 
 namespace QubeFin.Global.Application.Members.Queries;
 
 #region --- QUERY ---
-public record GetMemberDocumentsQuery(Guid MemberId)
+// Masked = true is for the screens that only view the documents: the Aadhaar number comes back as XXXX XXXX 1234.
+public record GetMemberDocumentsQuery(Guid MemberId, bool Masked = false)
     : IRequest<Result<List<MemberDocumentResponse>>>;
 #endregion
 
@@ -52,6 +54,9 @@ internal sealed class GetMemberDocumentsQueryHandler(
 {
     private const string KycFolder = "MemberKyc";
 
+    private static bool IsAadhaar(string name) =>
+        name.Contains("aadhaar", StringComparison.OrdinalIgnoreCase) || name.Contains("aadhar", StringComparison.OrdinalIgnoreCase);
+
     public async Task<Result<List<MemberDocumentResponse>>> Handle(
         GetMemberDocumentsQuery request,
         CancellationToken cancellationToken)
@@ -83,7 +88,7 @@ internal sealed class GetMemberDocumentsQueryHandler(
                 d.KycDocumentId,
                 d.KycDocument.Name,
                 d.KycDocument.IsDateValidate,
-                d.DocumentNo,
+                request.Masked && IsAadhaar(d.KycDocument.Name) ? AadhaarText.MaskForView(d.DocumentNo) ?? d.DocumentNo : d.DocumentNo,
                 d.IssueDate,
                 d.ExpiryDate,
                 d.FontSideFileName,

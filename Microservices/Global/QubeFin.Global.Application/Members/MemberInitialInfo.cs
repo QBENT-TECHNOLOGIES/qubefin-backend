@@ -7,7 +7,7 @@ namespace QubeFin.Global.Application.Members
     public static class MemberInitialInfo
     {
         // Builds the Tbl_Member row and the Tbl_MemberTransfer row of the member's place (branch + group).
-        // Code is built by the database from BranchCode and CodeVal, and CodeVal is filled by the database too.
+        // Code is built by the database from BranchCode and CodeVal; CodeVal is set by the repository when the member is added.
         public static (TblMember Member, TblMemberTransfer Transfer) Build(
             string name, string guardianName, string mobileNo, string? maritalStatus,
             int branchCode, Guid branchOrganizationUnitId, Guid groupId, Guid designationId, Guid userId, DateTime now)

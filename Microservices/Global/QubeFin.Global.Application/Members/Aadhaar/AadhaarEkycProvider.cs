@@ -65,4 +65,11 @@ public static class AadhaarText
     public static string Digits(string? value) => new((value ?? string.Empty).Where(char.IsDigit).ToArray());
 
     public static string Mask(string aadhaarNumber) => "XXXX XXXX " + aadhaarNumber[^4..];
+
+    // The database keeps the full number; an API that is only for viewing returns it masked (XXXX XXXX 1234).
+    public static string? MaskForView(string? aadhaarNumber)
+    {
+        var digits = Digits(aadhaarNumber);
+        return digits.Length >= 4 ? Mask(digits) : null;
+    }
 }

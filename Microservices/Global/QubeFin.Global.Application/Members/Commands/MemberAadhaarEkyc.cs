@@ -116,13 +116,14 @@ internal sealed class VerifyMemberAadhaarOtpCommandHandler(IMemberRepository mem
             document.LastModifiedBy = command.UserId;
             document.LastModifiedOn = now;
         }
-        // only the last 4 digits are kept
-        document.DocumentNo = ekyc.Details.MaskedAadhaar.Replace(" ", string.Empty);
+        // the database keeps the full number; the APIs for viewing mask it
+        document.DocumentNo = aadhaar;
         document.IsVerify = true;
         document.Remarks = provider.IsMock
             ? $"Mock Aadhaar eKYC on {now:dd-MMM-yyyy HH:mm} (not checked with UIDAI)"
             : $"Aadhaar eKYC (ref {command.ReferenceId}) on {now:dd-MMM-yyyy HH:mm}";
 
+        member.AadharNo = aadhaar;
         member.IsAadharVerified = true;
         member.LastModifiedBy = command.UserId;
         member.LastModifiedOn = now;

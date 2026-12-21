@@ -150,11 +150,22 @@ namespace QubeFin.Global.Persistence.Repositories
         }
 
         // One Tbl_Member row and one Tbl_MemberTransfer row, saved together by the unit of work.
-        public Task AddMemberWithTransferAsync(TblMember member, TblMemberTransfer transfer)
+        public async Task AddMemberWithTransferAsync(TblMember member, TblMemberTransfer transfer)
         {
+            // The sequence (1, 2, 3 ...) restarts for each branch; the database builds Code from BranchCode and CodeVal.
+            // Members added earlier in this same save are not in the database yet, so they are counted from memory.
+            var saved = await context.TblMembers.AsNoTracking()
+                .Where(m => m.BranchCode == member.BranchCode)
+                .MaxAsync(m => (int?)m.CodeVal) ?? 0;
+            var pending = context.TblMembers.Local
+                .Where(m => m.BranchCode == member.BranchCode)
+                .Select(m => m.CodeVal)
+                .DefaultIfEmpty(0)
+                .Max();
+            member.CodeVal = Math.Max(saved, pending) + 1;
+
             context.TblMembers.Add(member);
             context.TblMemberTransfers.Add(transfer);
-            return Task.CompletedTask;
         }
 
         public async Task<TblSurvey?> GetSurveyWithAssigneesNoTrackingAsync(Guid surveyId, CancellationToken cancellationToken)

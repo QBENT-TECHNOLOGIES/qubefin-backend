@@ -117,7 +117,7 @@ internal sealed class GetMemberListQueryHandler(
             r.Religion,
             r.Caste,
             r.Qualification,
-            r.AadharNo,
+            MaskAadhaar(r.AadharNo),
             r.Pan,
             r.VoterNo,
             r.MobileNo,
@@ -142,6 +142,14 @@ internal sealed class GetMemberListQueryHandler(
             TrackingClock.WithIndiaOffset(r.TaggedOn))).ToList();
 
         return Result.Ok(new MemberListResponse(items, rows.FirstOrDefault()?.TotalRecords ?? 0));
+    }
+
+
+    // The database keeps the full Aadhaar number; this list is only for viewing, so it comes back masked (XXXX XXXX 1234).
+    private static string? MaskAadhaar(string? aadhaarNo)
+    {
+        var digits = new string((aadhaarNo ?? string.Empty).Where(char.IsDigit).ToArray());
+        return digits.Length >= 4 ? "XXXX XXXX " + digits[^4..] : null;
     }
 }
 #endregion
