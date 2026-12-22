@@ -173,13 +173,41 @@ The rules are columns of `Tbl_LoanProduct`. They are read and saved only by `loa
 | Repayment and collection | `methodology`, `topupAllowed`, `moratoriumPeriodInMonth`, `partialCollectionAllowed`, `advanceCollectionAllowed`, `prepaymentCollectionAllowed` |
 | Applicant eligibility | `minApplicantAge`, `maxApplicantAge`, `minCoApplicantAge`, `maxCoApplicantAge`, `residenceType`, `minResidencePeriodInMonth`, `minBusinessExperienceInMonth`, `maxDistanceFromBranch` |
 | Income and credit checks | `maxHouseholdIncome`, `maxFoirPercent`, `maxHouseholdIndebtedness`, `maxNumberOfLenders`, `nomineeRequired`, `groupMembershipRequired`, `creditBureauCheck`, `maxBureauReportValidityInDays` |
+| Eligibility checks BR005 to BR012 | `maxExistingOverdueAmount`, `writtenOffCheck`, `kycVerificationRequired`, `duplicateCustomerCheck`, `residenceVerificationRequired`, `groupRecognitionTestRequired`, `negativeLocationCheck`, `bankAccountVerificationRequired` |
+
+The limits `maxHouseholdIncome` (BR001), `maxFoirPercent` (BR002), `maxHouseholdIndebtedness` (BR003) and `maxNumberOfLenders` (BR004) are also eligibility checks (Hard Stop). The action taken when a check fails is fixed in code per rule, not stored:
+BR005 Reject / Refer; BR006, BR008, BR011 Hard Stop; BR007, BR009, BR010, BR012 Hold. For BR006, BR008 and BR011 a `true` flag means the case is **not permitted**; for BR007, BR009, BR010 and BR012 `true` means the verification must be completed.
+BR010 applies only to JLG and SHG products. `maxExistingOverdueAmount` is null when there is no limit. The columns are added by `Scripts/add-loan-product-eligibility-checks.sql`. These fields are stored only; no application-time evaluation exists yet.
 
 Optional limits (`residenceType`, the `min...InMonth` periods, `maxDistanceFromBranch`, the household and FOIR limits, `maxNumberOfLenders`) are null when there is no limit.
 
 Rules (`SaveLoanProductRules.cs`): `methodology` is required (max 50); applicant ages are 1 to 120 and the maximum cannot be below the minimum;
-co-applicant ages are 0 to 120 with the same min/max rule; `maxFoirPercent` is 0 to 100; amounts, periods and counts cannot be negative;
+co-applicant ages are 0 to 120 with the same min/max rule; `maxFoirPercent` is 0 to 100; `maxExistingOverdueAmount` cannot be negative; amounts, periods and counts cannot be negative;
 `maxBureauReportValidityInDays` must be above 0 when `creditBureauCheck` is on; the product must exist (404 otherwise).
 Existing products start with 0 in the age fields and an empty methodology, so the form asks for them on first save.
+
+### 4.1c Credit assessment
+
+Set up per product from the policy document (parts J, K and L). Read and saved only by `loan-products/{id}/credit-assessment`.
+
+| Route | Purpose |
+| --- | --- |
+| `GET loan-products/{id}/credit-assessment` | Returns `LoanCreditAssessmentResponse`. A product with nothing saved gets the policy defaults (`isDefault = true`). `?defaults=true` returns the defaults even when something is saved (used by "reset to policy values"). |
+| `PUT loan-products/{id}/credit-assessment` | Saves `LoanCreditAssessmentRequest`; the saved setup is made equal to the body. |
+
+| Part | Stored in | Content |
+| --- | --- | --- |
+| J Assessment parameters | `Tbl_LoanProductAssessmentParameter` | 11 parameters, each `R` (Required), `O` (Optional) or `N` (Not required) |
+| K Risk score | `Tbl_LoanProductScoreParameter`, `Tbl_LoanProductScoreBand` | 12 parameters in 3 groups; each answer has its points (out of 50). `Number` parameters keep a `minValue` / `maxValue` range per answer, `Option` parameters named answers |
+| L Loan ceiling | `Tbl_LoanProductCeilingBand` | Grades A to E with score and Equifax ranges, decision, % of household income and loan ceiling; the maximum outstanding loans (`maxOutstandingLimit`) is the same for every grade |
+
+Rules (`SaveLoanCreditAssessment.cs`): codes are capital letters, digits and underscores and must be unique; `requirement` is R, O or N; `inputType` is Number or Option;
+a parameter has 1 to 5 answers with different labels and points from 0 to 100; Number answers need a lowest or highest value (lowest not above highest), Option answers have none;
+risk grades are unique, scores are 0 to 100, Equifax scores 0 to 1000, score ranges cannot overlap; percent of income is 0 to 100; `incomePercent` and `maxLoanCeiling` are given together, or both left empty for a grade that gets no loan (E);
+the product must exist (404 otherwise). A stored minimum of 0 is returned as null (no lower limit).
+
+The tables are created by `Scripts/create-loan-credit-assessment-tables.sql`; `Scripts/credit-assessment-queries.sql` has example queries that join the loan product.
+Only the setup is stored. Scoring a member and working out the loan amount are not built yet.
 
 ### 4.2 Application steps of a product (`LoanWorkflowEndpoints`)
 
@@ -252,6 +280,8 @@ reverse stage must still share a level with a forward stage, otherwise nothing i
 | Workflow use cases | `QubeFin.Loan.Application/LoanWorkflows/{Commands,Queries,Models}` |
 | Workflow data access | `QubeFin.Loan.Persistence/Repositories/LoanWorkflowRepository.cs` |
 | Product data access | `QubeFin.Loan.Persistence/Repositories/LoanProductRepository.cs` |
+| Credit assessment use cases | `QubeFin.Loan.Application/LoanProducts/{Commands,Queries,Models}` (`GetLoanCreditAssessment.cs`, `SaveLoanCreditAssessment.cs`, `LoanCreditAssessmentRequest.cs`, `LoanCreditAssessmentResponse.cs`, `LoanCreditAssessmentDefaults.cs`) |
+| Credit assessment data access | `QubeFin.Loan.Persistence/Repositories/LoanCreditAssessmentRepository.cs` |
 | DI registration | `*/DependencyInjection.cs` (Application, Persistence, Infrastructure) |
 | Error to HTTP mapping | `Shared/QubeFin.Core/Results/ResultExtensions.cs` |
 | Entities and mappings | `Shared/QubeFin.Persistence/Entities`, `QubeFinDataContext.cs` |

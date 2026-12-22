@@ -196,9 +196,17 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblLoanProduct> TblLoanProducts { get; set; }
 
+    public virtual DbSet<TblLoanProductAssessmentParameter> TblLoanProductAssessmentParameters { get; set; }
+
     public virtual DbSet<TblLoanProductBranch> TblLoanProductBranches { get; set; }
 
+    public virtual DbSet<TblLoanProductCeilingBand> TblLoanProductCeilingBands { get; set; }
+
     public virtual DbSet<TblLoanProductQuestion> TblLoanProductQuestions { get; set; }
+
+    public virtual DbSet<TblLoanProductScoreBand> TblLoanProductScoreBands { get; set; }
+
+    public virtual DbSet<TblLoanProductScoreParameter> TblLoanProductScoreParameters { get; set; }
 
     public virtual DbSet<TblLoanProductStep> TblLoanProductSteps { get; set; }
 
@@ -221,6 +229,8 @@ public partial class QubeFinDataContext : DbContext
     public virtual DbSet<TblMemberAddress> TblMemberAddresses { get; set; }
 
     public virtual DbSet<TblMemberDocument> TblMemberDocuments { get; set; }
+
+    public virtual DbSet<TblMemberMobileOtp> TblMemberMobileOtps { get; set; }
 
     public virtual DbSet<TblMemberTransfer> TblMemberTransfers { get; set; }
 
@@ -265,6 +275,8 @@ public partial class QubeFinDataContext : DbContext
     public virtual DbSet<TblSalaryStructure> TblSalaryStructures { get; set; }
 
     public virtual DbSet<TblSalaryStructureComponent> TblSalaryStructureComponents { get; set; }
+
+    public virtual DbSet<TblSmsProviderToken> TblSmsProviderTokens { get; set; }
 
     public virtual DbSet<TblSurvey> TblSurveys { get; set; }
 
@@ -2982,6 +2994,7 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
             entity.Property(e => e.LoanRecoveryGlaccount).HasColumnName("LoanRecoveryGLAccount");
             entity.Property(e => e.LoanWriteOffGlaccount).HasColumnName("LoanWriteOffGLAccount");
+            entity.Property(e => e.MaxExistingOverdueAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.MaxFoirPercent).HasColumnType("numeric(9, 2)");
             entity.Property(e => e.MaxHouseholdIncome).HasColumnType("numeric(18, 2)");
             entity.Property(e => e.MaxHouseholdIndebtedness).HasColumnType("numeric(18, 2)");
@@ -3003,6 +3016,32 @@ public partial class QubeFinDataContext : DbContext
                 .HasConstraintName("FK_Tbl_LoanProduct_Tbl_LoanType");
         });
 
+        modelBuilder.Entity<TblLoanProductAssessmentParameter>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_LoanProductAssessmentParameter");
+
+            entity.ToTable("Tbl_LoanProductAssessmentParameter", "Loan");
+
+            entity.HasIndex(e => new { e.LoanProductId, e.ParameterCode }, "UQ_LoanProductAssessmentParameter").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.ParameterCode)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.ParameterName)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.Requirement)
+                .HasMaxLength(1)
+                .IsUnicode(false)
+                .IsFixedLength();
+
+            entity.HasOne(d => d.LoanProduct).WithMany(p => p.TblLoanProductAssessmentParameters)
+                .HasForeignKey(d => d.LoanProductId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_LoanProductAssessmentParameter_Product");
+        });
+
         modelBuilder.Entity<TblLoanProductBranch>(entity =>
         {
             entity.ToTable("Tbl_LoanProductBranch", "Loan");
@@ -3013,6 +3052,34 @@ public partial class QubeFinDataContext : DbContext
                 .HasForeignKey(d => d.OrganizationUnitId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_LoanProductBranch_Tbl_OrganizationUnit");
+        });
+
+        modelBuilder.Entity<TblLoanProductCeilingBand>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_LoanProductCeilingBand");
+
+            entity.ToTable("Tbl_LoanProductCeilingBand", "Loan");
+
+            entity.HasIndex(e => new { e.LoanProductId, e.RiskGrade }, "UQ_LoanProductCeilingBand").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.GradeDescription)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.IncomePercent).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.MaxLoanCeiling).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.MaxOutstandingLimit).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.Recommendation)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.RiskGrade)
+                .HasMaxLength(5)
+                .IsUnicode(false);
+
+            entity.HasOne(d => d.LoanProduct).WithMany(p => p.TblLoanProductCeilingBands)
+                .HasForeignKey(d => d.LoanProductId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_LoanProductCeilingBand_Product");
         });
 
         modelBuilder.Entity<TblLoanProductQuestion>(entity =>
@@ -3030,6 +3097,49 @@ public partial class QubeFinDataContext : DbContext
                 .HasForeignKey(d => d.QuestionId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_LoanProductQuestion_Tbl_HouseVisitQuestion");
+        });
+
+        modelBuilder.Entity<TblLoanProductScoreBand>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_LoanProductScoreBand");
+
+            entity.ToTable("Tbl_LoanProductScoreBand", "Loan");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Label)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.MaxValue).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.MinValue).HasColumnType("decimal(18, 2)");
+
+            entity.HasOne(d => d.ScoreParameter).WithMany(p => p.TblLoanProductScoreBands)
+                .HasForeignKey(d => d.ScoreParameterId)
+                .HasConstraintName("FK_LoanProductScoreBand_Parameter");
+        });
+
+        modelBuilder.Entity<TblLoanProductScoreParameter>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_LoanProductScoreParameter");
+
+            entity.ToTable("Tbl_LoanProductScoreParameter", "Loan");
+
+            entity.HasIndex(e => new { e.LoanProductId, e.ParameterCode }, "UQ_LoanProductScoreParameter").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.InputType)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+            entity.Property(e => e.ParameterCode)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.ParameterName)
+                .HasMaxLength(150)
+                .IsUnicode(false);
+
+            entity.HasOne(d => d.LoanProduct).WithMany(p => p.TblLoanProductScoreParameters)
+                .HasForeignKey(d => d.LoanProductId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_LoanProductScoreParameter_Product");
         });
 
         modelBuilder.Entity<TblLoanProductStep>(entity =>
@@ -3295,6 +3405,25 @@ public partial class QubeFinDataContext : DbContext
             entity.HasOne(d => d.Member).WithMany(p => p.TblMemberDocuments)
                 .HasForeignKey(d => d.MemberId)
                 .HasConstraintName("FK_Tbl_MemberDocument_Tbl_Member");
+        });
+
+        modelBuilder.Entity<TblMemberMobileOtp>(entity =>
+        {
+            entity.ToTable("Tbl_MemberMobileOtp", "Global");
+
+            entity.HasIndex(e => new { e.MemberId, e.GenerationDateTime }, "IX_Tbl_MemberMobileOtp_MemberId").IsDescending(false, true);
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.ExpirationDateTime).HasColumnType("datetime");
+            entity.Property(e => e.GenerationDateTime)
+                .HasDefaultValueSql("(getdate())", "DF_Tbl_MemberMobileOtp_Generation")
+                .HasColumnType("datetime");
+            entity.Property(e => e.MobileNo)
+                .HasMaxLength(15)
+                .IsUnicode(false);
+            entity.Property(e => e.OtpHash)
+                .HasMaxLength(64)
+                .IsUnicode(false);
         });
 
         modelBuilder.Entity<TblMemberTransfer>(entity =>
@@ -3729,6 +3858,18 @@ public partial class QubeFinDataContext : DbContext
                 .HasForeignKey(d => d.SalaryStructureId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_SalaryStructureComponent_Tbl_SalaryStructure");
+        });
+
+        modelBuilder.Entity<TblSmsProviderToken>(entity =>
+        {
+            entity.ToTable("Tbl_SmsProviderToken", "Global");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())", "DF_Tbl_SmsProviderToken_Id");
+            entity.Property(e => e.ExpiryDate).HasColumnType("datetime");
+            entity.Property(e => e.Token).HasMaxLength(2000);
+            entity.Property(e => e.UpdatedOn)
+                .HasDefaultValueSql("(getdate())", "DF_Tbl_SmsProviderToken_UpdatedOn")
+                .HasColumnType("datetime");
         });
 
         modelBuilder.Entity<TblSurvey>(entity =>
