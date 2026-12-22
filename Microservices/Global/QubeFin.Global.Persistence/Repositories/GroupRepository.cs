@@ -29,11 +29,13 @@ namespace QubeFin.Global.Persistence.Repositories
         Task<List<TblGroupBorrower>> GetBorrowersOfSurveyAsync(Guid surveyId, List<Guid> borrowerIds, CancellationToken cancellationToken);
         // The Group List page, from [Global].[USP_SearchGroups]
         Task<List<GroupSearchRowResult>> SearchAsync(ListScope scope, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken);
+        Task<GetCoWiseMemberGroupSummaryResponse> GetCoWiseMemberGroupSummary(Guid employeeId);
     }
 
 
     // A current Credit Officer position: the designation (which owns the groups) and who holds it now.
     public record CreditOfficerPost(Guid DesignationId, Guid EmployeeId, string EmployeeName, Guid BranchId, string BranchName);
+    public record GetCoWiseMemberGroupSummaryResponse(int Members, int Groups, int ActiveBorrowers);
 
     // Group Master data access. The branch of a group is found from Tbl_Group.BranchCode = the branch organization unit code.
     public class GroupRepository(QubeFinDataContext context) : IGroupRepository
@@ -199,6 +201,24 @@ namespace QubeFin.Global.Persistence.Repositories
             return await context.TblGroupBorrowers
                 .Where(b => b.SurveyId == surveyId && borrowerIds.Contains(b.Id))
                 .ToListAsync(cancellationToken);
+        }
+
+        public async Task<GetCoWiseMemberGroupSummaryResponse> GetCoWiseMemberGroupSummary(Guid employeeId)
+        {
+            Guid designationId = await context.TblEmployeeDesignations.AsNoTracking()
+                .Where(ed => ed.EmployeeId == employeeId && ed.EffectiveTo == null)
+                .Select(ed => ed.DesignationId)
+                .FirstOrDefaultAsync();
+
+            List<Guid> Groups = await context.TblGroups.AsNoTracking().Where(g => g.DesignationId == designationId).Select(m => m.Id).ToListAsync();
+
+            if (!Groups.Any() || Groups.Count == 0)
+                return new GetCoWiseMemberGroupSummaryResponse(0, 0, 0);
+
+            var members = await context.TblMembers.AsNoTracking().Where(m => m.GroupId != null && Groups.Contains(m.GroupId.Value)).Select(m => m.Id).ToListAsync();
+            var ActiveBorrowers = await context.TblLoanApplications.AsNoTracking().Where(m => members.Contains(m.BorrowerId) && m.IsCancelled == false).Select(m => m.Id).CountAsync();
+
+            return new GetCoWiseMemberGroupSummaryResponse( members.Count, Groups.Count, ActiveBorrowers);
         }
     }
 }

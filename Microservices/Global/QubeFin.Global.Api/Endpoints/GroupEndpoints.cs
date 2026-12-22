@@ -194,6 +194,51 @@ namespace QubeFin.Global.Api.Endpoints
             })
             .WithSummary("Search Groups by Credit Officer and Text")
             .RequireAuthorization();
+
+            app.MapGet("groups/sourcing-summary", async (ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
+            {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
+                var employeeId = principal.Identity.GetEmployeeId();
+                var result = await sender.Send(new GetGroupAndIndividualSummaryQuery(employeeId), cancellationToken);
+                return Results.Ok(result);
+            })
+            .WithSummary("Get The Group And Individual Summary Of Business Sourcing")
+            .WithTags("Groups")
+            .RequireAuthorization();
+
+            app.MapPost("groups/userwise-groups/search", async (SearchParam searchParam, ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
+            {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
+                var employeeId = principal.Identity.GetEmployeeId();
+                var result = await sender.Send(new GetUserWiseGroupsBySearchQuery(employeeId, searchParam), cancellationToken);
+                return Results.Ok(result);
+            })
+            .WithSummary("Search User-Wise Groups")
+            .WithTags("Groups")
+            .RequireAuthorization();
+
+            app.MapPost("groups/{id:guid}/member-search", async (Guid id, SearchParam searchParam, ClaimsPrincipal principal, ISender sender) =>
+            {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
+                var result = await sender.Send(new GetGroupWiseMembersBySearchQuery(id, searchParam));
+                return result.ToHttpResult();
+            })
+             .WithSummary("Search Group Members With KYC Status")
+             .WithTags("Groups")
+             .RequireAuthorization();
+
         }
     }
 }
