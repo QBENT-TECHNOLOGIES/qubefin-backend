@@ -164,6 +164,23 @@ Rules (`SaveLoanLedgerMapping.cs`): principal and interest are required; every s
 must exist (404 otherwise). The dropdown data comes from the Finance API: `GET account-ledgers?searchText=&limit=`
 (see `Microservices/Finance/README.md`).
 
+### 4.1a1 Parameter versions (Effected From and Effected To)
+
+A tenure (unit plus number, for example 12 Months) can have several parameter records, each valid from its `effectedFrom` date. They are the versions of that tenure.
+
+- `effectedTo` is set by the system, not typed by the user. On save, for each tenure the records are ordered by `effectedFrom` and every record except the latest gets `effectedTo` = the next record's `effectedFrom` minus 1 day. A value sent by the client is kept only when it is earlier than that.
+- The latest record keeps the `effectedTo` sent with it: empty (ongoing), or an earlier end date when the record was deleted (see below).
+- Two records of the same tenure cannot have the same `effectedFrom` (400).
+- A parameter that has already started (`effectedFrom` is today or earlier) is locked. Only its `effectedTo` can change; any other change returns 400 ("add a new version instead"). It cannot be removed from the request.
+- A new parameter or version cannot start before today, and an upcoming parameter cannot be moved before today.
+- Delete: a parameter not yet saved is simply not sent. A saved parameter that already started is sent with `effectedTo` = yesterday, so it stays as history (status Ended). A saved parameter that starts today or later is removed. The last active or upcoming tenure cannot be deleted.
+
+The Parameters step shows one card per tenure with its versions, newest first:
+- Add new version: copies the latest version, and the user chooses the start date (tomorrow by default). The version before it ends the day before automatically.
+- Upcoming versions can be edited or removed; removing the newest one reopens the version before it when the system had closed it for that version.
+- Active and ended versions are read-only.
+- Duplicate tenure: copies the current version's values into a new tenure option (no history); the user sets a different tenure. The same unit and tenure cannot be added twice, a new version is added to the existing tenure instead.
+
 ### 4.1b Rules and eligibility
 
 The rules are columns of `Tbl_LoanProduct`. They are read and saved only by `loan-products/{id}/rules`; create and the basic-details update do not touch them.
