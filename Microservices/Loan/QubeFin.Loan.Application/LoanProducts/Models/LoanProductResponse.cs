@@ -62,7 +62,6 @@ public class LoanProductViewResponse
     // Branches
     public bool IsAllBranches { get; set; }
     public IReadOnlyList<LoanProductBranchItem> Branches { get; set; } = [];
-    //Work Flow
     // Audit Information
     public AuditInfo AuditInfo { get; set; } = new();
 }

@@ -63,6 +63,9 @@ public class SaveLoanProductRulesCommandValidator : AbstractValidator<SaveLoanPr
         RuleFor(x => x.Request.MaxFoirPercent)
             .InclusiveBetween(0, 100).When(x => x.Request.MaxFoirPercent.HasValue)
             .WithMessage("Maximum FOIR must be between 0 and 100 percent.");
+        RuleFor(x => x.Request.MaxExistingOverdueAmount)
+            .GreaterThanOrEqualTo(0).When(x => x.Request.MaxExistingOverdueAmount.HasValue)
+            .WithMessage("Maximum existing overdue cannot be negative.");
         RuleFor(x => x.Request.MaxNumberOfLenders)
             .GreaterThanOrEqualTo(0).When(x => x.Request.MaxNumberOfLenders.HasValue)
             .WithMessage("Maximum number of lenders cannot be negative.");
@@ -93,7 +96,10 @@ internal sealed class SaveLoanProductRulesCommandHandler(
             string.IsNullOrWhiteSpace(m.ResidenceType) ? null : m.ResidenceType.Trim(),
             m.MinResidencePeriodInMonth, m.MinBusinessExperienceInMonth, m.MaxDistanceFromBranch,
             m.MaxHouseholdIncome, m.MaxFoirPercent, m.MaxHouseholdIndebtedness, m.MaxNumberOfLenders,
-            m.NomineeRequired, m.GroupMembershipRequired, m.CreditBureauCheck, m.MaxBureauReportValidityInDays);
+            m.NomineeRequired, m.GroupMembershipRequired, m.CreditBureauCheck, m.MaxBureauReportValidityInDays,
+            m.MaxExistingOverdueAmount, m.WrittenOffCheck, m.KycVerificationRequired, m.DuplicateCustomerCheck,
+            m.ResidenceVerificationRequired, m.GroupRecognitionTestRequired, m.NegativeLocationCheck,
+            m.BankAccountVerificationRequired);
 
         var saved = await loanProductRepository.SetRulesAsync(command.LoanProductId, rules, command.UserId, cancellationToken);
         if (!saved)

@@ -50,8 +50,6 @@ public static class DependencyInjection
 
         services.AddAuthorization();
 
-        //services.AddScoped<IMailSender, MailSender>();
-
         return services;
     }
 }

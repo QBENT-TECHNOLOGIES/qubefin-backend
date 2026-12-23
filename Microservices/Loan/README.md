@@ -164,6 +164,23 @@ Rules (`SaveLoanLedgerMapping.cs`): principal and interest are required; every s
 must exist (404 otherwise). The dropdown data comes from the Finance API: `GET account-ledgers?searchText=&limit=`
 (see `Microservices/Finance/README.md`).
 
+### 4.1a1 Parameter versions (Effected From and Effected To)
+
+A tenure (unit plus number, for example 12 Months) can have several parameter records, each valid from its `effectedFrom` date. They are the versions of that tenure.
+
+- `effectedTo` is set by the system, not typed by the user. On save, for each tenure the records are ordered by `effectedFrom` and every record except the latest gets `effectedTo` = the next record's `effectedFrom` minus 1 day. A value sent by the client is kept only when it is earlier than that.
+- The latest record keeps the `effectedTo` sent with it: empty (ongoing), or an earlier end date when the record was deleted (see below).
+- Two records of the same tenure cannot have the same `effectedFrom` (400).
+- A parameter that has already started (`effectedFrom` is today or earlier) is locked. Only its `effectedTo` can change; any other change returns 400 ("add a new version instead"). It cannot be removed from the request.
+- A new parameter or version cannot start before today, and an upcoming parameter cannot be moved before today.
+- Delete: a parameter not yet saved is simply not sent. A saved parameter that already started is sent with `effectedTo` = yesterday, so it stays as history (status Ended). A saved parameter that starts today or later is removed. The last active or upcoming tenure cannot be deleted.
+
+The Parameters step shows one card per tenure with its versions, newest first:
+- Add new version: copies the latest version, and the user chooses the start date (tomorrow by default). The version before it ends the day before automatically.
+- Upcoming versions can be edited or removed; removing the newest one reopens the version before it when the system had closed it for that version.
+- Active and ended versions are read-only.
+- Duplicate tenure: copies the current version's values into a new tenure option (no history); the user sets a different tenure. The same unit and tenure cannot be added twice, a new version is added to the existing tenure instead.
+
 ### 4.1b Rules and eligibility
 
 The rules are columns of `Tbl_LoanProduct`. They are read and saved only by `loan-products/{id}/rules`; create and the basic-details update do not touch them.
@@ -173,13 +190,41 @@ The rules are columns of `Tbl_LoanProduct`. They are read and saved only by `loa
 | Repayment and collection | `methodology`, `topupAllowed`, `moratoriumPeriodInMonth`, `partialCollectionAllowed`, `advanceCollectionAllowed`, `prepaymentCollectionAllowed` |
 | Applicant eligibility | `minApplicantAge`, `maxApplicantAge`, `minCoApplicantAge`, `maxCoApplicantAge`, `residenceType`, `minResidencePeriodInMonth`, `minBusinessExperienceInMonth`, `maxDistanceFromBranch` |
 | Income and credit checks | `maxHouseholdIncome`, `maxFoirPercent`, `maxHouseholdIndebtedness`, `maxNumberOfLenders`, `nomineeRequired`, `groupMembershipRequired`, `creditBureauCheck`, `maxBureauReportValidityInDays` |
+| Eligibility checks BR005 to BR012 | `maxExistingOverdueAmount`, `writtenOffCheck`, `kycVerificationRequired`, `duplicateCustomerCheck`, `residenceVerificationRequired`, `groupRecognitionTestRequired`, `negativeLocationCheck`, `bankAccountVerificationRequired` |
+
+The limits `maxHouseholdIncome` (BR001), `maxFoirPercent` (BR002), `maxHouseholdIndebtedness` (BR003) and `maxNumberOfLenders` (BR004) are also eligibility checks (Hard Stop). The action taken when a check fails is fixed in code per rule, not stored:
+BR005 Reject / Refer; BR006, BR008, BR011 Hard Stop; BR007, BR009, BR010, BR012 Hold. For BR006, BR008 and BR011 a `true` flag means the case is **not permitted**; for BR007, BR009, BR010 and BR012 `true` means the verification must be completed.
+BR010 applies only to JLG and SHG products. `maxExistingOverdueAmount` is null when there is no limit. The columns are added by `Scripts/add-loan-product-eligibility-checks.sql`. These fields are stored only; no application-time evaluation exists yet.
 
 Optional limits (`residenceType`, the `min...InMonth` periods, `maxDistanceFromBranch`, the household and FOIR limits, `maxNumberOfLenders`) are null when there is no limit.
 
 Rules (`SaveLoanProductRules.cs`): `methodology` is required (max 50); applicant ages are 1 to 120 and the maximum cannot be below the minimum;
-co-applicant ages are 0 to 120 with the same min/max rule; `maxFoirPercent` is 0 to 100; amounts, periods and counts cannot be negative;
+co-applicant ages are 0 to 120 with the same min/max rule; `maxFoirPercent` is 0 to 100; `maxExistingOverdueAmount` cannot be negative; amounts, periods and counts cannot be negative;
 `maxBureauReportValidityInDays` must be above 0 when `creditBureauCheck` is on; the product must exist (404 otherwise).
 Existing products start with 0 in the age fields and an empty methodology, so the form asks for them on first save.
+
+### 4.1c Credit assessment
+
+Set up per product from the policy document (parts J, K and L). Read and saved only by `loan-products/{id}/credit-assessment`.
+
+| Route | Purpose |
+| --- | --- |
+| `GET loan-products/{id}/credit-assessment` | Returns `LoanCreditAssessmentResponse`. A product with nothing saved gets the policy defaults (`isDefault = true`). `?defaults=true` returns the defaults even when something is saved (used by "reset to policy values"). |
+| `PUT loan-products/{id}/credit-assessment` | Saves `LoanCreditAssessmentRequest`; the saved setup is made equal to the body. |
+
+| Part | Stored in | Content |
+| --- | --- | --- |
+| J Assessment parameters | `Tbl_LoanProductAssessmentParameter` | 11 parameters, each `R` (Required), `O` (Optional) or `N` (Not required) |
+| K Risk score | `Tbl_LoanProductScoreParameter`, `Tbl_LoanProductScoreBand` | 12 parameters in 3 groups; each answer has its points (out of 50). `Number` parameters keep a `minValue` / `maxValue` range per answer, `Option` parameters named answers |
+| L Loan ceiling | `Tbl_LoanProductCeilingBand` | Grades A to E with score and Equifax ranges, decision, % of household income and loan ceiling; the maximum outstanding loans (`maxOutstandingLimit`) is the same for every grade |
+
+Rules (`SaveLoanCreditAssessment.cs`): codes are capital letters, digits and underscores and must be unique; `requirement` is R, O or N; `inputType` is Number or Option;
+a parameter has 1 to 5 answers with different labels and points from 0 to 100; Number answers need a lowest or highest value (lowest not above highest), Option answers have none;
+risk grades are unique, scores are 0 to 100, Equifax scores 0 to 1000, score ranges cannot overlap; percent of income is 0 to 100; `incomePercent` and `maxLoanCeiling` are given together, or both left empty for a grade that gets no loan (E);
+the product must exist (404 otherwise). A stored minimum of 0 is returned as null (no lower limit).
+
+The tables are created by `Scripts/create-loan-credit-assessment-tables.sql`; `Scripts/credit-assessment-queries.sql` has example queries that join the loan product.
+Only the setup is stored. Scoring a member and working out the loan amount are not built yet.
 
 ### 4.2 Application steps of a product (`LoanWorkflowEndpoints`)
 
@@ -243,6 +288,21 @@ reverse stage must still share a level with a forward stage, otherwise nothing i
 
 ---
 
+### 4.4 Loan purposes and sub purposes (`LoanPurposeEndpoints`)
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET loan-purposes/summary` | Counts of purposes and sub purposes; `inactiveCount` adds inactive purposes and inactive sub purposes together. |
+| `GET loan-purposes/dropdown` | All purposes, ordered by name. |
+| `POST loan-purposes/search` | `searchText`, `isActive`, `skip`, `take` (1 to 100). Newest first. |
+| `POST loan-purposes/save` | Creates (no `id`) or updates a purpose. |
+| `POST loan-sub-purposes/search` | As above, for one `purposeId`. Oldest first. |
+| `POST loan-sub-purposes/save` | Creates or updates a sub purpose. |
+
+Names are required, at most 200 characters, and unique (ignoring case); a sub purpose name is unique within its purpose.
+A duplicate name, an unknown `purposeId` or an unknown `id` currently returns 500 with the reason in `detail` (the handlers use `Result.Fail`). Uniqueness is checked by the handlers only; there is no unique index.
+The tables are `Loan.Tbl_LoanPurpose` and `Loan.Tbl_LoanSubPurpose`.
+
 ## 5. Where things live
 
 | Task | File |
@@ -252,6 +312,8 @@ reverse stage must still share a level with a forward stage, otherwise nothing i
 | Workflow use cases | `QubeFin.Loan.Application/LoanWorkflows/{Commands,Queries,Models}` |
 | Workflow data access | `QubeFin.Loan.Persistence/Repositories/LoanWorkflowRepository.cs` |
 | Product data access | `QubeFin.Loan.Persistence/Repositories/LoanProductRepository.cs` |
+| Credit assessment use cases | `QubeFin.Loan.Application/LoanProducts/{Commands,Queries,Models}` (`GetLoanCreditAssessment.cs`, `SaveLoanCreditAssessment.cs`, `LoanCreditAssessmentRequest.cs`, `LoanCreditAssessmentResponse.cs`, `LoanCreditAssessmentDefaults.cs`) |
+| Credit assessment data access | `QubeFin.Loan.Persistence/Repositories/LoanCreditAssessmentRepository.cs` |
 | DI registration | `*/DependencyInjection.cs` (Application, Persistence, Infrastructure) |
 | Error to HTTP mapping | `Shared/QubeFin.Core/Results/ResultExtensions.cs` |
 | Entities and mappings | `Shared/QubeFin.Persistence/Entities`, `QubeFinDataContext.cs` |

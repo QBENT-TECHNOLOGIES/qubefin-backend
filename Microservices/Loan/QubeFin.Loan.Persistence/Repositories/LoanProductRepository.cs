@@ -27,11 +27,14 @@ public record LoanProductRulesData(
     int MinApplicantAge, int MaxApplicantAge, int MinCoApplicantAge, int MaxCoApplicantAge,
     string? ResidenceType, int? MinResidencePeriodInMonth, int? MinBusinessExperienceInMonth, int? MaxDistanceFromBranch,
     decimal? MaxHouseholdIncome, decimal? MaxFoirPercent, decimal? MaxHouseholdIndebtedness, int? MaxNumberOfLenders,
-    bool NomineeRequired, bool GroupMembershipRequired, bool CreditBureauCheck, int MaxBureauReportValidityInDays);
+    bool NomineeRequired, bool GroupMembershipRequired, bool CreditBureauCheck, int MaxBureauReportValidityInDays,
+    decimal? MaxExistingOverdueAmount, bool WrittenOffCheck, bool KycVerificationRequired, bool DuplicateCustomerCheck,
+    bool ResidenceVerificationRequired, bool GroupRecognitionTestRequired, bool NegativeLocationCheck,
+    bool BankAccountVerificationRequired);
 
 public record LoanProductRules(Guid ProductId, string ProductName, LoanProductRulesData Rules);
 
-public interface ILoanProductRepository
+public interface ILoanProductRepository
 {
     Task<LoanProduct?> GetByIdAsync(Guid id);
     Task<IEnumerable<LoanProduct>> GetAllAsync();
@@ -172,7 +175,10 @@ public class LoanProductRepository(QubeFinDataContext context) : ILoanProductRep
                 p.MinApplicantAge, p.MaxApplicantAge, p.MinCoApplicantAge, p.MaxCoApplicantAge,
                 p.ResidenceType, p.MinResidencePeriodInMonth, p.MinBusinessExperienceInMonth, p.MaxDistanceFromBranch,
                 p.MaxHouseholdIncome, p.MaxFoirPercent, p.MaxHouseholdIndebtedness, p.MaxNumberOfLenders,
-                p.NomineeRequired, p.GroupMembershipRequired, p.CreditBureauCheck, p.MaxBureauReportValidityInDays));
+                p.NomineeRequired, p.GroupMembershipRequired, p.CreditBureauCheck, p.MaxBureauReportValidityInDays,
+                p.MaxExistingOverdueAmount, p.WrittenOffCheck, p.KycVerificationRequired, p.DuplicateCustomerCheck,
+                p.ResidenceVerificationRequired, p.GroupRecognitionTestRequired, p.NegativeLocationCheck,
+                p.BankAccountVerificationRequired));
     }
 
     public async Task<bool> SetRulesAsync(Guid loanProductId, LoanProductRulesData r, Guid userId, CancellationToken cancellationToken = default)
@@ -205,6 +211,14 @@ public class LoanProductRepository(QubeFinDataContext context) : ILoanProductRep
         p.GroupMembershipRequired = r.GroupMembershipRequired;
         p.CreditBureauCheck = r.CreditBureauCheck;
         p.MaxBureauReportValidityInDays = r.MaxBureauReportValidityInDays;
+        p.MaxExistingOverdueAmount = r.MaxExistingOverdueAmount;
+        p.WrittenOffCheck = r.WrittenOffCheck;
+        p.KycVerificationRequired = r.KycVerificationRequired;
+        p.DuplicateCustomerCheck = r.DuplicateCustomerCheck;
+        p.ResidenceVerificationRequired = r.ResidenceVerificationRequired;
+        p.GroupRecognitionTestRequired = r.GroupRecognitionTestRequired;
+        p.NegativeLocationCheck = r.NegativeLocationCheck;
+        p.BankAccountVerificationRequired = r.BankAccountVerificationRequired;
         p.LastModifiedBy = userId;
         p.LastModifiedOn = DateTime.Now;
         return true;

@@ -65,9 +65,9 @@ public partial class TblLoanProduct
 
     public int MaxBureauReportValidityInDays { get; set; }
 
-    public Guid PrincipalGlaccount { get; set; }
+    public Guid? PrincipalGlaccount { get; set; }
 
-    public Guid InterestGlaccount { get; set; }
+    public Guid? InterestGlaccount { get; set; }
 
     public Guid? ProcessingFeesGlaccount { get; set; }
 
@@ -95,5 +95,27 @@ public partial class TblLoanProduct
 
     public DateTime? LastModifiedOn { get; set; }
 
+    public decimal? MaxExistingOverdueAmount { get; set; }
+
+    public bool WrittenOffCheck { get; set; }
+
+    public bool KycVerificationRequired { get; set; }
+
+    public bool DuplicateCustomerCheck { get; set; }
+
+    public bool ResidenceVerificationRequired { get; set; }
+
+    public bool GroupRecognitionTestRequired { get; set; }
+
+    public bool NegativeLocationCheck { get; set; }
+
+    public bool BankAccountVerificationRequired { get; set; }
+
     public virtual TblLoanType LoanType { get; set; } = null!;
+
+    public virtual ICollection<TblLoanProductAssessmentParameter> TblLoanProductAssessmentParameters { get; set; } = new List<TblLoanProductAssessmentParameter>();
+
+    public virtual ICollection<TblLoanProductCeilingBand> TblLoanProductCeilingBands { get; set; } = new List<TblLoanProductCeilingBand>();
+
+    public virtual ICollection<TblLoanProductScoreParameter> TblLoanProductScoreParameters { get; set; } = new List<TblLoanProductScoreParameter>();
 }
