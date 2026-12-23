@@ -288,6 +288,21 @@ reverse stage must still share a level with a forward stage, otherwise nothing i
 
 ---
 
+### 4.4 Loan purposes and sub purposes (`LoanPurposeEndpoints`)
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET loan-purposes/summary` | Counts of purposes and sub purposes; `inactiveCount` adds inactive purposes and inactive sub purposes together. |
+| `GET loan-purposes/dropdown` | All purposes, ordered by name. |
+| `POST loan-purposes/search` | `searchText`, `isActive`, `skip`, `take` (1 to 100). Newest first. |
+| `POST loan-purposes/save` | Creates (no `id`) or updates a purpose. |
+| `POST loan-sub-purposes/search` | As above, for one `purposeId`. Oldest first. |
+| `POST loan-sub-purposes/save` | Creates or updates a sub purpose. |
+
+Names are required, at most 200 characters, and unique (ignoring case); a sub purpose name is unique within its purpose.
+A duplicate name, an unknown `purposeId` or an unknown `id` currently returns 500 with the reason in `detail` (the handlers use `Result.Fail`). Uniqueness is checked by the handlers only; there is no unique index.
+The tables are `Loan.Tbl_LoanPurpose` and `Loan.Tbl_LoanSubPurpose`.
+
 ## 5. Where things live
 
 | Task | File |

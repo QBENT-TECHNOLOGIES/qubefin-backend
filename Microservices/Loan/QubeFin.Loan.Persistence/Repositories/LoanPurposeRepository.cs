@@ -128,7 +128,7 @@ public class LoanPurposeRepository(QubeFinDataContext context) : ILoanPurposeRep
         var totalRecords = await query.CountAsync(cancellationToken);
 
         var results = await query
-            .OrderBy(p => p.CreatedOn)
+            .OrderByDescending(p => p.CreatedOn)
             .ThenBy(p => p.Description)
             .Skip(skip)
             .Take(take)
