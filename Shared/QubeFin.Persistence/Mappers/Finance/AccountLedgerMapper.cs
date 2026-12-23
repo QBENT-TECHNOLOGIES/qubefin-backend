@@ -28,4 +28,24 @@ public static class AccountLedgerMapper
     {
         return entities.Select(e => e.ToDomain());
     }
+
+    public static Entity ToEntity(this AccountLedger domain)
+    {
+        return new Entity
+        {
+            Id = domain.Id,
+            CodeSequence = domain.CodeSequence,
+            Code = domain.Code,
+            Description = domain.Description,
+            Alias = domain.Alias,
+            AccGroupId = domain.AccGroupId,
+            OpeningBalance = domain.OpeningBalance,
+            OpeningDate = domain.OpeningDate,
+            IsSystemDefined = domain.IsSystemDefined,
+            CreatedBy = domain.CreatedBy,
+            CreatedOn = domain.CreatedOn,
+            LastModifiedBy = domain.LastModifiedBy,
+            LastModifiedOn = domain.LastModifiedOn
+        };
+    }
 }

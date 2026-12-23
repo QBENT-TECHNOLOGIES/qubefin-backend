@@ -50,5 +50,60 @@ namespace QubeFin.Persistence.Models.Finance
             LastModifiedBy = lastModifiedBy;
             LastModifiedOn = lastModifiedOn;
         }
+
+        public static AccountLedger Create(
+    int codeSequence,
+    string code,
+    string description,
+    string alias,
+    Guid accGroupId,
+    decimal? openingBalance,
+    DateOnly? openingDate,
+    bool isSystemDefined,
+    Guid createdBy)
+        {
+            return new AccountLedger(
+                Guid.NewGuid(),
+                codeSequence,
+                code.Trim().ToUpperInvariant(),
+                description.Trim(),
+                alias.Trim().ToUpperInvariant(),
+                accGroupId,
+                openingBalance,
+                openingDate,
+                isSystemDefined,
+                createdBy,
+                DateTime.UtcNow,
+                null,
+                null);
+        }
+
+        public static AccountLedger ForUpdate(
+            Guid id,
+            string code,
+            string description,
+            string alias,
+            Guid accGroupId,
+            decimal? openingBalance,
+            DateOnly? openingDate,
+            bool isSystemDefined,
+            Guid modifiedBy)
+        {
+            return new AccountLedger(
+                id,
+                0,
+                code.Trim().ToUpperInvariant(),
+                description.Trim(),
+                alias.Trim().ToUpperInvariant(),
+                accGroupId,
+                openingBalance,
+                openingDate,
+                isSystemDefined,
+                Guid.Empty,
+                default,
+                modifiedBy,
+                DateTime.UtcNow);
+        }
+
     }
 }

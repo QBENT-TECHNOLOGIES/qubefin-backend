@@ -7,5 +7,6 @@ namespace QubeFin.Finance.Application.AccountGroups.Models
         public string Code { get; set; } = string.Empty;
         public Guid AccHeadId { get; set; }
         public Guid? ParentId { get; set; }
+        public bool IsSystemDefined { get; set; }
     }
 }
