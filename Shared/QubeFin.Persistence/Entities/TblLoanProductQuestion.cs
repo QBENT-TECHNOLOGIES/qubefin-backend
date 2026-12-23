@@ -11,8 +11,6 @@ public partial class TblLoanProductQuestion
 
     public Guid PostId { get; set; }
 
-    public virtual TblLoanProduct LoanProduct { get; set; } = null!;
-
     public virtual TblPost Post { get; set; } = null!;
 
     public virtual TblQuestion Question { get; set; } = null!;

@@ -32,6 +32,4 @@ public partial class TblAccountGroup
     public virtual ICollection<TblAccountGroup> InverseParent { get; set; } = new List<TblAccountGroup>();
 
     public virtual TblAccountGroup? Parent { get; set; }
-
-    public virtual ICollection<TblLoanProduct> TblLoanProducts { get; set; } = new List<TblLoanProduct>();
 }

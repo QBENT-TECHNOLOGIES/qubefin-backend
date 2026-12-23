@@ -12,6 +12,4 @@ public partial class TblLoanProductStep
     public Guid ApplicationStepId { get; set; }
 
     public virtual TblApplicationStep ApplicationStep { get; set; } = null!;
-
-    public virtual TblLoanProduct LoanProduct { get; set; } = null!;
 }

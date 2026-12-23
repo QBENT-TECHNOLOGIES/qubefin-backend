@@ -81,6 +81,8 @@ public partial class TblMember
 
     public virtual TblGroup? Group { get; set; }
 
+    public virtual ICollection<TblApplicationBankAccount> TblApplicationBankAccounts { get; set; } = new List<TblApplicationBankAccount>();
+
     public virtual ICollection<TblCoBorrower> TblCoBorrowers { get; set; } = new List<TblCoBorrower>();
 
     public virtual ICollection<TblCreditDatum> TblCreditData { get; set; } = new List<TblCreditDatum>();
@@ -88,6 +90,8 @@ public partial class TblMember
     public virtual ICollection<TblGroupBorrower> TblGroupBorrowers { get; set; } = new List<TblGroupBorrower>();
 
     public virtual ICollection<TblLoanApplication> TblLoanApplications { get; set; } = new List<TblLoanApplication>();
+
+    public virtual ICollection<TblLoanIncomeExpance> TblLoanIncomeExpances { get; set; } = new List<TblLoanIncomeExpance>();
 
     public virtual ICollection<TblMemberAddress> TblMemberAddresses { get; set; } = new List<TblMemberAddress>();
 
