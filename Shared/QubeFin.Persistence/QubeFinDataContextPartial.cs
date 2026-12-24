@@ -43,6 +43,8 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
         modelBuilder.Entity<UserWiseBranchItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<BranchCreditOfficerItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<CreditOfficerGroupItem>().HasNoKey().ToView(null);
+        modelBuilder.Entity<GroupForTransferItem>().HasNoKey().ToView(null);
+        modelBuilder.Entity<GroupTransferRowResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<FieldOfficerResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<JobSearchRowResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<TrackingViewerResult>().HasNoKey().ToView(null);

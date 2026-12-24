@@ -1,16 +1,14 @@
 ﻿using FluentResults;
 using FluentValidation;
 using MediatR;
+using QubeFin.Core.Results;
 using QubeFin.Global.Persistence.Repositories;
 using QubeFin.Persistence;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace QubeFin.Global.Application.OrganizationUnits.Commands;
 
 #region --- COMMAND ---
-public record DesignationInchargeUpdateCommand(Guid DesignationId) : IRequest<Result<string>>;
+public record DesignationInchargeUpdateCommand(Guid DesignationId, Guid UserId) : IRequest<Result<string>>;
 #endregion
 
 #region --- VALIDATION ---
@@ -24,20 +22,23 @@ public class DesignationInchargeUpdateValidator : AbstractValidator<DesignationI
 #endregion
 
 #region --- HANDLER ---
-internal sealed class DesignationInchargeUpdateCommandHandler(IUnitOfWork unitOfWork, IOrganizationUnitRepository organizationUnitRepository) :IRequestHandler<DesignationInchargeUpdateCommand, Result<string>>
+internal sealed class DesignationInchargeUpdateCommandHandler(IUnitOfWork unitOfWork, IOrganizationUnitRepository organizationUnitRepository) : IRequestHandler<DesignationInchargeUpdateCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(DesignationInchargeUpdateCommand request, CancellationToken cancellationToken)
     {
-        try
-        {
-            await organizationUnitRepository.DesignationInchargeUpdateAsync(request.DesignationId);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-            return Result.Ok($"Designation incharge updated successfully.");
-        }
-        catch(Exception ex)
-        {
-            return Result.Fail($"Failed to update incharge: {ex.Message}");
-        }
+        var designation = await organizationUnitRepository.GetDesignationForInchargeAsync(request.DesignationId, cancellationToken);
+
+        if (designation is null) return new RecordNotFoundError("Designation not found.");
+        if (designation.IsIncharge) return new ValidationError("This designation is already marked as incharge.");
+        if (!designation.IsActive) return new ValidationError("Enable this designation first.");
+        if (!designation.HasEmployee) return new ValidationError("A designation without an employee cannot be incharge.");
+
+        var previousIds = await organizationUnitRepository.SetInchargeAsync(request.DesignationId, request.UserId, cancellationToken);
+        var moved = await organizationUnitRepository.ReassignPendingApprovalsAsync(previousIds, request.DesignationId, cancellationToken);
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return Result.Ok($"Designation incharge updated successfully. {moved} pending approval(s) reassigned.");
     }
 }
 #endregion

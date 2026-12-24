@@ -127,7 +127,8 @@ public class OrganizationUnitEndpoints : IEndpoint
 
         app.MapGet("organization-units/incharge-update/{designationId}", async (Guid designationId, ClaimsPrincipal principal, ISender sender) =>
         {
-            var result = await sender.Send(new DesignationInchargeUpdateCommand(designationId));
+            var userId = principal.Identity?.GetUserId() ?? Guid.Empty;
+            var result = await sender.Send(new DesignationInchargeUpdateCommand(designationId, userId));
             return result.ToHttpResult();
         })
         .RequireAuthorization()
