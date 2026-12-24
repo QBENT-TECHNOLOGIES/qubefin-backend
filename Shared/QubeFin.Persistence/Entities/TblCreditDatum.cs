@@ -86,4 +86,6 @@ public partial class TblCreditDatum
     public virtual ICollection<TblLoanApplication> TblLoanApplicationBorrowerCreditData { get; set; } = new List<TblLoanApplication>();
 
     public virtual ICollection<TblLoanApplication> TblLoanApplicationCoBorrowerCreditData { get; set; } = new List<TblLoanApplication>();
+
+    public virtual ICollection<TblLoanIncomeExpance> TblLoanIncomeExpances { get; set; } = new List<TblLoanIncomeExpance>();
 }
