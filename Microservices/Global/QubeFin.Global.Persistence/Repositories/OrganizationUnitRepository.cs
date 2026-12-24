@@ -6,6 +6,8 @@ using QubeFin.Persistence.Models.Global;
 
 namespace QubeFin.Global.Persistence.Repositories;
 
+public record InchargeCandidate(bool IsActive, bool IsIncharge, bool HasEmployee);
+
 public interface IOrganizationUnitRepository
 {
     Task<IEnumerable<OrganizationUnitTree>> GetAllAsync(CancellationToken cancellationToken);
@@ -15,7 +17,9 @@ public interface IOrganizationUnitRepository
     Task<List<OrganizationUnit>> GetAllOrganisationUnit(CancellationToken cancellationToken);
     Task AddDesignationAsync(string name, Guid organizationUnitId, Guid postId, Guid roleId, Guid salaryGradeId, Guid userId);
     Task DesignationStatusUpdateAsync(Guid designationId);
-    Task DesignationInchargeUpdateAsync(Guid designationId);
+    Task<InchargeCandidate?> GetDesignationForInchargeAsync(Guid designationId, CancellationToken cancellationToken);
+    Task<List<Guid>> SetInchargeAsync(Guid designationId, Guid userId, CancellationToken cancellationToken);
+    Task<int> ReassignPendingApprovalsAsync(IReadOnlyCollection<Guid> fromDesignationIds, Guid toDesignationId, CancellationToken cancellationToken);
     Task<int> GetNextCodeValAsync(CancellationToken cancellationToken);
     Task<bool> ExistsByNameAsync(string name, Guid? parentId, Guid? excludedId, CancellationToken cancellationToken);
     Task<bool> IsSelfOrDescendantAsync(Guid candidateParentId, Guid organizationUnitId, CancellationToken cancellationToken);
@@ -24,6 +28,9 @@ public interface IOrganizationUnitRepository
 
 internal class OrganizationUnitRepository(QubeFinDataContext context) : IOrganizationUnitRepository
 {
+    private static readonly string[] ClosedStatuses = ["Approved", "Rejected", "Cancelled"];
+    private static readonly string[] RegularizationCategories = ["ATTENDANCE", "ONDUTY"];
+
     public async Task AddAsync(OrganizationUnit organizationUnit)
     {
         await context.TblOrganizationUnits.AddAsync(organizationUnit.ToEntity());
@@ -164,19 +171,68 @@ internal class OrganizationUnitRepository(QubeFinDataContext context) : IOrganiz
         context.TblDesignations.Update(desigantionEntity);
     }
 
-    public async Task DesignationInchargeUpdateAsync(Guid DesignationId)
+    public Task<InchargeCandidate?> GetDesignationForInchargeAsync(Guid designationId, CancellationToken cancellationToken) =>
+        context.TblDesignations
+            .AsNoTracking()
+            .Where(d => d.Id == designationId)
+            .Select(d => new InchargeCandidate(
+                d.IsActive,
+                d.IsIncharge,
+                d.TblEmployeeDesignations.Any(ed => ed.EffectiveTo == null)))
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<List<Guid>> SetInchargeAsync(Guid designationId, Guid userId, CancellationToken cancellationToken)
     {
-        var designationEntity = await context.TblDesignations.FirstOrDefaultAsync(d => d.Id == DesignationId);
-        if (designationEntity == null)
+        var designation = await context.TblDesignations.FirstAsync(d => d.Id == designationId, cancellationToken);
+        var previous = await context.TblDesignations
+            .Where(d => d.IsIncharge && d.OrganizationUnitId == designation.OrganizationUnitId && d.Id != designationId)
+            .ToListAsync(cancellationToken);
+
+        foreach (var item in previous)
         {
-            throw new InvalidOperationException($"Designation with ID {DesignationId} does not exist.");
+            item.IsIncharge = false;
+            item.LastModifiedBy = userId;
+            item.LastModifiedOn = DateTime.Now;
         }
-        if (designationEntity.IsIncharge)
-        {
-            throw new InvalidOperationException($"This designation is already marked as incharge.");
-        }
-        var existingDeignationIncharge = await context.TblDesignations.FirstOrDefaultAsync(d => d.IsIncharge && d.OrganizationUnitId == designationEntity.OrganizationUnitId);
-        if(existingDeignationIncharge != null) existingDeignationIncharge.IsIncharge = false;
-        designationEntity.IsIncharge = true;
+
+        designation.IsIncharge = true;
+        designation.LastModifiedBy = userId;
+        designation.LastModifiedOn = DateTime.Now;
+
+        return previous.Select(d => d.Id).ToList();
+    }
+
+    public async Task<int> ReassignPendingApprovalsAsync(IReadOnlyCollection<Guid> fromDesignationIds, Guid toDesignationId, CancellationToken cancellationToken)
+    {
+        if (fromDesignationIds.Count == 0) return 0;
+
+        var newHolderIds = context.TblEmployeeDesignations
+            .Where(ed => ed.DesignationId == toDesignationId && ed.EffectiveTo == null)
+            .Select(ed => ed.EmployeeId);
+
+        var pending = await context.TblApprovalRequestEvents
+            .Where(e => !e.IsSubmitted && fromDesignationIds.Contains(e.ReceiverDesignationId))
+            .Where(e =>
+                (e.Category == "LEAVE" && context.TblLeaveRequests.Any(r => r.Id == e.MappingId
+                    && !ClosedStatuses.Contains(r.CurrentStatus) && !newHolderIds.Contains(r.EmployeeId)))
+                || (e.Category == "LEAVE_PRAYER" && context.TblLeavePrayers.Any(r => r.Id == e.MappingId
+                    && !ClosedStatuses.Contains(r.CurrentStatus) && !newHolderIds.Contains(r.EmployeeId)))
+                || (RegularizationCategories.Contains(e.Category) && context.TblAttendanceRegularizations.Any(r => r.Id == e.MappingId
+                    && !ClosedStatuses.Contains(r.CurrentStatus) && !newHolderIds.Contains(r.EmployeeId))))
+            .ToListAsync(cancellationToken);
+
+        foreach (var item in pending)
+            item.ReceiverDesignationId = toDesignationId;
+
+        var requestIds = pending.Select(e => e.MappingId).ToList();
+        var notifications = await context.TblNotifications
+            .Where(n => !n.IsRead && fromDesignationIds.Contains(n.DesignationId)
+                && n.ReferenceId != null && requestIds.Contains(n.ReferenceId.Value))
+            .ToListAsync(cancellationToken);
+
+        foreach (var item in notifications)
+            item.DesignationId = toDesignationId;
+
+        return pending.Count;
     }
 }
