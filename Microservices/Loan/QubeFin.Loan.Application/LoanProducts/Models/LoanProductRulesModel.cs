@@ -33,4 +33,14 @@ public class LoanProductRulesModel
     public bool GroupMembershipRequired { get; set; }
     public bool CreditBureauCheck { get; set; }
     public int MaxBureauReportValidityInDays { get; set; }
+
+    // Eligibility checks (BR005 - BR012)
+    public decimal? MaxExistingOverdueAmount { get; set; }
+    public bool WrittenOffCheck { get; set; }
+    public bool KycVerificationRequired { get; set; }
+    public bool DuplicateCustomerCheck { get; set; }
+    public bool ResidenceVerificationRequired { get; set; }
+    public bool GroupRecognitionTestRequired { get; set; }
+    public bool NegativeLocationCheck { get; set; }
+    public bool BankAccountVerificationRequired { get; set; }
 }

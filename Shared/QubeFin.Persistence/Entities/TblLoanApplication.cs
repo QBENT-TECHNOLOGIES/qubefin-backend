@@ -155,13 +155,13 @@ public partial class TblLoanApplication
 
     public virtual TblMemberAddress? BorrowerAddress { get; set; }
 
-    public virtual TblCreditDatum? BorrowerCreditData { get; set; }
+    public virtual TblCreditBureauReport? BorrowerCreditData { get; set; }
 
     public virtual TblCoBorrower? CoBorrower { get; set; }
 
     public virtual TblMemberAddress? CoBorrowerAddress { get; set; }
 
-    public virtual TblCreditDatum? CoBorrowerCreditData { get; set; }
+    public virtual TblCreditBureauReport? CoBorrowerCreditData { get; set; }
 
     public virtual TblCompanyBankAccount? CompanyAccount { get; set; }
 

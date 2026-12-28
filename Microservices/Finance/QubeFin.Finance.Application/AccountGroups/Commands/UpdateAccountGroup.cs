@@ -39,9 +39,6 @@ internal sealed class UpdateAccountGroupCommandHandler(IAccountGroupRepository r
         if (existing is null)
             return Result.Fail<string>(new RecordNotFoundError("Account group not found."));
 
-        if (existing.IsSystemDefined)
-            return Result.Fail<string>(new ValidationError("System defined account group cannot be modified."));
-
         if (!await repository.AccountHeadExistsAsync(model.AccHeadId, cancellationToken))
             return Result.Fail<string>(new ValidationError("Account head not found."));
 
@@ -54,7 +51,8 @@ internal sealed class UpdateAccountGroupCommandHandler(IAccountGroupRepository r
         if (await repository.CodeExistsAsync(model.Code, model.Id, cancellationToken))
             return Result.Fail<string>(new ValidationError("Account group code already exists."));
 
-        var accountGroup = AccountGroup.ForUpdate(model.Id, model.Name, model.Code, model.AccHeadId, model.ParentId, request.UserId);
+        var accountGroup = AccountGroup.ForUpdate(
+            model.Id, model.Name, model.Code, model.AccHeadId, model.ParentId, request.UserId, model.IsSystemDefined);
 
         await repository.UpdateAsync(accountGroup, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);

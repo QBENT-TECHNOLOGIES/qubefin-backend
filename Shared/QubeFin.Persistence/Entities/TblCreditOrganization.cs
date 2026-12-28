@@ -19,5 +19,5 @@ public partial class TblCreditOrganization
 
     public DateTime? LastModifiedOn { get; set; }
 
-    public virtual ICollection<TblCreditDatum> TblCreditData { get; set; } = new List<TblCreditDatum>();
+    public virtual ICollection<TblCreditBureauReport> TblCreditBureauReports { get; set; } = new List<TblCreditBureauReport>();
 }

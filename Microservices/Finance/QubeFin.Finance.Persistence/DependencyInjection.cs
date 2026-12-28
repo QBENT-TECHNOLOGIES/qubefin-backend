@@ -19,6 +19,7 @@ public static class DependencyInjection
 
         services.AddScoped<IAccountLedgerRepository, AccountLedgerRepository>();
         services.AddScoped<IAccountGroupRepository, AccountGroupRepository>();
+        services.AddScoped<IAccountHeadRepository, AccountHeadRepository>();
         return services;
     }
 }

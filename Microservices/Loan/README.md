@@ -1,19 +1,18 @@
-# QubeFin Loan Service (backend)
+# QubeFin Loan Service (Backend)
 
-The Loan microservice manages **loan products** and their **approval workflow**: the product's basic
-details, which application steps it uses, and which roles (posts) approve it, level by level.
+The Loan microservice manages **loan products** and their **approval workflow**: the product's basic details, which application steps it uses, and which roles (posts) approve it, level by level. It also supports the loan-requirement stage of Business Sourcing.
+
 It is an ASP.NET minimal-API service built with Clean Architecture, MediatR and EF Core.
 
-> Scope today: loan product master data and the approval workflow. Loan applications, disbursement and
-> collection are not part of this service yet (their tables exist in the shared database).
+> **Current scope:** Loan product master data, product configuration, approval workflow, loan purposes/sub-purposes, and Business Sourcing loan requirements. Full loan application processing, approval execution, disbursement and collection are not yet implemented by this service, although related tables exist in the shared database.
 
 ---
 
 ## 1. Solution layout
 
-```
+```text
 Microservices/Loan
-├── QubeFin.Loan.Api             HTTP layer: Program.cs and the endpoint classes
+├── QubeFin.Loan.Api             HTTP layer: Program.cs and endpoint classes
 ├── QubeFin.Loan.Application     Use cases: commands, queries, validators, models
 ├── QubeFin.Loan.Persistence     Repositories and EF Core registration
 └── QubeFin.Loan.Infrastructure  JWT authentication setup
@@ -26,83 +25,91 @@ Host/QubeFin.ServiceDefaults     Shared telemetry, health and resilience default
 Dependency direction: `Api → Application → Persistence → Shared`. `Api` also references `Infrastructure`.
 
 | Project | Key packages |
-| --- | --- |
+|---|---|
 | Api | Microsoft.AspNetCore.OpenApi, Scalar.AspNetCore |
 | Application | MediatR 14, FluentValidation 12 |
 | Infrastructure | Microsoft.AspNetCore.Authentication.JwtBearer |
 | Persistence | EF Core (SQL Server, NetTopologySuite) through `QubeFin.Persistence` |
 
-Target framework: .NET 10.
+**Target framework:** .NET 10.
 
 ---
 
 ## 2. Request pipeline
 
-1. **Endpoint** (`QubeFin.Loan.Api/EndPoints/*.cs`) receives the request. Each class implements `IEndpoint`;
-   `AddEndpoints(assembly)` and `MapEndpoints()` in `Program.cs` register all of them. Every route calls
-   `.RequireAuthorization()` (JWT bearer).
+1. **Endpoint** (`QubeFin.Loan.Api/EndPoints/*.cs`) receives the request. Each class implements `IEndpoint`; `AddEndpoints(assembly)` and `MapEndpoints()` in `Program.cs` register all endpoints. Every route calls `.RequireAuthorization()` (JWT bearer).
 2. The endpoint sends a MediatR **command** (changes data) or **query** (reads data).
-3. `ValidationBehavior<,>` runs the FluentValidation validator for that request. Failures throw
-   `ValidationException`, which `GlobalExceptionHandler` turns into HTTP 400 with an `errors` list.
-4. The **handler** applies the business rules, uses a repository or `QubeFinDataContext`, and saves through
-   `IUnitOfWork`.
+3. `ValidationBehavior<,>` runs the FluentValidation validator for that request. Failures throw `ValidationException`, which `GlobalExceptionHandler` turns into HTTP 400 with an `errors` list.
+4. The **handler** applies business rules, uses a repository or `QubeFinDataContext`, and saves through `IUnitOfWork`.
 5. Handlers return a FluentResults `Result<T>`. `ToHttpResult()` maps it:
 
 | Result | HTTP |
-| --- | --- |
+|---|---|
 | Success with a value | 200 with the value as JSON |
 | `ValidationError` | 400 with the error |
 | `RecordNotFoundError` | 404 |
 | `UnauthorizedError` | 401 |
 | `ForbiddenError` | 403 |
-| any other error | 500 problem details |
+| Any other error | 500 problem details |
 
 Each use case lives in one file with three regions: `COMMAND` / `QUERY`, `VALIDATION`, `HANDLER`.
 
-API documentation is served by the running service: OpenAPI at `/openapi`, Swagger UI and Scalar
-(title "QubeFin Loan API").
+API documentation is served by the running service: OpenAPI at `/openapi`, Swagger UI and Scalar (title **QubeFin Loan API**).
 
 ---
 
 ## 3. Domain model
 
-All tables are in the **`Loan`** schema of the shared SQL Server database.
+All tables are in the **`Loan`** schema of the shared SQL Server database. The model below shows the principal product and workflow relationships; Business Sourcing also uses the loan application tables.
 
-```
+```text
 Tbl_LoanType ──< Tbl_LoanProduct >── Tbl_LoanProductBranch ──> organization unit (branch)
                       │
-                      ├──< Tbl_LoanSettingParameter      interest, amount, tenure parameters (dated)
-                      ├──< Tbl_LoanProductStep >── Tbl_ApplicationStep   steps used by the product
-                      └──< Tbl_LoanWorkflow  (one row per stage)
-                               ├──< Tbl_LoanWorkflowStep >── Tbl_ApplicationStep
-                               ├──< Tbl_LoanWorkflowDocument >── Tbl_ApplicationDocument
-                               └──< Tbl_LoanApplicationWorkflow   (applications that went through the stage)
+                      ├──< Tbl_LoanSettingParameter
+                      ├──< Tbl_LoanProductStep >── Tbl_ApplicationStep
+                      ├──< Tbl_LoanWorkflow
+                      │        ├──< Tbl_LoanWorkflowStep >── Tbl_ApplicationStep
+                      │        ├──< Tbl_LoanWorkflowDocument >── Tbl_ApplicationDocument
+                      │        └──< Tbl_LoanApplicationWorkflow
+                      ├── Tbl_LoanProductAssessmentParameter
+                      ├── Tbl_LoanProductScoreParameter
+                      ├── Tbl_LoanProductScoreBand
+                      └── Tbl_LoanProductCeilingBand
+
+Tbl_LoanPurpose ──< Tbl_LoanSubPurpose
+Tbl_LoanApplication ──> loan requirement captured during Business Sourcing
 ```
 
 | Table | Purpose |
-| --- | --- |
+|---|---|
 | `Tbl_LoanType` | Product category (name, alias, active flag). |
-| `Tbl_LoanProduct` | The product: name, alias, generated code, category, active flag, audit fields. |
+| `Tbl_LoanProduct` | Product name, alias, generated code, category, active flag, audit fields, product rules and ledger IDs. |
 | `Tbl_LoanProductBranch` | Branches (organization units) where the product is offered. |
-| `Tbl_LoanSettingParameter` | Dated parameters: interest rates, calculation method, loan amount range, tenure. |
-| `Tbl_ApplicationStep` | Master list of application screens, with `Category`, `Description` (the step name) and `Sequence`. |
+| `Tbl_LoanSettingParameter` | Dated parameters: interest rates, calculation method, loan amount range and tenure. |
+| `Tbl_ApplicationStep` | Master list of application screens, with `Category`, `Description` (step name) and `Sequence`. |
 | `Tbl_ApplicationDocument` | Master list of documents. |
 | `Tbl_LoanProductStep` | Steps selected for a product. |
-| `Tbl_LoanWorkflow` | One row per approval stage (see below). |
+| `Tbl_LoanWorkflow` | One row per approval stage. |
 | `Tbl_LoanWorkflowStep` | Steps a stage works on, with `IsEditable`. |
 | `Tbl_LoanWorkflowDocument` | Documents a stage handles, with `IsUploadPermission` and `IsMandatory`. |
+| `Tbl_LoanApplicationWorkflow` | Application history/reference to workflow stages. |
+| `Tbl_LoanProductAssessmentParameter` | Part J assessment parameter configuration. |
+| `Tbl_LoanProductScoreParameter` | Part K risk-score parameter configuration. |
+| `Tbl_LoanProductScoreBand` | Part K answer/score bands. |
+| `Tbl_LoanProductCeilingBand` | Part L loan-ceiling grade bands. |
+| `Tbl_LoanPurpose` | Loan purpose master. |
+| `Tbl_LoanSubPurpose` | Sub-purpose master linked to a purpose. |
+| `Tbl_LoanApplication` | Loan requirement/application record created during Business Sourcing. |
 
-### Approval workflow rules
+### 3.1 Approval workflow rules
 
-A stage is one `Tbl_LoanWorkflow` row: `PostId` (the role), `Sequence` (the level), `IsReverse`,
-`IsApprovalAccess`, `IsAutofill`, `WorkflowStatus` (the text shown to users) and `IsActive`.
+A stage is one `Tbl_LoanWorkflow` row: `PostId` (the role), `Sequence` (the level), `IsReverse`, `IsApprovalAccess`, `IsAutofill`, `WorkflowStatus` (text shown to users) and `IsActive`.
 
 - **Level = `Sequence`.** Stages with the same sequence run in parallel.
-- **Reverse stage.** A send-back or correction stage is its own row with `IsReverse = true`. It is not
-  nested under another stage, but it must share the sequence of a forward stage.
+- **Reverse stage.** A send-back or correction stage is its own row with `IsReverse = true`. It is not nested under another stage, but it must share the sequence of a forward stage.
 - **Steps for a stage** must already be selected on the product (`Tbl_LoanProductStep`).
 - **Removing a product step** also removes it from every stage of that product.
-- **Inactive stages** (`IsActive = false`) are ignored by all queries and checks. See delete rules below.
+- **Inactive stages** (`IsActive = false`) are ignored by all queries and checks. See the delete rules below.
 
 ---
 
@@ -113,91 +120,230 @@ Base path: the service is reached through the gateway as `/loan-api/...`. All ro
 ### 4.1 Loan products and types (`LoanProductEndpoints`)
 
 | Method and path | Purpose |
-| --- | --- |
+|---|---|
 | `GET loan-products` | All loan products. |
 | `POST loan-products/search` | Paged, filtered list (name, code, category). Body: `LoanProductSearchParam`. |
 | `GET loan-types` | Active categories (for dropdowns). |
 | `POST loan-types` | Create a category (`name`, `alias`, `isActive`). |
-| `GET loan-products/{id}` | View model: basic details, parameters summary, branches, audit info. |
+| `GET loan-products/{id}` | View model: basic details, parameters summary, branches and audit info. |
 | `GET loan-products/basic-details/{id}` | Basic details for editing. |
-| `POST loan-products` | Create a product (basic details). Returns id, generated code and a message. |
+| `POST loan-products` | Create a product (basic details). Returns ID, generated code and a message. |
 | `PUT loan-products/basic/{id}` | Update basic details. |
-| `GET loan-products/parameters/{id}` | Dated setting parameters (interest, amount, tenure) of the product. |
-| `PUT loan-products/parameters/{id}` | Save the setting parameters. Body: `UpdateLoanSettingParametersRequest { parameters }`. |
-| `GET loan-products/{id}/ledger-mapping` | The 11 general ledgers the product posts to, each with its "Code - Description" (see 4.1a). |
-| `PUT loan-products/{id}/ledger-mapping` | Save the ledger mapping. Same body shape as the GET; only each `ledgerId` is read. |
-| `GET loan-products/{id}/rules` | Repayment, collection and eligibility rules of the product (see 4.1b). |
-| `PUT loan-products/{id}/rules` | Save the rules. Same body shape as the GET. |
+| `GET loan-products/parameters/{id}` | Dated setting parameters (interest, amount and tenure) of the product. |
+| `PUT loan-products/parameters/{id}` | Save setting parameters. Body: `UpdateLoanSettingParametersRequest { parameters }`. |
+| `GET loan-products/{id}/ledger-mapping` | The 11 general ledgers the product posts to, each with its `Code - Description`. |
+| `PUT loan-products/{id}/ledger-mapping` | Save ledger mapping. Same body shape as GET; only each `ledgerId` is read. |
+| `GET loan-products/{id}/rules` | Repayment, collection and eligibility rules of the product. |
+| `PUT loan-products/{id}/rules` | Save the rules. Same body shape as GET. |
+| `GET loan-products/{id}/credit-assessment` | Read Parts J, K and L credit-assessment setup. |
+| `PUT loan-products/{id}/credit-assessment` | Save Parts J, K and L credit-assessment setup. |
 
-Create/update body (`LoanProductBasicRequest`): `name` (max 100), `alias` (max 20), `loanTypeId`,
-`isActive`, `orgUnitIds` (at least one branch).
+Create/update body (`LoanProductBasicRequest`): `name` (max 100), `alias` (max 20), `loanTypeId`, `isActive`, `orgUnitIds` (at least one branch).
 
-Rules on create: the name must be unique; the category must exist; the product code is generated as
-`ALIAS/CATEGORYALIAS/MM/YYYY` (for example `KCC/AGRL/12/2026`) and must be unique.
+Rules on create:
+- Product name must be unique.
+- Category must exist.
+- Product code is generated as `ALIAS/CATEGORYALIAS/MM/YYYY` (for example, `KCC/AGRL/12/2026`) and must be unique.
 
-The product endpoints carry no step or workflow data. Steps and stages are served only by the routes in 4.2 and 4.3;
-the view page loads its workflow panel from `GET loan-products/{id}/workflows`.
+The product endpoints carry no step or workflow data. Steps and stages are served only by the routes in sections 4.5 and 4.6. The view page loads its workflow panel from `GET loan-products/{id}/workflows`.
 
-### 4.1a Ledger mapping
+#### 4.1.1 Parameter versions (Effected From and Effected To)
 
-The product row (`Tbl_LoanProduct`) stores the ledger ids; the ledgers themselves are in `Tbl_AccountLedger` (managed by the
-Finance service). The Loan API only reads and writes the ids and checks that the ledgers exist. There is no account group in this API.
+A tenure (unit plus number, for example, 12 Months) can have several parameter records, each valid from its `effectedFrom` date. These records are versions of that tenure.
 
-| Field in the body | Column | Required |
-| --- | --- | --- |
-| `principalGlAccount` | `PrincipalGLAccount` | yes |
-| `interestGlAccount` | `InterestGLAccount` | yes |
-| `processingFeesGlAccount` | `ProcessingFeesGLAccount` | no |
-| `documentationGlAccount` | `DocumentationGLAccount` | no |
-| `insuranceGlAccount` | `InsuranceGLAccount` | no |
-| `sgstGlAccount` | `SGSTGGLAccount` | no |
-| `cgstGlAccount` | `CGSTGLAccount` | no |
-| `igstGlAccount` | `IGSTGLAccount` | no |
-| `loanWriteOffGlAccount` | `LoanWriteOffGLAccount` | no |
-| `loanRecoveryGlAccount` | `LoanRecoveryGLAccount` | no |
-| `roundoffGlAccount` | `RoundoffGLAccount` | no |
+- `effectedTo` is set by the system, not typed by the user. On save, for each tenure the records are ordered by `effectedFrom`; every record except the latest gets `effectedTo` = the next record's `effectedFrom` minus one day. A client-sent value is kept only when it is earlier than that calculated date.
+- The latest record keeps the `effectedTo` sent with it: empty (ongoing), or an earlier end date when the record was deleted.
+- Two records of the same tenure cannot have the same `effectedFrom` (400).
+- A parameter that has already started (`effectedFrom` is today or earlier) is locked. Only its `effectedTo` can change; any other change returns 400 ("add a new version instead"). It cannot be removed from the request.
+- A new parameter or version cannot start before today, and an upcoming parameter cannot be moved before today.
+- **Delete:** a parameter not yet saved is simply not sent. A saved parameter that already started is sent with `effectedTo` = yesterday, so it stays as history (status Ended). A saved parameter that starts today or later is removed. The last active or upcoming tenure cannot be deleted.
 
-Each field is `{ ledgerId, ledgerName }`. On save only `ledgerId` is used; an empty id clears an optional ledger.
-On read, `ledgerName` ("Code - Description") is filled from the ledger so the dropdown can show it straight away.
+Parameters UI behaviour:
+- One card is shown per tenure, with versions newest first.
+- **Add new version:** copies the latest version; the user chooses the start date (tomorrow by default). The previous version ends the day before automatically.
+- Upcoming versions can be edited or removed. Removing the newest one reopens the version before it when the system had closed it for that version.
+- Active and ended versions are read-only.
+- **Duplicate tenure:** copies the current version's values into a new tenure option (no history); the user sets a different tenure. The same unit and tenure cannot be added twice; a new version must be added to the existing tenure instead.
 
-Rules (`SaveLoanLedgerMapping.cs`): principal and interest are required; every selected ledger must exist; the product
-must exist (404 otherwise). The dropdown data comes from the Finance API: `GET account-ledgers?searchText=&limit=`
-(see `Microservices/Finance/README.md`).
+#### 4.1.2 Ledger mapping
 
-### 4.1b Rules and eligibility
+The product row (`Tbl_LoanProduct`) stores ledger IDs; the ledgers themselves are in `Tbl_AccountLedger` (managed by the Finance service). The Loan API only reads and writes the IDs and checks that the ledgers exist. There is no account group in this API.
 
-The rules are columns of `Tbl_LoanProduct`. They are read and saved only by `loan-products/{id}/rules`; create and the basic-details update do not touch them.
+| Field in body | Column | Required |
+|---|---|---|
+| `principalGlAccount` | `PrincipalGLAccount` | Yes |
+| `interestGlAccount` | `InterestGLAccount` | Yes |
+| `processingFeesGlAccount` | `ProcessingFeesGLAccount` | No |
+| `documentationGlAccount` | `DocumentationGlAccount` | No |
+| `insuranceGlAccount` | `InsuranceGLAccount` | No |
+| `sgstGlAccount` | `SGSTGGLAccount` | No |
+| `cgstGlAccount` | `CGSTGLAccount` | No |
+| `igstGlAccount` | `IGSTGLAccount` | No |
+| `loanWriteOffGlAccount` | `LoanWriteOffGLAccount` | No |
+| `loanRecoveryGlAccount` | `LoanRecoveryGLAccount` | No |
+| `roundoffGlAccount` | `RoundoffGLAccount` | No |
+
+Each field is `{ ledgerId, ledgerName }`. On save only `ledgerId` is used; an empty ID clears an optional ledger. On read, `ledgerName` (`Code - Description`) is filled from the ledger so the dropdown can show it immediately.
+
+Rules (`SaveLoanLedgerMapping.cs`):
+- Principal and interest ledgers are required.
+- Every selected ledger must exist.
+- The product must exist (404 otherwise).
+
+The dropdown data comes from the Finance API: `GET account-ledgers?searchText=&limit=` (see `Microservices/Finance/README.md`).
+
+#### 4.1.3 Product rules and eligibility
+
+Rules are columns of `Tbl_LoanProduct`. They are read and saved only by `loan-products/{id}/rules`; create and basic-details update do not touch them.
 
 | Section | Fields |
-| --- | --- |
+|---|---|
 | Repayment and collection | `methodology`, `topupAllowed`, `moratoriumPeriodInMonth`, `partialCollectionAllowed`, `advanceCollectionAllowed`, `prepaymentCollectionAllowed` |
 | Applicant eligibility | `minApplicantAge`, `maxApplicantAge`, `minCoApplicantAge`, `maxCoApplicantAge`, `residenceType`, `minResidencePeriodInMonth`, `minBusinessExperienceInMonth`, `maxDistanceFromBranch` |
 | Income and credit checks | `maxHouseholdIncome`, `maxFoirPercent`, `maxHouseholdIndebtedness`, `maxNumberOfLenders`, `nomineeRequired`, `groupMembershipRequired`, `creditBureauCheck`, `maxBureauReportValidityInDays` |
+| Eligibility checks BR005–BR012 | `maxExistingOverdueAmount`, `writtenOffCheck`, `kycVerificationRequired`, `duplicateCustomerCheck`, `residenceVerificationRequired`, `groupRecognitionTestRequired`, `negativeLocationCheck`, `bankAccountVerificationRequired` |
 
-Optional limits (`residenceType`, the `min...InMonth` periods, `maxDistanceFromBranch`, the household and FOIR limits, `maxNumberOfLenders`) are null when there is no limit.
+The limits `maxHouseholdIncome` (BR001), `maxFoirPercent` (BR002), `maxHouseholdIndebtedness` (BR003) and `maxNumberOfLenders` (BR004) are also eligibility checks (Hard Stop).
 
-Rules (`SaveLoanProductRules.cs`): `methodology` is required (max 50); applicant ages are 1 to 120 and the maximum cannot be below the minimum;
-co-applicant ages are 0 to 120 with the same min/max rule; `maxFoirPercent` is 0 to 100; amounts, periods and counts cannot be negative;
-`maxBureauReportValidityInDays` must be above 0 when `creditBureauCheck` is on; the product must exist (404 otherwise).
-Existing products start with 0 in the age fields and an empty methodology, so the form asks for them on first save.
+Action taken when a check fails is fixed in code per rule, not stored:
 
-### 4.2 Application steps of a product (`LoanWorkflowEndpoints`)
+| Rule | Failure action / meaning |
+|---|---|
+| BR001–BR004 | Hard Stop |
+| BR005 | Reject / Refer |
+| BR006, BR008, BR011 | Hard Stop; a `true` flag means the case is **not permitted** |
+| BR007, BR009, BR010, BR012 | Hold; a `true` flag means the verification must be completed |
+
+Additional rules:
+- BR010 applies only to JLG and SHG products.
+- `maxExistingOverdueAmount` is null when there is no limit.
+- The columns are added by `Scripts/add-loan-product-eligibility-checks.sql`.
+- These fields are stored only; no application-time evaluation exists yet.
+- Optional limits (`residenceType`, the `min...InMonth` periods, `maxDistanceFromBranch`, household and FOIR limits, and `maxNumberOfLenders`) are null when there is no limit.
+
+Rules (`SaveLoanProductRules.cs`):
+- `methodology` is required (max 50).
+- Applicant ages are 1 to 120; maximum cannot be below minimum.
+- Co-applicant ages are 0 to 120; maximum cannot be below minimum.
+- `maxFoirPercent` is 0 to 100.
+- Amounts, periods and counts cannot be negative.
+- `maxBureauReportValidityInDays` must be above 0 when `creditBureauCheck` is on.
+- Product must exist (404 otherwise).
+
+Existing products start with 0 in age fields and an empty methodology, so the form asks for them on first save.
+
+#### 4.1.4 Credit assessment (Parts J, K and L)
+
+Set up per product from the policy document (Parts J, K and L). It is read and saved only by `loan-products/{id}/credit-assessment`.
+
+| Route | Purpose |
+|---|---|
+| `GET loan-products/{id}/credit-assessment` | Returns `LoanCreditAssessmentResponse`. A product with nothing saved gets policy defaults (`isDefault = true`). `?defaults=true` returns defaults even when something is saved (used by "reset to policy values"). |
+| `PUT loan-products/{id}/credit-assessment` | Saves `LoanCreditAssessmentRequest`; the saved setup is made equal to the body. |
+
+| Part | Stored in | Content |
+|---|---|---|
+| J – Assessment parameters | `Tbl_LoanProductAssessmentParameter` | 11 parameters, each `R` (Required), `O` (Optional) or `N` (Not required). |
+| K – Risk score | `Tbl_LoanProductScoreParameter`, `Tbl_LoanProductScoreBand` | 12 parameters in 3 groups; each answer has points (out of 50). `Number` parameters keep a `minValue` / `maxValue` range per answer; `Option` parameters use named answers. |
+| L – Loan ceiling | `Tbl_LoanProductCeilingBand` | Grades A to E with score and Equifax ranges, decision, percentage of household income and loan ceiling; maximum outstanding loans (`maxOutstandingLimit`) is the same for every grade. |
+
+Rules (`SaveLoanCreditAssessment.cs`):
+- Codes are capital letters, digits and underscores and must be unique.
+- `requirement` is R, O or N.
+- `inputType` is Number or Option.
+- A parameter has 1 to 5 answers with different labels and points from 0 to 100.
+- Number answers need a lowest or highest value (lowest cannot be above highest); Option answers have no numeric range.
+- Risk grades are unique; scores are 0 to 100; Equifax scores are 0 to 1000; score ranges cannot overlap.
+- Percentage of income is 0 to 100.
+- `incomePercent` and `maxLoanCeiling` are supplied together, or both left empty for a grade that gets no loan (E).
+- Product must exist (404 otherwise).
+- A stored minimum of 0 is returned as null (no lower limit).
+
+Database scripts:
+- Tables: `Scripts/create-loan-credit-assessment-tables.sql`.
+- Example queries: `Scripts/credit-assessment-queries.sql`.
+
+Only the setup is stored. Scoring a member and calculating the loan amount are not built yet.
+
+---
+
+### 4.2 Business Sourcing: loan requirement (`LoanApplicationEndpoints`)
+
+Used by the mobile app, step 4 of Business Sourcing. All routes are tagged **Business Sourcing**.
 
 | Method and path | Purpose |
-| --- | --- |
-| `GET loan-products/{id}/application-steps` | Every application step with `isSelect` set for the ones the product uses. |
+|---|---|
+| `GET loan-types/{id}/products` | Active products of a loan type (category). Categories come from `GET loan-types`. |
+| `GET loan-purposes/{id}/sub-purposes` | Active sub-purposes of a purpose. Purposes come from `GET loan-purposes/dropdown`. |
+| `POST loan-applications/requirement` | Saves the requirement. The first save creates `Tbl_LoanApplication` (number `WGLA/yy/000001`; sequence restarts every year). Later saves change it until it is submitted. |
+| `GET loan-applications/requirement/{memberId}` | Returns the member's saved requirement, or null. `isLocked` is true once the application is submitted. |
+
+Save rules:
+- Rate, amount limits and fees come from the product parameters (`loan-products/parameters/{id}`) in force today for the tenure. Tenure is in months; a tenure in years is converted.
+- Caller sends only member, product, purpose, sub-purpose, amount and tenure.
+- Server fills group, branch and designation from the member.
+- Server stores the rate in `ApprovedInterestRate`, tenure in `ApprovedInstallmentPeriod`, and the reducing-balance monthly instalment in `ProposedEmi`.
+- Server stores processing fee, its taxes, documentation charge and `TotalCharges`.
+- Insurance charge is not stored yet.
+
+---
+
+### 4.3 Loan purposes and sub-purposes (`LoanPurposeEndpoints`)
+
+| Method and path | Purpose |
+|---|---|
+| `GET loan-purposes/summary` | Counts of purposes and sub-purposes; `inactiveCount` adds inactive purposes and inactive sub-purposes together. |
+| `GET loan-purposes/dropdown` | All purposes, ordered by name. |
+| `POST loan-purposes/search` | `searchText`, `isActive`, `skip`, `take` (1 to 100). Newest first. |
+| `POST loan-purposes/save` | Creates (no `id`) or updates a purpose. |
+| `POST loan-sub-purposes/search` | As above, for one `purposeId`. Oldest first. |
+| `POST loan-sub-purposes/save` | Creates or updates a sub-purpose. |
+
+Rules:
+- Names are required and at most 200 characters.
+- Purpose names are unique ignoring case.
+- A sub-purpose name is unique within its purpose.
+- A duplicate name, unknown `purposeId` or unknown `id` currently returns 500 with the reason in `detail` (the handlers use `Result.Fail`).
+- Uniqueness is checked by handlers only; there is no unique index.
+
+Tables: `Loan.Tbl_LoanPurpose` and `Loan.Tbl_LoanSubPurpose`.
+
+---
+
+### 4.4 Application steps of a product (`LoanWorkflowEndpoints`)
+
+| Method and path | Purpose |
+|---|---|
+| `GET loan-products/{id}/application-steps` | Every application step, with `isSelect` set for steps used by the product. |
 | `PUT loan-products/{id}/application-steps` | Replace the product's selected steps. |
 
-Body of the PUT is the same shape the GET returns (`LoanProductStepModel`):
-`{ loanProductId, loanProductName, applicationSteps: [{ id, stepName, category, isSelect, ... }] }`.
+The PUT body has the same shape as the GET response (`LoanProductStepModel`):
+
+```json
+{
+  "loanProductId": "<guid>",
+  "loanProductName": "Example product",
+  "applicationSteps": [
+    {
+      "id": "<stepId>",
+      "stepName": "Applicant Details",
+      "category": "Applicant",
+      "isSelect": true
+    }
+  ]
+}
+```
+
 Only items with `isSelect = true` are kept. Unselected steps are removed from the product and from its stages.
 
-### 4.3 Approval workflow
+---
+
+### 4.5 Approval workflow
 
 | Method and path | Purpose |
-| --- | --- |
+|---|---|
 | `GET loan-products/{id}/workflows` | Active stages ordered by level, with step and document counts. |
-| `GET loan-products/{id}/workflows/steps?workflowId=` | The product's steps flagged with the ones selected for that stage (omit `workflowId` for a new stage). |
+| `GET loan-products/{id}/workflows/steps?workflowId=` | Product steps flagged with the ones selected for that stage (omit `workflowId` for a new stage). |
 | `GET loan-products/{id}/workflows/documents?workflowId=` | All documents flagged for that stage. |
 | `GET loan-products/{id}/workflows/{workflowId}` | One stage. |
 | `POST loan-products/{id}/workflows` | Create a stage. |
@@ -217,66 +363,65 @@ Save body (`SaveLoanWorkflowRequest.LoanWorkflow`):
   "isApprovalAccess": true,
   "isAutofill": false,
   "workflowStatus": "Data checking by CM",
-  "postSteps":        [ { "id": "<stepId>", "isSelect": true, "isEditable": true } ],
+  "postSteps": [
+    { "id": "<stepId>", "isSelect": true, "isEditable": true }
+  ],
   "postReverseSteps": [],
-  "postDocuments":    [ { "documentId": "<docId>", "isSelect": true, "isUploadPermission": true, "isMandatory": true } ]
+  "postDocuments": [
+    {
+      "documentId": "<docId>",
+      "isSelect": true,
+      "isUploadPermission": true,
+      "isMandatory": true
+    }
+  ]
 }
 ```
 
 Save rules (`SaveLoanWorkflow.cs`):
 - `postId`, `sequence` (greater than 0) and `workflowStatus` (up to 100 characters) are required.
-- The post, the product, the selected steps (must belong to the product) and the documents must exist.
-- For a reverse stage the steps are read from `postReverseSteps`, otherwise from `postSteps`. Both are stored in
-  `Tbl_LoanWorkflowStep`.
+- The post, product, selected steps (which must belong to the product) and documents must exist.
+- For a reverse stage, steps are read from `postReverseSteps`; otherwise they are read from `postSteps`. Both are stored in `Tbl_LoanWorkflowStep`.
 - A reverse stage is refused if no forward stage exists at its level.
 - When a lone forward stage moves to another level, the reverse stages of its old level move with it.
-- Saving replaces all steps and documents of the stage. New stages are created with `IsActive = true`.
+- Saving replaces all steps and documents of the stage.
+- New stages are created with `IsActive = true`.
 
 Delete rules (`DeleteLoanWorkflow.cs`):
 - The last forward stage of a level cannot be deleted while reverse stages still sit on that level.
-- A stage used by loan applications (`Tbl_LoanApplicationWorkflow`) is **deactivated** (`IsActive = false`); its steps
-  and documents stay for history.
+- A stage used by loan applications (`Tbl_LoanApplicationWorkflow`) is **deactivated** (`IsActive = false`); its steps and documents stay for history.
 - An unused stage is **deleted** from the database together with its steps and documents.
 
-Reorder rules (`ReorderLoanWorkflows.cs`): every listed stage must belong to the product, and after the change each
-reverse stage must still share a level with a forward stage, otherwise nothing is saved.
+Reorder rules (`ReorderLoanWorkflows.cs`):
+- Every listed stage must belong to the product.
+- After the change, every reverse stage must still share a level with a forward stage; otherwise nothing is saved.
 
 ---
 
-### 4.4 Business Sourcing: loan requirement (`LoanApplicationEndpoints`)
-Used by the mobile app, step 4 of Business Sourcing. All routes are tagged "Business Sourcing".
-
-| Route | Purpose |
-|---|---|
-| `GET loan-types/{id}/products` | Active products of a loan type (category). The categories come from `GET loan-types`. |
-| `GET loan-purposes/{id}/sub-purposes` | Active sub purposes of a purpose. The purposes come from `GET loan-purposes/dropdown`. |
-| `POST loan-applications/requirement` | Saves the requirement. The first save creates the `Tbl_LoanApplication` (number `WGLA/yy/000001`, the sequence restarts every year); later saves change it until it is submitted. |
-| `GET loan-applications/requirement/{memberId}` | The member's saved requirement, or null. `isLocked` is true once the application is submitted. |
-
-Save rules: the rate, amount limits and fees come from the product's parameters (`loan-products/parameters/{id}`) in force today
-for the tenure (months; a tenure in years is converted). The caller sends only member, product, purpose, sub purpose, amount and
-tenure. The server fills group, branch and designation from the member, and stores the rate in `ApprovedInterestRate`, the tenure in
-`ApprovedInstallmentPeriod`, the instalment (reducing balance, monthly) in `ProposedEmi`, and the processing fee, its taxes, the
-documentation charge and `TotalCharges`. The insurance charge is not stored yet.
-
 ## 5. Where things live
 
-| Task | File |
-| --- | --- |
+| Task | File / location |
+|---|---|
 | Add or change a route | `QubeFin.Loan.Api/EndPoints/*.cs` |
-| Product use cases | `QubeFin.Loan.Application/LoanProducts/{Commands,Queries,Models}` (ledger mapping: `GetLoanLedgerMapping.cs`, `SaveLoanLedgerMapping.cs`; rules: `GetLoanProductRules.cs`, `SaveLoanProductRules.cs`) |
+| Product use cases | `QubeFin.Loan.Application/LoanProducts/{Commands,Queries,Models}` |
+| Ledger mapping use cases | `GetLoanLedgerMapping.cs`, `SaveLoanLedgerMapping.cs` |
+| Product rules use cases | `GetLoanProductRules.cs`, `SaveLoanProductRules.cs` |
+| Credit assessment use cases | `GetLoanCreditAssessment.cs`, `SaveLoanCreditAssessment.cs`, `LoanCreditAssessmentRequest.cs`, `LoanCreditAssessmentResponse.cs`, `LoanCreditAssessmentDefaults.cs` |
 | Workflow use cases | `QubeFin.Loan.Application/LoanWorkflows/{Commands,Queries,Models}` |
 | Workflow data access | `QubeFin.Loan.Persistence/Repositories/LoanWorkflowRepository.cs` |
 | Product data access | `QubeFin.Loan.Persistence/Repositories/LoanProductRepository.cs` |
+| Credit assessment data access | `QubeFin.Loan.Persistence/Repositories/LoanCreditAssessmentRepository.cs` |
 | DI registration | `*/DependencyInjection.cs` (Application, Persistence, Infrastructure) |
-| Error to HTTP mapping | `Shared/QubeFin.Core/Results/ResultExtensions.cs` |
+| Error-to-HTTP mapping | `Shared/QubeFin.Core/Results/ResultExtensions.cs` |
 | Entities and mappings | `Shared/QubeFin.Persistence/Entities`, `QubeFinDataContext.cs` |
+| Eligibility-check columns | `Scripts/add-loan-product-eligibility-checks.sql` |
+| Credit-assessment tables | `Scripts/create-loan-credit-assessment-tables.sql` |
+| Credit-assessment example queries | `Scripts/credit-assessment-queries.sql` |
 
 ### Adding a new use case
 
-1. Create `Commands/MyThing.cs` (or `Queries/`) with the request record, a validator and a handler, using the
-   same three regions as the existing files.
-2. Add a repository method if the data access is reusable, and register new repositories in `Persistence/DependencyInjection.cs`.
+1. Create `Commands/MyThing.cs` (or `Queries/`) with the request record, a validator and a handler, using the same three regions as existing files.
+2. Add a repository method if data access is reusable, and register new repositories in `Persistence/DependencyInjection.cs`.
 3. Add the route to an `IEndpoint` class with `.WithSummary`, `.WithTags` and `.RequireAuthorization()`.
 4. Return `ValidationError` / `RecordNotFoundError` from the handler instead of throwing for expected failures.
 
@@ -284,44 +429,71 @@ documentation charge and `TotalCharges`. The insurance charge is not stored yet.
 
 ## 6. Running locally
 
-- The service runs under the Aspire host (`Host/QubeFin.AppHost`), or on its own:
-  `dotnet run --project Microservices/Loan/QubeFin.Loan.Api`.
-- Configuration comes from the service's `appsettings*.json` or user secrets: the `DataConnection` connection string
-  and the `JwtSettings` section. Do not commit real credentials.
-- Stop the running API before rebuilding. A running instance locks the project DLLs (`MSB3021`/`MSB3027` errors).
+- Run under the Aspire host (`Host/QubeFin.AppHost`), or independently:
+
+  ```bash
+  dotnet run --project Microservices/Loan/QubeFin.Loan.Api
+  ```
+
+- Configuration comes from the service's `appsettings*.json` or user secrets: the `DataConnection` connection string and `JwtSettings` section. Do not commit real credentials.
+- Stop the running API before rebuilding. A running instance can lock project DLLs and cause `MSB3021` / `MSB3027` errors.
 
 ### Updating the EF Core model after a database change
 
-Run the scaffold from the **Package Manager Console** with the startup project set to `QubeFin.Auth.Api` (the only
-project that references the EF Design/Tools packages) and the default project set to `Shared/QubeFin.Persistence`,
-and make sure no API is running. Entities and `QubeFinDataContext.cs` are regenerated, so review the diff and
-re-apply any manual edits.
+Run scaffolding from the **Package Manager Console** with:
+- Startup project: `QubeFin.Auth.Api` (the project that references EF Design/Tools packages).
+- Default project: `Shared/QubeFin.Persistence`.
+- Ensure no API is running.
+
+Entities and `QubeFinDataContext.cs` are regenerated. Review the diff and re-apply any manual edits.
 
 ---
 
-## 7. Known gaps and notes
+## 7. Known gaps, caveats and notes
 
-- No role-based permission checks on workflow endpoints: any signed-in user can change a product's workflow.
-- Workflow tables have no created/modified-by columns, so changes are not audited.
-- Editing a stage that applications already use is allowed and affects in-flight applications.
-- Levels can have gaps (for example 1, 2, 9) after deletes; reordering renumbers them.
-- Stages that were created before the `IsActive` filter was added may be stored with `IsActive = 0` and then
-  disappear. Fix with:
+- No role-based permission checks exist on workflow endpoints: any signed-in user can change a product's workflow.
+- Workflow tables have no created/modified-by columns, so workflow changes are not audited.
+- Editing a stage already used by applications is allowed and affects in-flight applications.
+- Levels can have gaps (for example, 1, 2, 9) after deletes; reordering renumbers them.
+- Stages created before the `IsActive` filter was added may be stored with `IsActive = 0` and disappear. Before applying the following repair, check that none of the stages was intentionally inactive:
 
   ```sql
-  UPDATE Loan.Tbl_LoanWorkflow SET IsActive = 1 WHERE LoanProductId = '<product id>';
+  UPDATE Loan.Tbl_LoanWorkflow
+  SET IsActive = 1
+  WHERE LoanProductId = '<product id>';
   ```
 
-  Check first that none of those stages was meant to be inactive.
-- **API usage audit (checked against the Angular app):**
-  - The parameters routes (`loan-products/parameters/{id}`) exist and are used by the Parameters tab.
-  - Application steps are served only by `loan-products/{id}/application-steps` (4.2). The older
-    `loan-products/steps/{id}` routes were removed as duplicates; step and workflow routes do not belong in `LoanProductEndpoints`.
-  - Not used by the app: `GET loan-products` (the list uses `POST loan-products/search`),
-    `GET loan-products/{id}/workflows/{workflowId}` (the stage dialog uses the list and the steps/documents routes)
-    and `GET application-documents` (documents come from `.../workflows/documents`). They are harmless but can be removed.
-  - Overlap: `GET loan-products/{id}` (view) and `GET loan-products/basic-details/{id}` (edit) return similar basic
-    data for different screens; keep both or merge later.
-- There are no automated tests for the loan handlers yet. Good first targets: save-workflow level rules, delete
-  (used vs unused) and reorder.
-- See `LOAN_PRODUCT_REVIEW.md` in the repository root for the latest review, test results and suggestions.
+### API usage audit (checked against the Angular app)
+
+- Parameter routes (`loan-products/parameters/{id}`) exist and are used by the Parameters tab.
+- Application steps are served only by `loan-products/{id}/application-steps`. Older `loan-products/steps/{id}` routes were removed as duplicates; step and workflow routes do not belong in `LoanProductEndpoints`.
+- Not used by the app:
+  - `GET loan-products` (the list uses `POST loan-products/search`).
+  - `GET loan-products/{id}/workflows/{workflowId}` (the stage dialog uses the list and steps/documents routes).
+  - `GET application-documents` (documents come from `.../workflows/documents`).
+
+  These endpoints are harmless but can be removed if no other client depends on them.
+- `GET loan-products/{id}` (view) and `GET loan-products/basic-details/{id}` (edit) return similar basic data for different screens. Keep both or consider merging later.
+
+### Testing gaps
+
+There are no automated tests for the loan handlers yet. Good first targets:
+1. Save-workflow level rules.
+2. Workflow deletion (used vs. unused stages).
+3. Workflow reorder validation.
+4. Parameter versioning and date-boundary rules.
+5. Product eligibility and credit-assessment validation.
+6. Business Sourcing loan-requirement save/update and lock behaviour.
+
+See `LOAN_PRODUCT_REVIEW.md` in the repository root for the latest review, test results and suggestions.
+
+---
+
+## 8. Scope boundaries
+
+The following capabilities are configured or partially supported, but should not be mistaken for completed runtime business processes:
+
+- Product rules and BR001–BR012 eligibility settings are stored; application-time rule evaluation is not implemented yet.
+- Credit-assessment Parts J, K and L are stored; member scoring and loan-ceiling calculation are not implemented yet.
+- Business Sourcing captures the loan requirement and calculates the proposed EMI/charges as described above; the complete loan application approval, disbursement and collection lifecycle is outside the current service scope.
+- The insurance charge is not stored by the current loan-requirement save flow.

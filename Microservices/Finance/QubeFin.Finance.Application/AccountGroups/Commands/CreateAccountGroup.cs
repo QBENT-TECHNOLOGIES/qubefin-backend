@@ -44,7 +44,8 @@ internal sealed class CreateAccountGroupCommandHandler(IAccountGroupRepository r
             return Result.Fail<string>(new ValidationError("Account group code already exists."));
 
         var codeSequence = await repository.GetNextCodeSequenceAsync(cancellationToken);
-        var accountGroup = AccountGroup.Create(model.Name, codeSequence, model.Code, model.AccHeadId, model.ParentId, request.UserId);
+        var accountGroup = AccountGroup.Create(
+            model.Name, codeSequence, model.Code, model.AccHeadId, model.ParentId, request.UserId, model.IsSystemDefined);
 
         await repository.AddAsync(accountGroup, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
