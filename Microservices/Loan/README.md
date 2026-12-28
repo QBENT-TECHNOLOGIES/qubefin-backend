@@ -243,6 +243,22 @@ reverse stage must still share a level with a forward stage, otherwise nothing i
 
 ---
 
+### 4.4 Business Sourcing: loan requirement (`LoanApplicationEndpoints`)
+Used by the mobile app, step 4 of Business Sourcing. All routes are tagged "Business Sourcing".
+
+| Route | Purpose |
+|---|---|
+| `GET loan-types/{id}/products` | Active products of a loan type (category). The categories come from `GET loan-types`. |
+| `GET loan-purposes/{id}/sub-purposes` | Active sub purposes of a purpose. The purposes come from `GET loan-purposes/dropdown`. |
+| `POST loan-applications/requirement` | Saves the requirement. The first save creates the `Tbl_LoanApplication` (number `WGLA/yy/000001`, the sequence restarts every year); later saves change it until it is submitted. |
+| `GET loan-applications/requirement/{memberId}` | The member's saved requirement, or null. `isLocked` is true once the application is submitted. |
+
+Save rules: the rate, amount limits and fees come from the product's parameters (`loan-products/parameters/{id}`) in force today
+for the tenure (months; a tenure in years is converted). The caller sends only member, product, purpose, sub purpose, amount and
+tenure. The server fills group, branch and designation from the member, and stores the rate in `ApprovedInterestRate`, the tenure in
+`ApprovedInstallmentPeriod`, the instalment (reducing balance, monthly) in `ProposedEmi`, and the processing fee, its taxes, the
+documentation charge and `TotalCharges`. The insurance charge is not stored yet.
+
 ## 5. Where things live
 
 | Task | File |

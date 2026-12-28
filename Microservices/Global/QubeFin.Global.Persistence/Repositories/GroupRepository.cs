@@ -28,7 +28,7 @@ namespace QubeFin.Global.Persistence.Repositories
         Task<Geometry?> GetGroupSurveyLocationAsync(Guid surveyId, CancellationToken cancellationToken);
         Task<List<TblGroupBorrower>> GetBorrowersOfSurveyAsync(Guid surveyId, List<Guid> borrowerIds, CancellationToken cancellationToken);
         // The Group List page, from [Global].[USP_SearchGroups]
-        Task<List<GroupSearchRowResult>> SearchAsync(ListScope scope, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken);
+        Task<List<GroupSearchRowResult>> SearchAsync(Guid userId, Guid employeeId, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, Guid? creditOfficerId, Guid? groupId, CancellationToken cancellationToken);
         Task<GetCoWiseMemberGroupSummaryResponse> GetCoWiseMemberGroupSummary(Guid employeeId);
     }
 
@@ -40,11 +40,9 @@ namespace QubeFin.Global.Persistence.Repositories
     // Group Master data access. The branch of a group is found from Tbl_Group.BranchCode = the branch organization unit code.
     public class GroupRepository(QubeFinDataContext context) : IGroupRepository
     {
-        public async Task<List<GroupSearchRowResult>> SearchAsync(ListScope scope, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken)
+        public async Task<List<GroupSearchRowResult>> SearchAsync(Guid userId, Guid employeeId, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, Guid? creditOfficerId, Guid? groupId, CancellationToken cancellationToken)
         {
-            var branchCodes = string.Join(',', scope.BranchCodes);
-            var designationIds = string.Join(',', scope.OwnDesignationIds);
-            return await context.SP_SearchGroups(scope.SeesAll, branchCodes, designationIds, searchText, status, sortOn, sortDirection, pageIndex, pageSize, cancellationToken);
+            return await context.SP_SearchGroups(userId, employeeId, searchText, status, sortOn, sortDirection, pageIndex, pageSize, creditOfficerId, groupId, cancellationToken);
         }
 
         public async Task<TblGroup?> GetByIdAsync(Guid id)

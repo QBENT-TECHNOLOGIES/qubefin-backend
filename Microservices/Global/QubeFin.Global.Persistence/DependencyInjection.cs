@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<IMemberRepository, MemberRepository>();
         services.AddScoped<IMobileOtpRepository, MobileOtpRepository>();
         services.AddScoped<IListScopeRepository, ListScopeRepository>();
+        services.AddScoped<ISourcingRepository, SourcingRepository>();
         services.AddScoped<ICgtRepository, CgtRepository>();
         services.AddScoped<IGrtRepository, GrtRepository>();
         services.AddScoped<IMobilizationRepository, MobilizationRepository>();

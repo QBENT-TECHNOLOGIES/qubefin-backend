@@ -123,11 +123,11 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
             .FromSqlInterpolated($"[Payroll].[USP_GetEmployeePayslip] @EmployeeId = {employeeId}")
             .ToListAsync();
     }
-    // Business Sourcing lists: the scope CSVs hold the branch codes / designation ids the user may see (SeesAll = Head Office / super admin)
-    public async Task<List<GroupSearchRowResult>> SP_SearchGroups(bool seesAll, string? branchCodes, string? designationIds, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken = default)
+    // Business Sourcing lists: the procedure works out what the user may see (Head Office / super admin = all, others = their branches and designations)
+    public async Task<List<GroupSearchRowResult>> SP_SearchGroups(Guid userId, Guid employeeId, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, Guid? creditOfficerId = null, Guid? groupId = null, CancellationToken cancellationToken = default)
     {
         return await Set<GroupSearchRowResult>()
-            .FromSqlInterpolated($"[Global].[USP_SearchGroups] @SeesAll = {seesAll}, @BranchCodes = {branchCodes}, @DesignationIds = {designationIds}, @SearchText = {searchText}, @Status = {status}, @SortOn = {sortOn}, @SortDirection = {sortDirection}, @PageIndex = {pageIndex}, @PageSize = {pageSize}")
+            .FromSqlInterpolated($"[Global].[USP_SearchGroups] @UserId = {userId}, @EmployeeId = {employeeId}, @SearchText = {searchText}, @Status = {status}, @SortOn = {sortOn}, @SortDirection = {sortDirection}, @PageIndex = {pageIndex}, @PageSize = {pageSize}, @CreditOfficerId = {creditOfficerId}, @GroupId = {groupId}")
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }

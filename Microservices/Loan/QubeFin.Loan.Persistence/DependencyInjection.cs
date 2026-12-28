@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<ILoanProductRepository, LoanProductRepository>();
         services.AddScoped<ILoanWorkflowRepository, LoanWorkflowRepository>();
         services.AddScoped<ILoanPurposeRepository, LoanPurposeRepository>();
+        services.AddScoped<ILoanApplicationRepository, LoanApplicationRepository>();
         return services;
     }
 }
