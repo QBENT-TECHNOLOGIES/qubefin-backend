@@ -84,8 +84,12 @@ namespace QubeFin.Report.Api.Endpoints
             #endregion
 
             #region NPOI REPORTS
+
             app.MapGet("/generate-geotag-report/{kind}", [Authorize] async (string kind, ClaimsPrincipal principal, ISender sender) =>
             {
+                if (principal.Identity is null)
+                    return Results.Forbid();
+
                 var spName = kind switch
                 {
                     "Branch" => "Tracking.USP_ExportBranchGeoTags",
@@ -94,23 +98,32 @@ namespace QubeFin.Report.Api.Endpoints
                     "EmployeeHome" => "Tracking.USP_ExportEmployeeGeoTags",
                     _ => null
                 };
-                if (spName is null) return Results.BadRequest("Invalid kind.");
 
-                var parameters = new Dictionary<string, object?>();
+                if (spName is null)
+                    return Results.BadRequest($"Invalid geo-tag report kind: {kind}");
+
+                var parameters = new Dictionary<string, object?>
+                {
+                    ["@UserId"] = principal.Identity.GetUserId()
+                };
+
                 if (spName == "Tracking.USP_ExportMemberGeoTags")
                     parameters["@Kind"] = kind;
 
                 var result = await sender.Send(new GenerateNPOIReportsCommand(
-                    spName,
-                    parameters,
-                    "Geo Tag Report",
-                    $"{kind}",
-                    false,
-                    Guid.Empty));
+                        spName,
+                        parameters,
+                        "Geo Tag Report",
+                        $"{kind}",
+                        false,
+                        Guid.Empty
+                 ));
 
-                if (result.IsFailed) return result.ToHttpResult();
+                if (result.IsFailed)
+                    return result.ToHttpResult();
 
                 var file = result.Value;
+
                 return Results.File(file.FileStream, file.ContentType, $"Geo_Tag_Report_{kind}.xlsx");
             }).WithSummary("Generate Geo Tag Report.");
 
