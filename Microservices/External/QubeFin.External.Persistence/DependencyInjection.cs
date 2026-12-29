@@ -24,6 +24,7 @@ public static class DependencyInjection
     public static IServiceCollection AddExternalRepositories(this IServiceCollection services)
     {
         services.AddScoped<IVerificationRepository, VerificationRepository>();
+        services.AddScoped<ICreditBureauRepository, CreditBureauRepository>();
         services.AddSingleton<IAwsFileStorage, AwsFileStorage>();
         return services;
     }

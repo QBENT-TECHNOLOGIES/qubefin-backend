@@ -288,6 +288,23 @@ Save rules:
 
 ---
 
+#### Business Sourcing: income & expense, step 5 (`IncomeExpenseEndpoints`)
+
+| Method and path | Purpose |
+|---|---|
+| `POST loan-applications/income-expense` | Saves the member's income & expense into `Tbl_LoanIncomeExpance` (one active row per application; later saves change it until the application is submitted). Needs the loan requirement (step 4). |
+| `GET loan-applications/income-expense/{memberId}` | Returns the saved row with the calculated values, or null. Read through `[Loan].[USP_GetIncomeExpense]` (script: `Docs/BusinessSourcing/USP_GetIncomeExpense.sql`). `isLocked` is true once submitted. |
+
+Rules: income and expense heads are monthly, the five irregular expenses are yearly. The server calculates (all in `SaveIncomeExpense.cs`, so the rules can be changed in one place):
+- monthly expense = regular expenses + irregular expenses / 12; yearly income and expenditure, yearly and monthly surplus from these;
+- existing obligation = `existingMonthlyObligation` if sent, else the instalments of the credit report linked to the application, else 0; proposed instalment = the application's `ProposedEmi`;
+- net monthly surplus = monthly surplus - existing - proposed; FOIR % = (existing + proposed) / monthly income x 100;
+- eligible amount = the loan amount whose reducing-balance instalment equals (monthly income x product `MaxFoirPercent` / 100 - existing), at the requirement's rate and tenure; null when the product has no max FOIR.
+
+The scoring columns of the table (nature of income, stress answers, hard stop ...) are not used yet.
+
+---
+
 ### 4.3 Loan purposes and sub-purposes (`LoanPurposeEndpoints`)
 
 | Method and path | Purpose |

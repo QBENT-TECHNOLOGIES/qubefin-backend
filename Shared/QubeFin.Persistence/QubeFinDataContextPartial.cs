@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using QubeFin.Persistence.Models.App;
 using QubeFin.Persistence.Models.Global;
 using QubeFin.Persistence.Models.Hrms;
+using QubeFin.Persistence.Models.Loan;
 using QubeFin.Persistence.Models.External;
 using QubeFin.Persistence.Models.Tracking;
 
@@ -17,6 +18,8 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<VerificationTransactionResult>().HasNoKey().ToView(null);
+        modelBuilder.Entity<IncomeExpenseResult>().HasNoKey().ToView(null);
+        modelBuilder.Entity<CreditCheckResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<MenuHierarchyItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<AdministrativeHierarchyItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<OrganizationUnitHierarchyItem>().HasNoKey().ToView(null);
@@ -137,6 +140,22 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
             .FromSqlInterpolated($"[Global].[USP_SearchMembers] @SeesAll = {seesAll}, @BranchCodes = {branchCodes}, @DesignationIds = {designationIds}, @BranchCode = {branchCode}, @GroupId = {groupId}, @SearchText = {searchText}, @SortOn = {sortOn}, @SortDirection = {sortDirection}, @PageIndex = {pageIndex}, @PageSize = {pageSize}")
             .AsNoTracking()
             .ToListAsync(cancellationToken);
+    }
+    public async Task<CreditCheckResult?> SP_GetCreditCheck(Guid memberId, CancellationToken cancellationToken = default)
+    {
+        return (await Set<CreditCheckResult>()
+            .FromSqlInterpolated($"[Global].[USP_GetCreditCheck] @MemberId = {memberId}")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken))
+            .FirstOrDefault();
+    }
+    public async Task<IncomeExpenseResult?> SP_GetIncomeExpense(Guid memberId, CancellationToken cancellationToken = default)
+    {
+        return (await Set<IncomeExpenseResult>()
+            .FromSqlInterpolated($"[Loan].[USP_GetIncomeExpense] @MemberId = {memberId}")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken))
+            .FirstOrDefault();
     }
     public async Task<List<TrackingViewerResult>> SP_GetTrackingViewer(Guid userId, CancellationToken cancellationToken = default)
     {
