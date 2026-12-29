@@ -18,6 +18,7 @@ public interface IEmployeeRepository
     Task AddAsync(Employee employee);
     Task UpdateAsync(Employee employee);
     Task<Employee?> GetEmloyeeOrganization(Guid id);
+    Task<EmployeeHierarchySource> GetHierarchySourceAsync(CancellationToken cancellationToken);
     Task<bool> GetExsitingEmployeeByCode(Guid? id, string code);
     Task<string?> GenerateEmployeeCodeAsync(Guid? companyId, CancellationToken cancellationToken);
     Task AddDesignationAsync(Guid employeeId, Guid designationId, DateOnly joiningDate);
@@ -36,6 +37,38 @@ public interface IEmployeeRepository
 }
 public class EmployeeRepository(QubeFinDataContext context, IUserRepository userRepository) : IEmployeeRepository
 {
+    public async Task<EmployeeHierarchySource> GetHierarchySourceAsync(CancellationToken cancellationToken)
+    {
+        var positions = await context.TblEmployeeDesignations
+            .AsNoTracking()
+            .Where(ed => ed.EffectiveTo == null && ed.Employee.IsActive && ed.Employee.IsPayrollActive)
+            .Select(ed => new EmployeePosition(
+                ed.EmployeeId,
+                ed.Employee.Code,
+                ed.Employee.FullName,
+                ed.Employee.CompanyId,
+                ed.Employee.DepartmentId,
+                ed.Designation.OrganizationUnitId,
+                ed.Designation.OrganizationUnit.Name,
+                ed.Designation.Name,
+                ed.Designation.Post.Name,
+                ed.Designation.IsIncharge,
+                ed.EffectiveFrom))
+            .ToListAsync(cancellationToken);
+
+        var departments = await context.TblDepartments
+            .AsNoTracking()
+            .Select(d => new HierarchyDepartment(d.Id, d.Name, d.HodEmployeeId))
+            .ToListAsync(cancellationToken);
+
+        var units = await context.TblOrganizationUnits
+            .AsNoTracking()
+            .Select(u => new HierarchyUnit(u.Id, u.ParentId, u.Name))
+            .ToListAsync(cancellationToken);
+
+        return new EmployeeHierarchySource(positions, departments, units);
+    }
+
     public async Task AddAsync(Employee employee)
     {
         await context.TblEmployees.AddAsync(employee.ToEntity());

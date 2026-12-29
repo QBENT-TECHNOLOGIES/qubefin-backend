@@ -424,7 +424,7 @@ public class EmployeeEndpoints : IEndpoint
             return result.ToHttpResult();
         })
         .WithSummary("Get Employee Reporting Hierarchy")
-        .WithDescription("Tree rooted at the top-most superior (e.g. HOD) down through the employee to all subordinates. Without an id the logged-in employee is used (My team page); with an id that employee is used and the token is ignored (employee list).")
+        .WithDescription("Company-wise tree: MD, department HOD, then the superiors of the employee down to the whole team of the employee. Without an id the logged-in employee is used (My team page); with an id that employee is used and the token is ignored (employee list).")
         .WithTags("Employees")
         .RequireAuthorization();
 
