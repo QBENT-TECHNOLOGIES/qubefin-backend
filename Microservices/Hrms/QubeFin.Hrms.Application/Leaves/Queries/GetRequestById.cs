@@ -64,6 +64,7 @@ internal sealed class GetRequestByIdQueryHandler(QubeFinDataContext context, IFi
             IsRecommendEvent = first.IsRecommendEvent,
             IsApprovalEvent = first.IsApprovalEvent,
             IsCancellable = first.IsCancellable,
+            CanReject = first.CanReject,
             RejectedReason = first.RejectedReason,
             FitnessReportAttachment = first.FitnessReportAttachment,
             FitnessReportUrl = !string.IsNullOrEmpty(first.FitnessReportAttachment) ? await fileStorageRepository.GetFileUrlAsync(first.FitnessReportAttachment, cancellationToken) : null,

@@ -23,9 +23,10 @@ public class AttendanceEndpoints : IEndpoint
             }
 
             var empId = principal.Identity.GetEmployeeId();
+            var userId = principal.Identity.GetUserId();
             try
             {
-                var result = await sender.Send(new CreateAttendanceCommand(empId, request));
+                var result = await sender.Send(new CreateAttendanceCommand(empId, userId, request));
                 if (result.IsFailed)
                 {
                     var error = result.Errors[0];

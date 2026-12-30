@@ -13,6 +13,8 @@ public interface ILeaveRepository
     Task<string> AddAsync(Guid Id, Guid employeeId, Guid userId, Guid leaveTypeId, DateOnly fromDate, DateOnly toDate, string address, string reason, string enclosedFileName, string enclosedFileNo);
     Task<bool> SubmitAsync(Guid id, Guid userId);
     Task<bool> CancelAsync(Guid id, string? reason, Guid userId);
+    Task<string> CancelApprovedAsync(Guid id, Guid userId, bool isAttendance = false);
+    Task<string> RejectApprovedOnAttendanceAsync(Guid employeeId, Guid userId, DateOnly attendanceDate, CancellationToken cancellationToken);
     Task<List<GetAllPendingFitnessApprovalResposne>> GetPendingFitnessApprovalList(CancellationToken cancellationToken);
 }
 
@@ -115,6 +117,49 @@ public class LeaveRepository(QubeFinDataContext context) : ILeaveRepository
         await context.TblNotifications.AddAsync(notification);
 
         return true;
+    }
+
+    public async Task<string> CancelApprovedAsync(Guid id, Guid userId, bool isAttendance = false)
+    {
+        var parameters = new[]
+        {
+            new SqlParameter("@p_LeaveRequestId", id),
+            new SqlParameter("@p_CurrentUserId", userId),
+            new SqlParameter("@p_IsAttendance", isAttendance),
+        };
+        try
+        {
+            await context.Database.ExecuteSqlRawAsync(@"EXEC [Hrms].[USP_LeaveRequestCancel]
+              @p_LeaveRequestId,
+              @p_CurrentUserId,
+              @p_IsAttendance", parameters);
+        }
+        catch (SqlException sqlEx)
+        {
+            return sqlEx.Errors[0].Message;
+        }
+
+        return string.Empty;
+    }
+
+    public async Task<string> RejectApprovedOnAttendanceAsync(Guid employeeId, Guid userId, DateOnly attendanceDate, CancellationToken cancellationToken)
+    {
+        var leaveRequestIds = await context.TblLeaveRequests
+            .AsNoTracking()
+            .Where(l => l.EmployeeId == employeeId && l.CurrentStatus == "Approved" && l.FromDate <= attendanceDate && l.ToDate >= attendanceDate)
+            .Select(l => l.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var leaveRequestId in leaveRequestIds)
+        {
+            var message = await CancelApprovedAsync(leaveRequestId, userId, isAttendance: true);
+            if (!string.IsNullOrEmpty(message))
+            {
+                return message;
+            }
+        }
+
+        return string.Empty;
     }
 
     public async Task<bool> CancelAsync(Guid id, string? reason, Guid userId)
