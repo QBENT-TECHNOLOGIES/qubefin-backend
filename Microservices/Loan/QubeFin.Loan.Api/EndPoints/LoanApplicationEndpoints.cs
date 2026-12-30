@@ -58,5 +58,37 @@ public class LoanApplicationEndpoints : IEndpoint
         .WithDescription("The member's saved loan requirement, or null when there is none. IsLocked is true once the application is submitted.")
         .WithTags("Business Sourcing")
         .RequireAuthorization();
+
+        #region Loan Application
+        app.MapPost("loan-applications/search", async (LoanApplicationSearchRequest request, ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await sender.Send(new SearchLoanApplicationsQuery(principal.Identity.GetUserId(), principal.Identity.GetEmployeeId(), request), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Loan Applications: the user's pending or handled applications (paginated)")
+        .WithDescription("Status is Pending (awaiting the user's action), Submitted, Disbursed or Rejected. Optional branch (organizationUnitId) and search by applicant name or application number.")
+        .WithTags("Loan Applications")
+        .RequireAuthorization();
+
+        app.MapGet("loan-applications/summary", async (Guid? organizationUnitId, ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await sender.Send(new GetLoanApplicationSummaryQuery(principal.Identity.GetUserId(), principal.Identity.GetEmployeeId(), organizationUnitId), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Loan Applications: card figures and tab counts")
+        .WithDescription("The card figures are for the current month; the tab counts cover all dates. Optional branch (organizationUnitId).")
+        .WithTags("Loan Applications")
+        .RequireAuthorization();
+        #endregion
     }
 }

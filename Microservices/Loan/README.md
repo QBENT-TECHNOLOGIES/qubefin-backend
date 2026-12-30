@@ -288,6 +288,25 @@ Save rules:
 
 ---
 
+#### Loan Applications page: list and summary (`LoanApplicationEndpoints`)
+
+| Method and path | Purpose |
+|---|---|
+| `POST loan-applications/search` | Body: `status` (Pending, Submitted, Disbursed, Rejected), `organizationUnitId?`, `searchText?`, `sortOn`, `sortDirection`, `pageIndex`, `pageSize` (1 to 100). Returns `{ results, totalRecords }`. |
+| `GET loan-applications/summary?organizationUnitId=` | Card figures for the current month and the four tab counts. |
+
+Both read stored procedures that are created by hand in the database (not in the repository). **Pending** means the open workflow stage is the user's, or the application is the user's and not yet submitted. The other statuses are history the user can only view. The procedure limits the rows to what the user may see.
+
+`[Loan].[USP_SearchLoanApplications]` (starting script: `Scripts/USP_SearchLoanApplications.sql`; product and stage are filled, the status, branch, search and visibility filters are still to be written)
+- Parameters: `@UserId`, `@EmployeeId` (uniqueidentifier), `@Status` (nvarchar(20)), `@OrganizationUnitId` (uniqueidentifier, null = all), `@SearchText` (nvarchar(100), null = all; applicant name or application number), `@SortOn`, `@SortDirection` (nvarchar), `@PageIndex` (int, from 0), `@PageSize` (int).
+- Columns: `ApplicationId`, `ApplicationNo`, `ApplicationDate` (date), `MemberId`, `MemberName`, `CoApplicantName`, `OrganizationUnitId`, `BranchName`, `GroupName`, `GroupCode`, `ProductName`, `Amount` (decimal, not null), `Status` (Draft, Submitted, Approved, Disbursed, Rejected or Cancelled), `StageNo` (int, 0 = not submitted), `StageCount` (int), `StageName`, `CanAct` (bit), `TotalRecords` (int, the count before paging).
+
+`[Loan].[USP_GetLoanApplicationSummary]` (script: `Scripts/USP_GetLoanApplicationSummary.sql`; run it in the database by hand)
+- Parameters: `@UserId`, `@EmployeeId`, `@OrganizationUnitId` (null = all), `@FromDate`, `@ToDate` (date; for the card figures only).
+- One row of non-null columns: `TotalApplications`, `TotalAmount` (decimal), `InProcessCount`, `SanctionedCount`, `ClosedCount` (cards, within the dates), `PendingCount`, `SubmittedCount`, `DisbursedCount`, `RejectedCount` (tabs, all dates).
+
+---
+
 #### Business Sourcing: income & expense, step 5 (`IncomeExpenseEndpoints`)
 
 | Method and path | Purpose |

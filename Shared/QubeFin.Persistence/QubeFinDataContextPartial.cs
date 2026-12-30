@@ -19,6 +19,8 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
     {
         modelBuilder.Entity<VerificationTransactionResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<IncomeExpenseResult>().HasNoKey().ToView(null);
+        modelBuilder.Entity<LoanApplicationSearchResult>().HasNoKey().ToView(null);
+        modelBuilder.Entity<LoanApplicationSummaryResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<CreditCheckResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<MenuHierarchyItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<AdministrativeHierarchyItem>().HasNoKey().ToView(null);
@@ -153,6 +155,21 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
     {
         return (await Set<IncomeExpenseResult>()
             .FromSqlInterpolated($"[Loan].[USP_GetIncomeExpense] @MemberId = {memberId}")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken))
+            .FirstOrDefault();
+    }
+    public async Task<List<LoanApplicationSearchResult>> SP_SearchLoanApplications(Guid userId, Guid employeeId, string status, Guid? organizationUnitId, string? searchText, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken = default)
+    {
+        return await Set<LoanApplicationSearchResult>()
+            .FromSqlInterpolated($"[Loan].[USP_SearchLoanApplications] @UserId = {userId}, @EmployeeId = {employeeId}, @Status = {status}, @OrganizationUnitId = {organizationUnitId}, @SearchText = {searchText}, @SortOn = {sortOn}, @SortDirection = {sortDirection}, @PageIndex = {pageIndex}, @PageSize = {pageSize}")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+    public async Task<LoanApplicationSummaryResult?> SP_GetLoanApplicationSummary(Guid userId, Guid employeeId, Guid? organizationUnitId, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken = default)
+    {
+        return (await Set<LoanApplicationSummaryResult>()
+            .FromSqlInterpolated($"[Loan].[USP_GetLoanApplicationSummary] @UserId = {userId}, @EmployeeId = {employeeId}, @OrganizationUnitId = {organizationUnitId}, @FromDate = {fromDate}, @ToDate = {toDate}")
             .AsNoTracking()
             .ToListAsync(cancellationToken))
             .FirstOrDefault();

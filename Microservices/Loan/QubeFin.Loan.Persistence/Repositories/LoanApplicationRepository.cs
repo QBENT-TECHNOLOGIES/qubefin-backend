@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
+using QubeFin.Persistence.Models.Loan;
 
 namespace QubeFin.Loan.Persistence.Repositories;
 
@@ -41,6 +42,10 @@ public interface ILoanApplicationRepository
     Task<string> NextApplicationNoAsync(DateOnly date, CancellationToken cancellationToken = default);
     Task AddAsync(TblLoanApplication application, CancellationToken cancellationToken = default);
     Task<LoanRequirementRow?> GetRequirementAsync(Guid memberId, CancellationToken cancellationToken = default);
+    Task<List<LoanApplicationSearchResult>> SearchAsync(Guid userId, Guid employeeId, string status, Guid? organizationUnitId, string? searchText,
+        string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken = default);
+    Task<LoanApplicationSummaryResult?> GetSummaryAsync(Guid userId, Guid employeeId, Guid? organizationUnitId, DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default);
 }
 
 public class LoanApplicationRepository(QubeFinDataContext context) : ILoanApplicationRepository
@@ -104,6 +109,14 @@ public class LoanApplicationRepository(QubeFinDataContext context) : ILoanApplic
 
     public async Task AddAsync(TblLoanApplication application, CancellationToken cancellationToken = default) =>
         await context.TblLoanApplications.AddAsync(application, cancellationToken);
+
+    public Task<List<LoanApplicationSearchResult>> SearchAsync(Guid userId, Guid employeeId, string status, Guid? organizationUnitId, string? searchText,
+        string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken = default) =>
+        context.SP_SearchLoanApplications(userId, employeeId, status, organizationUnitId, searchText, sortOn, sortDirection, pageIndex, pageSize, cancellationToken);
+
+    public Task<LoanApplicationSummaryResult?> GetSummaryAsync(Guid userId, Guid employeeId, Guid? organizationUnitId, DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default) =>
+        context.SP_GetLoanApplicationSummary(userId, employeeId, organizationUnitId, fromDate, toDate, cancellationToken);
 
     public async Task<LoanRequirementRow?> GetRequirementAsync(Guid memberId, CancellationToken cancellationToken = default)
     {
