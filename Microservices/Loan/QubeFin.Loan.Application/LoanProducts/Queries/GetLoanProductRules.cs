@@ -60,6 +60,14 @@ internal sealed class GetLoanProductRulesQueryHandler(ILoanProductRepository loa
             GroupMembershipRequired = r.GroupMembershipRequired,
             CreditBureauCheck = r.CreditBureauCheck,
             MaxBureauReportValidityInDays = r.MaxBureauReportValidityInDays,
+            MaxExistingOverdueAmount = r.MaxExistingOverdueAmount,
+            WrittenOffCheck = r.WrittenOffCheck,
+            KycVerificationRequired = r.KycVerificationRequired,
+            DuplicateCustomerCheck = r.DuplicateCustomerCheck,
+            ResidenceVerificationRequired = r.ResidenceVerificationRequired,
+            GroupRecognitionTestRequired = r.GroupRecognitionTestRequired,
+            NegativeLocationCheck = r.NegativeLocationCheck,
+            BankAccountVerificationRequired = r.BankAccountVerificationRequired,
         });
     }
 }

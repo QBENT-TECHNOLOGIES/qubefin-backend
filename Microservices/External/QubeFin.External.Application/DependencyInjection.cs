@@ -1,3 +1,4 @@
+using QubeFin.External.Application.Equifax;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,8 @@ public static class DependencyInjection
     {
         services.Configure<CashfreeSettings>(configuration.GetSection("Cashfree"));
         services.AddHttpClient<ICashfreeClient, CashfreeClient>(client => client.Timeout = TimeSpan.FromSeconds(30));
+        services.Configure<EquifaxSettings>(configuration.GetSection("Equifax"));
+        services.AddHttpClient<IEquifaxClient, EquifaxClient>(client => client.Timeout = TimeSpan.FromSeconds(60));
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddExternalRepositories();
         return services.AddSmsServices(configuration);

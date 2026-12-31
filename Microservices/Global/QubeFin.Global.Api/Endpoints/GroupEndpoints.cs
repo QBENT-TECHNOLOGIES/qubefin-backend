@@ -13,7 +13,6 @@ using System.Security.Claims;
 
 namespace QubeFin.Global.Api.Endpoints
 {
-    public record GroupsKycSummaryRequest(List<Guid>? GroupIds);
     public class GroupEndpoints : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
@@ -28,7 +27,7 @@ namespace QubeFin.Global.Api.Endpoints
                 var userId = principal.Identity.GetUserId();
                 var employeeId = principal.Identity.GetEmployeeId();
                 var result = await sender.Send(new SearchGroupsQuery(request.SearchText, request.Status, request.SortOn, request.SortDirection,
-                    request.PageIndex, request.PageSize, userId, employeeId));
+                    request.PageIndex, request.PageSize, userId, employeeId, request.CreditOfficerId, request.GroupId));
                 return result.ToHttpResult();
             })
             .WithSummary("Search Groups")
@@ -94,26 +93,6 @@ namespace QubeFin.Global.Api.Endpoints
                 return result.ToHttpResult();
             })
             .WithSummary("Get The Members Of A Group")
-            .WithTags("Groups")
-            .RequireAuthorization();
-
-            app.MapGet("groups/{id:guid}/members/kyc-status", async (Guid id, ISender sender) =>
-            {
-                var result = await sender.Send(new GetGroupMembersKycStatusQuery(id));
-                return result.ToHttpResult();
-            })
-            .WithSummary("Get The KYC Status Of Every Member Of A Group")
-            .WithDescription("The same items as GET members/{id}/kyc-status, for all members of the group in one call, in the group's member order.")
-            .WithTags("Groups")
-            .RequireAuthorization();
-
-            app.MapPost("groups/kyc-summary", async (GroupsKycSummaryRequest request, ISender sender) =>
-            {
-                var result = await sender.Send(new GetGroupsKycSummaryQuery(request.GroupIds));
-                return result.ToHttpResult();
-            })
-            .WithSummary("Get The KYC Counts Of Many Groups")
-            .WithDescription("For each group id (at most 500): members, KYC verified (Aadhaar and Voter ID verified) and pending. A group with no members, or an unknown id, comes back with zeros.")
             .WithTags("Groups")
             .RequireAuthorization();
 
@@ -194,6 +173,22 @@ namespace QubeFin.Global.Api.Endpoints
             })
             .WithSummary("Search Groups by Credit Officer and Text")
             .RequireAuthorization();
+
+            app.MapGet("groups/sourcing-summary", async (ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
+            {
+                if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+                {
+                    return Results.Unauthorized();
+                }
+
+                var employeeId = principal.Identity.GetEmployeeId();
+                var result = await sender.Send(new GetGroupAndIndividualSummaryQuery(employeeId), cancellationToken);
+                return Results.Ok(result);
+            })
+            .WithSummary("Get The Group And Individual Summary Of Business Sourcing")
+            .WithTags("Business Sourcing")
+            .RequireAuthorization();
+
         }
     }
 }

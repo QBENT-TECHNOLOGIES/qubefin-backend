@@ -85,7 +85,7 @@ public partial class TblMember
 
     public virtual ICollection<TblCoBorrower> TblCoBorrowers { get; set; } = new List<TblCoBorrower>();
 
-    public virtual ICollection<TblCreditDatum> TblCreditData { get; set; } = new List<TblCreditDatum>();
+    public virtual ICollection<TblCreditBureauReport> TblCreditBureauReports { get; set; } = new List<TblCreditBureauReport>();
 
     public virtual ICollection<TblGroupBorrower> TblGroupBorrowers { get; set; } = new List<TblGroupBorrower>();
 

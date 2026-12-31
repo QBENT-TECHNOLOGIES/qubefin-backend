@@ -78,19 +78,23 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblCompanyBankAccount> TblCompanyBankAccounts { get; set; }
 
-    public virtual DbSet<TblCreditDataAccount> TblCreditDataAccounts { get; set; }
+    public virtual DbSet<TblCreditBureauReport> TblCreditBureauReports { get; set; }
 
-    public virtual DbSet<TblCreditDataAddress> TblCreditDataAddresses { get; set; }
+    public virtual DbSet<TblCreditBureauReportAccount> TblCreditBureauReportAccounts { get; set; }
 
-    public virtual DbSet<TblCreditDataAlert> TblCreditDataAlerts { get; set; }
+    public virtual DbSet<TblCreditBureauReportAccountHistory> TblCreditBureauReportAccountHistories { get; set; }
 
-    public virtual DbSet<TblCreditDataDependent> TblCreditDataDependents { get; set; }
+    public virtual DbSet<TblCreditBureauReportAddress> TblCreditBureauReportAddresses { get; set; }
 
-    public virtual DbSet<TblCreditDataIdentity> TblCreditDataIdentities { get; set; }
+    public virtual DbSet<TblCreditBureauReportIdentity> TblCreditBureauReportIdentities { get; set; }
 
-    public virtual DbSet<TblCreditDataIncome> TblCreditDataIncomes { get; set; }
+    public virtual DbSet<TblCreditBureauReportIncome> TblCreditBureauReportIncomes { get; set; }
 
-    public virtual DbSet<TblCreditDatum> TblCreditData { get; set; }
+    public virtual DbSet<TblCreditBureauReportPhone> TblCreditBureauReportPhones { get; set; }
+
+    public virtual DbSet<TblCreditBureauReportScoreFactor> TblCreditBureauReportScoreFactors { get; set; }
+
+    public virtual DbSet<TblCreditBureauReportSummary> TblCreditBureauReportSummaries { get; set; }
 
     public virtual DbSet<TblCreditOrganization> TblCreditOrganizations { get; set; }
 
@@ -196,9 +200,17 @@ public partial class QubeFinDataContext : DbContext
 
     public virtual DbSet<TblLoanProduct> TblLoanProducts { get; set; }
 
+    public virtual DbSet<TblLoanProductAssessmentParameter> TblLoanProductAssessmentParameters { get; set; }
+
     public virtual DbSet<TblLoanProductBranch> TblLoanProductBranches { get; set; }
 
+    public virtual DbSet<TblLoanProductCeilingBand> TblLoanProductCeilingBands { get; set; }
+
     public virtual DbSet<TblLoanProductQuestion> TblLoanProductQuestions { get; set; }
+
+    public virtual DbSet<TblLoanProductScoreBand> TblLoanProductScoreBands { get; set; }
+
+    public virtual DbSet<TblLoanProductScoreParameter> TblLoanProductScoreParameters { get; set; }
 
     public virtual DbSet<TblLoanProductStep> TblLoanProductSteps { get; set; }
 
@@ -1198,174 +1210,213 @@ public partial class QubeFinDataContext : DbContext
                 .HasConstraintName("FK_Tbl_CompanyBankAccount_Tbl_AccountLedger");
         });
 
-        modelBuilder.Entity<TblCreditDataAccount>(entity =>
+        modelBuilder.Entity<TblCreditBureauReport>(entity =>
         {
-            entity.ToTable("Tbl_CreditDataAccounts", "Global");
+            entity.ToTable("Tbl_CreditBureauReport", "Global");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.AliasName).HasMaxLength(200);
+            entity.Property(e => e.ConsumerFullName).HasMaxLength(200);
+            entity.Property(e => e.CreatedOn).HasColumnType("datetime");
+            entity.Property(e => e.CreditScoreVersion).HasMaxLength(10);
+            entity.Property(e => e.Gender).HasMaxLength(20);
+            entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
+            entity.Property(e => e.MaritalStatus).HasMaxLength(30);
+            entity.Property(e => e.MicrofinanceScore).HasDefaultValue(0, "DF_Tbl_CreditBureauReport_MfiScore");
+            entity.Property(e => e.MicrofinanceScoreVersion).HasMaxLength(10);
+            entity.Property(e => e.MonthlyFamilyIncomeAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.NoOfActiveAccounts).HasDefaultValue(0, "DF_Tbl_CreditBureauReport_NoOfActiveAcc");
+            entity.Property(e => e.NoOfPastDueAccounts).HasDefaultValue(0, "DF_Tbl_CreditBureauReport_NoOfPastDueAcc");
+            entity.Property(e => e.Occupation).HasMaxLength(100);
+            entity.Property(e => e.ReportOrderNumber).HasMaxLength(50);
+            entity.Property(e => e.ReportPdfFileName).HasMaxLength(200);
+            entity.Property(e => e.TotalMonthlyInstallmentAmount)
+                .HasDefaultValue(0m, "DF_Tbl_CreditBureauReport_TotalMonthlyInstAmount")
+                .HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalOutstandingBalanceAmount)
+                .HasDefaultValue(0m, "DF_Tbl_CreditBureauReport_TotalOutstandingBalanceAmount")
+                .HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalOutstandingDelinquentAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalOutstandingUnsecuredAmount).HasColumnType("numeric(18, 2)");
+
+            entity.HasOne(d => d.CoBorrower).WithMany(p => p.TblCreditBureauReports)
+                .HasForeignKey(d => d.CoBorrowerId)
+                .HasConstraintName("FK_Tbl_CreditBureauReport_Tbl_CoBorrower");
+
+            entity.HasOne(d => d.CreditOrganization).WithMany(p => p.TblCreditBureauReports)
+                .HasForeignKey(d => d.CreditOrganizationId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_CreditBureauReport_Tbl_CreditOrganization");
+
+            entity.HasOne(d => d.Member).WithMany(p => p.TblCreditBureauReports)
+                .HasForeignKey(d => d.MemberId)
+                .HasConstraintName("FK_Tbl_CreditBureauReport_Tbl_Member");
+        });
+
+        modelBuilder.Entity<TblCreditBureauReportAccount>(entity =>
+        {
+            entity.ToTable("Tbl_CreditBureauReportAccounts", "Global");
 
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.AccountNumber).HasMaxLength(50);
-            entity.Property(e => e.CloseDate).HasColumnType("datetime");
-            entity.Property(e => e.CurrentBalance).HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.DisburseAmount).HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.InstallAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.AccountSegment).HasMaxLength(10);
+            entity.Property(e => e.AccountStatus).HasMaxLength(50);
+            entity.Property(e => e.AccountType).HasMaxLength(100);
+            entity.Property(e => e.AssetClassification).HasMaxLength(50);
+            entity.Property(e => e.ClosureReason).HasMaxLength(200);
+            entity.Property(e => e.CreditLimitAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.CurrentBalanceAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.DataSource).HasMaxLength(50);
+            entity.Property(e => e.DisbursedAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.InstallmentAmount).HasColumnType("numeric(18, 2)");
             entity.Property(e => e.Institution).HasMaxLength(200);
+            entity.Property(e => e.InstitutionType).HasMaxLength(50);
+            entity.Property(e => e.InsurancePolicyAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.InsuranceType).HasMaxLength(100);
+            entity.Property(e => e.InterestRatePercent).HasColumnType("numeric(9, 4)");
+            entity.Property(e => e.KeyPersonAssociation).HasMaxLength(50);
             entity.Property(e => e.KeyPersonName).HasMaxLength(100);
-            entity.Property(e => e.KeyPersonRel).HasMaxLength(50);
-            entity.Property(e => e.LastPayment).HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.LastPaymentDate).HasColumnType("datetime");
+            entity.Property(e => e.KeyPersonRelation).HasMaxLength(50);
+            entity.Property(e => e.LoanAppliedAmount).HasColumnType("numeric(18, 2)");
             entity.Property(e => e.LoanCategory).HasMaxLength(100);
             entity.Property(e => e.LoanCycleId).HasMaxLength(50);
             entity.Property(e => e.LoanPurpose).HasMaxLength(100);
-            entity.Property(e => e.NoOfActiveAcc).HasDefaultValue(0, "DF_Tbl_CreditDataAccounts_NoOfActiveAcc_1");
-            entity.Property(e => e.NoOfClosedAcc).HasDefaultValue(0, "DF_Tbl_CreditDataAccounts_NoOfClosedAcc_1");
-            entity.Property(e => e.NoOfPastDueAcc).HasDefaultValue(0, "DF_Tbl_CreditDataAccounts_NoOfPastDueAcc_1");
-            entity.Property(e => e.NoOfWrittenOffAcc).HasDefaultValue(0, "DF_Tbl_CreditDataAccounts_NoOfWrittenOffAcc_1");
-            entity.Property(e => e.NomineeName).HasMaxLength(100);
-            entity.Property(e => e.NomineeRel).HasMaxLength(50);
-            entity.Property(e => e.OpenDate).HasColumnType("datetime");
+            entity.Property(e => e.LoanSecurityType).HasMaxLength(30);
+            entity.Property(e => e.MfiBranchId).HasMaxLength(50);
+            entity.Property(e => e.MfiClientName).HasMaxLength(200);
+            entity.Property(e => e.MfiKendraId).HasMaxLength(50);
+            entity.Property(e => e.MfiMemberId).HasMaxLength(50);
+            entity.Property(e => e.OwnershipType).HasMaxLength(50);
             entity.Property(e => e.PastDueAmount).HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.RepaymentFreq).HasMaxLength(50);
-            entity.Property(e => e.ReportDate).HasColumnType("datetime");
+            entity.Property(e => e.RepaymentFrequency).HasMaxLength(50);
             entity.Property(e => e.SanctionAmount).HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.SanctionDate).HasColumnType("datetime");
-            entity.Property(e => e.Status).HasMaxLength(50);
-            entity.Property(e => e.TotalAcc).HasDefaultValue(0, "DF_Tbl_CreditDataAccounts_TotalAcc_1");
-            entity.Property(e => e.WriteoffAmount).HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.WriteoffDate).HasColumnType("datetime");
-            entity.Property(e => e.WriteoffReason).HasMaxLength(200);
 
-            entity.HasOne(d => d.CreditData).WithMany(p => p.TblCreditDataAccounts)
-                .HasForeignKey(d => d.CreditDataId)
+            entity.HasOne(d => d.CreditBureauReport).WithMany(p => p.TblCreditBureauReportAccounts)
+                .HasForeignKey(d => d.CreditBureauReportId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_CreditDataAccounts_Tbl_CreditData");
+                .HasConstraintName("FK_Tbl_CreditBureauReportAccounts_Tbl_CreditBureauReport");
         });
 
-        modelBuilder.Entity<TblCreditDataAddress>(entity =>
+        modelBuilder.Entity<TblCreditBureauReportAccountHistory>(entity =>
         {
-            entity.ToTable("Tbl_CreditDataAddress", "Global");
+            entity.ToTable("Tbl_CreditBureauReportAccountHistory", "Global");
+
+            entity.HasIndex(e => new { e.CreditBureauReportAccountId, e.HistoryMonthDate }, "UQ_Tbl_CreditBureauReportAccountHistory_Account_Month").IsUnique();
 
             entity.Property(e => e.Id).ValueGeneratedNever();
-            entity.Property(e => e.Address).HasMaxLength(500);
-            entity.Property(e => e.ReportDate).HasColumnType("datetime");
+            entity.Property(e => e.AssetClassificationStatus).HasMaxLength(20);
+            entity.Property(e => e.PaymentStatus).HasMaxLength(20);
+            entity.Property(e => e.SuitFiledStatus).HasMaxLength(20);
+
+            entity.HasOne(d => d.CreditBureauReportAccount).WithMany(p => p.TblCreditBureauReportAccountHistories)
+                .HasForeignKey(d => d.CreditBureauReportAccountId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_CreditBureauReportAccountHistory_Tbl_CreditBureauReportAccounts");
+        });
+
+        modelBuilder.Entity<TblCreditBureauReportAddress>(entity =>
+        {
+            entity.ToTable("Tbl_CreditBureauReportAddress", "Global");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.FullAddress).HasMaxLength(500);
+            entity.Property(e => e.PostalCode).HasMaxLength(10);
             entity.Property(e => e.State).HasMaxLength(50);
-            entity.Property(e => e.Type).HasMaxLength(50);
 
-            entity.HasOne(d => d.CreditData).WithMany(p => p.TblCreditDataAddresses)
-                .HasForeignKey(d => d.CreditDataId)
+            entity.HasOne(d => d.CreditBureauReport).WithMany(p => p.TblCreditBureauReportAddresses)
+                .HasForeignKey(d => d.CreditBureauReportId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_CreditDataAddress_Tbl_CreditData");
+                .HasConstraintName("FK_Tbl_CreditBureauReportAddress_Tbl_CreditBureauReport");
         });
 
-        modelBuilder.Entity<TblCreditDataAlert>(entity =>
+        modelBuilder.Entity<TblCreditBureauReportIdentity>(entity =>
         {
-            entity.ToTable("Tbl_CreditDataAlert", "Global");
+            entity.ToTable("Tbl_CreditBureauReportIdentities", "Global");
 
             entity.Property(e => e.Id).ValueGeneratedNever();
-            entity.Property(e => e.AlertMsg).HasMaxLength(500);
-            entity.Property(e => e.Sequence).ValueGeneratedOnAdd();
-
-            entity.HasOne(d => d.CreditData).WithMany(p => p.TblCreditDataAlerts)
-                .HasForeignKey(d => d.CreditDataId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_CreditDataAlert_Tbl_CreditData");
-        });
-
-        modelBuilder.Entity<TblCreditDataDependent>(entity =>
-        {
-            entity.ToTable("Tbl_CreditDataDependents", "Global");
-
-            entity.Property(e => e.Id).ValueGeneratedNever();
-            entity.Property(e => e.Name).HasMaxLength(50);
-            entity.Property(e => e.Relation).HasMaxLength(50);
-
-            entity.HasOne(d => d.CreditData).WithMany(p => p.TblCreditDataDependents)
-                .HasForeignKey(d => d.CreditDataId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_CreditDataDependents_Tbl_CreditData");
-        });
-
-        modelBuilder.Entity<TblCreditDataIdentity>(entity =>
-        {
-            entity.ToTable("Tbl_CreditDataIdentities", "Global");
-
-            entity.Property(e => e.Id).ValueGeneratedNever();
-            entity.Property(e => e.IdentityNo).HasMaxLength(50);
+            entity.Property(e => e.IdentityNumber).HasMaxLength(50);
             entity.Property(e => e.IdentityType).HasMaxLength(50);
-            entity.Property(e => e.ReportDate).HasColumnType("datetime");
 
-            entity.HasOne(d => d.CreditData).WithMany(p => p.TblCreditDataIdentities)
-                .HasForeignKey(d => d.CreditDataId)
+            entity.HasOne(d => d.CreditBureauReport).WithMany(p => p.TblCreditBureauReportIdentities)
+                .HasForeignKey(d => d.CreditBureauReportId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_CreditDataIdentities_Tbl_CreditData");
+                .HasConstraintName("FK_Tbl_CreditBureauReportIdentities_Tbl_CreditBureauReport");
         });
 
-        modelBuilder.Entity<TblCreditDataIncome>(entity =>
+        modelBuilder.Entity<TblCreditBureauReportIncome>(entity =>
         {
-            entity.ToTable("Tbl_CreditDataIncomes", "Global");
+            entity.ToTable("Tbl_CreditBureauReportIncomes", "Global");
 
             entity.Property(e => e.Id).ValueGeneratedNever();
-            entity.Property(e => e.AssetOwnership).HasMaxLength(50);
-            entity.Property(e => e.MonthlyExpense).HasMaxLength(30);
-            entity.Property(e => e.MonthlyIncome).HasMaxLength(30);
+            entity.Property(e => e.MonthlyExpenseAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.MonthlyIncomeAmount).HasColumnType("numeric(18, 2)");
             entity.Property(e => e.Occupation).HasMaxLength(50);
-            entity.Property(e => e.ReportDate).HasColumnType("datetime");
 
-            entity.HasOne(d => d.CreditData).WithMany(p => p.TblCreditDataIncomes)
-                .HasForeignKey(d => d.CreditDataId)
+            entity.HasOne(d => d.CreditBureauReport).WithMany(p => p.TblCreditBureauReportIncomes)
+                .HasForeignKey(d => d.CreditBureauReportId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_CreditDataIncomes_Tbl_CreditData");
+                .HasConstraintName("FK_Tbl_CreditBureauReportIncomes_Tbl_CreditBureauReport");
         });
 
-        modelBuilder.Entity<TblCreditDatum>(entity =>
+        modelBuilder.Entity<TblCreditBureauReportPhone>(entity =>
         {
-            entity.ToTable("Tbl_CreditData", "Global");
+            entity.ToTable("Tbl_CreditBureauReportPhone", "Global");
+
+            entity.HasIndex(e => e.CreditBureauReportId, "IX_Tbl_CreditBureauReportPhone_CreditBureauReportId");
 
             entity.Property(e => e.Id).ValueGeneratedNever();
-            entity.Property(e => e.Age).HasMaxLength(10);
-            entity.Property(e => e.ConsumerName).HasMaxLength(100);
-            entity.Property(e => e.CreatedOn).HasColumnType("datetime");
-            entity.Property(e => e.DocFilename).HasMaxLength(100);
-            entity.Property(e => e.DocumentId).HasMaxLength(50);
-            entity.Property(e => e.ErrorCode).HasMaxLength(20);
-            entity.Property(e => e.ErrorMessage).HasMaxLength(300);
-            entity.Property(e => e.Gender).HasMaxLength(20);
-            entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
-            entity.Property(e => e.MfiScore).HasDefaultValue(0, "DF_Tbl_CreditData_MfiScore");
-            entity.Property(e => e.NoOfActiveAcc).HasDefaultValue(0, "DF_Tbl_CreditData_NoOfActiveAcc");
-            entity.Property(e => e.NoOfClosedAcc).HasDefaultValue(0, "DF_Tbl_CreditData_NoOfClosedAcc");
-            entity.Property(e => e.NoOfPastDueAcc).HasDefaultValue(0, "DF_Tbl_CreditData_NoOfPastDueAcc");
-            entity.Property(e => e.NoOfWrittenOffAcc).HasDefaultValue(0, "DF_Tbl_CreditData_NoOfWrittenOffAcc");
-            entity.Property(e => e.OrganizationName).HasMaxLength(100);
-            entity.Property(e => e.TotalAcc).HasDefaultValue(0, "DF_Tbl_CreditData_TotalAcc");
-            entity.Property(e => e.TotalBalanceAmount)
-                .HasDefaultValue(0m, "DF_Tbl_CreditData_TotalBalanceAmount")
-                .HasColumnType("numeric(18, 0)");
-            entity.Property(e => e.TotalMonthlyInstAmount)
-                .HasDefaultValue(0m, "DF_Tbl_CreditData_TotalMonthlyInstAmount")
-                .HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.TotalPastDueAmount)
-                .HasDefaultValue(0m, "DF_Tbl_CreditData_TotalPastDueAmount")
-                .HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.TotalSanctionedAmount)
-                .HasDefaultValue(0m, "DF_Tbl_CreditData_TotalSanctionedAmount")
-                .HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.TotalWritoffAmount)
-                .HasDefaultValue(0m, "DF_Tbl_CreditData_TotalWritoffAmount")
-                .HasColumnType("numeric(18, 2)");
-            entity.Property(e => e.XmlDocFileName).HasMaxLength(200);
+            entity.Property(e => e.PhoneNumber).HasMaxLength(20);
+            entity.Property(e => e.PhoneType).HasMaxLength(20);
 
-            entity.HasOne(d => d.CoBorrower).WithMany(p => p.TblCreditData)
-                .HasForeignKey(d => d.CoBorrowerId)
-                .HasConstraintName("FK_Tbl_CreditData_Tbl_CoBorrower");
-
-            entity.HasOne(d => d.CreditOrganization).WithMany(p => p.TblCreditData)
-                .HasForeignKey(d => d.CreditOrganizationId)
+            entity.HasOne(d => d.CreditBureauReport).WithMany(p => p.TblCreditBureauReportPhones)
+                .HasForeignKey(d => d.CreditBureauReportId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Tbl_CreditData_Tbl_CreditOrganization");
+                .HasConstraintName("FK_Tbl_CreditBureauReportPhone_Tbl_CreditBureauReport");
+        });
 
-            entity.HasOne(d => d.Member).WithMany(p => p.TblCreditData)
-                .HasForeignKey(d => d.MemberId)
-                .HasConstraintName("FK_Tbl_CreditData_Tbl_Member");
+        modelBuilder.Entity<TblCreditBureauReportScoreFactor>(entity =>
+        {
+            entity.ToTable("Tbl_CreditBureauReportScoreFactor", "Global");
+
+            entity.HasIndex(e => e.CreditBureauReportId, "IX_Tbl_CreditBureauReportScoreFactor_CreditBureauReportId");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.FactorCode).HasMaxLength(20);
+            entity.Property(e => e.FactorDescription).HasMaxLength(300);
+            entity.Property(e => e.ScoreType).HasMaxLength(10);
+
+            entity.HasOne(d => d.CreditBureauReport).WithMany(p => p.TblCreditBureauReportScoreFactors)
+                .HasForeignKey(d => d.CreditBureauReportId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_CreditBureauReportScoreFactor_Tbl_CreditBureauReport");
+        });
+
+        modelBuilder.Entity<TblCreditBureauReportSummary>(entity =>
+        {
+            entity.ToTable("Tbl_CreditBureauReportSummary", "Global");
+
+            entity.HasIndex(e => new { e.CreditBureauReportId, e.AccountSegment }, "UQ_Tbl_CreditBureauReportSummary_CreditBureauReport_Segment").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.AccountSegment).HasMaxLength(10);
+            entity.Property(e => e.AverageOpenBalanceAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.SingleHighestBalanceAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.SingleHighestCreditAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.SingleHighestSanctionAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalCreditLimitAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalHighCreditAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalMonthlyPaymentAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalOutstandingBalanceAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalOutstandingDelinquentAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalOutstandingUnsecuredAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalPastDueAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalSanctionAmount).HasColumnType("numeric(18, 2)");
+            entity.Property(e => e.TotalWrittenOffAmount).HasColumnType("numeric(18, 2)");
+
+            entity.HasOne(d => d.CreditBureauReport).WithMany(p => p.TblCreditBureauReportSummaries)
+                .HasForeignKey(d => d.CreditBureauReportId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Tbl_CreditBureauReportSummary_Tbl_CreditBureauReport");
         });
 
         modelBuilder.Entity<TblCreditOrganization>(entity =>
@@ -2986,6 +3037,7 @@ public partial class QubeFinDataContext : DbContext
             entity.Property(e => e.LastModifiedOn).HasColumnType("datetime");
             entity.Property(e => e.LoanRecoveryGlaccount).HasColumnName("LoanRecoveryGLAccount");
             entity.Property(e => e.LoanWriteOffGlaccount).HasColumnName("LoanWriteOffGLAccount");
+            entity.Property(e => e.MaxExistingOverdueAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.MaxFoirPercent).HasColumnType("numeric(9, 2)");
             entity.Property(e => e.MaxHouseholdIncome).HasColumnType("numeric(18, 2)");
             entity.Property(e => e.MaxHouseholdIndebtedness).HasColumnType("numeric(18, 2)");
@@ -3007,6 +3059,32 @@ public partial class QubeFinDataContext : DbContext
                 .HasConstraintName("FK_Tbl_LoanProduct_Tbl_LoanType");
         });
 
+        modelBuilder.Entity<TblLoanProductAssessmentParameter>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_LoanProductAssessmentParameter");
+
+            entity.ToTable("Tbl_LoanProductAssessmentParameter", "Loan");
+
+            entity.HasIndex(e => new { e.LoanProductId, e.ParameterCode }, "UQ_LoanProductAssessmentParameter").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.ParameterCode)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.ParameterName)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.Requirement)
+                .HasMaxLength(1)
+                .IsUnicode(false)
+                .IsFixedLength();
+
+            entity.HasOne(d => d.LoanProduct).WithMany(p => p.TblLoanProductAssessmentParameters)
+                .HasForeignKey(d => d.LoanProductId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_LoanProductAssessmentParameter_Product");
+        });
+
         modelBuilder.Entity<TblLoanProductBranch>(entity =>
         {
             entity.ToTable("Tbl_LoanProductBranch", "Loan");
@@ -3017,6 +3095,34 @@ public partial class QubeFinDataContext : DbContext
                 .HasForeignKey(d => d.OrganizationUnitId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_LoanProductBranch_Tbl_OrganizationUnit");
+        });
+
+        modelBuilder.Entity<TblLoanProductCeilingBand>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_LoanProductCeilingBand");
+
+            entity.ToTable("Tbl_LoanProductCeilingBand", "Loan");
+
+            entity.HasIndex(e => new { e.LoanProductId, e.RiskGrade }, "UQ_LoanProductCeilingBand").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.GradeDescription)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.IncomePercent).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.MaxLoanCeiling).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.MaxOutstandingLimit).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.Recommendation)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.RiskGrade)
+                .HasMaxLength(5)
+                .IsUnicode(false);
+
+            entity.HasOne(d => d.LoanProduct).WithMany(p => p.TblLoanProductCeilingBands)
+                .HasForeignKey(d => d.LoanProductId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_LoanProductCeilingBand_Product");
         });
 
         modelBuilder.Entity<TblLoanProductQuestion>(entity =>
@@ -3034,6 +3140,49 @@ public partial class QubeFinDataContext : DbContext
                 .HasForeignKey(d => d.QuestionId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Tbl_LoanProductQuestion_Tbl_HouseVisitQuestion");
+        });
+
+        modelBuilder.Entity<TblLoanProductScoreBand>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_LoanProductScoreBand");
+
+            entity.ToTable("Tbl_LoanProductScoreBand", "Loan");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Label)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.MaxValue).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.MinValue).HasColumnType("decimal(18, 2)");
+
+            entity.HasOne(d => d.ScoreParameter).WithMany(p => p.TblLoanProductScoreBands)
+                .HasForeignKey(d => d.ScoreParameterId)
+                .HasConstraintName("FK_LoanProductScoreBand_Parameter");
+        });
+
+        modelBuilder.Entity<TblLoanProductScoreParameter>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_LoanProductScoreParameter");
+
+            entity.ToTable("Tbl_LoanProductScoreParameter", "Loan");
+
+            entity.HasIndex(e => new { e.LoanProductId, e.ParameterCode }, "UQ_LoanProductScoreParameter").IsUnique();
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.InputType)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+            entity.Property(e => e.ParameterCode)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.ParameterName)
+                .HasMaxLength(150)
+                .IsUnicode(false);
+
+            entity.HasOne(d => d.LoanProduct).WithMany(p => p.TblLoanProductScoreParameters)
+                .HasForeignKey(d => d.LoanProductId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_LoanProductScoreParameter_Product");
         });
 
         modelBuilder.Entity<TblLoanProductStep>(entity =>

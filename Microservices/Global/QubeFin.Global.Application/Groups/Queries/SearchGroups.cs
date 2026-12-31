@@ -7,7 +7,7 @@ using QubeFin.Global.Persistence.Repositories;
 namespace QubeFin.Global.Application.Groups.Queries;
 
 #region --- QUERY ---
-public record SearchGroupsQuery(string? SearchText, string? Status, string? SortOn, string? SortDirection, int PageIndex, int PageSize, Guid UserId, Guid EmployeeId)
+public record SearchGroupsQuery(string? SearchText, string? Status, string? SortOn, string? SortDirection, int PageIndex, int PageSize, Guid UserId, Guid EmployeeId, Guid? CreditOfficerId = null, Guid? GroupId = null)
     : IRequest<Result<GroupSearchResponse>>;
 #endregion
 
@@ -23,17 +23,14 @@ public class SearchGroupsQueryValidator : AbstractValidator<SearchGroupsQuery>
 #endregion
 
 #region --- HANDLER ---
-// The page comes from [Global].[USP_SearchGroups]: it filters by the user's scope, searches, sorts and pages in the database.
-internal sealed class SearchGroupsQueryHandler(
-    IListScopeRepository listScopeRepository,
-    IGroupRepository groupRepository) : IRequestHandler<SearchGroupsQuery, Result<GroupSearchResponse>>
+// The page comes from [Global].[USP_SearchGroups]: it works out the user's scope, filters, searches, sorts and pages in the database.
+internal sealed class SearchGroupsQueryHandler(IGroupRepository groupRepository) : IRequestHandler<SearchGroupsQuery, Result<GroupSearchResponse>>
 {
     public async Task<Result<GroupSearchResponse>> Handle(SearchGroupsQuery request, CancellationToken cancellationToken)
     {
-        // Head Office / super admin sees every group; others the groups of their branches and of their own designations.
-        var scope = await listScopeRepository.GetAsync(request.UserId, request.EmployeeId, cancellationToken);
-        var rows = await groupRepository.SearchAsync(scope, request.SearchText?.Trim(), request.Status?.Trim(), request.SortOn, request.SortDirection,
-            request.PageIndex, request.PageSize, cancellationToken);
+        // Head Office / super admin sees every group; others the groups of their branches and of their own designations (decided in the SP).
+        var rows = await groupRepository.SearchAsync(request.UserId, request.EmployeeId, request.SearchText?.Trim(), request.Status?.Trim(), request.SortOn, request.SortDirection,
+            request.PageIndex, request.PageSize, request.CreditOfficerId, request.GroupId, cancellationToken);
 
         return Result.Ok(new GroupSearchResponse
         {

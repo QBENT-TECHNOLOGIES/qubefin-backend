@@ -30,6 +30,11 @@ public class UpdateLoanSettingParametersCommandValidator
             .NotNull()
             .NotEmpty().WithMessage("At least one parameter section is required.");
 
+        RuleFor(x => x.Parameters)
+            .Must(HaveDifferentStartDates)
+            .When(x => x.Parameters is not null)
+            .WithMessage("A tenure cannot have two parameters with the same Effected From date.");
+
         RuleForEach(x => x.Parameters).ChildRules(param =>
         {
             param.RuleFor(p => p.TenureUnit)
@@ -88,6 +93,11 @@ public class UpdateLoanSettingParametersCommandValidator
                 .WithMessage("Effected To date must be greater than or equal to Effected From date.");
         });
     }
+
+    private static bool HaveDifferentStartDates(List<LoanSettingParameterRequest> parameters) =>
+        parameters
+            .GroupBy(p => (Unit: (p.TenureUnit ?? string.Empty).Trim().ToUpperInvariant(), p.Tenure, p.EffectedFrom))
+            .All(g => g.Count() == 1);
 }
 #endregion
 
@@ -112,6 +122,14 @@ internal sealed class UpdateLoanSettingParametersCommandHandler(
         var existingParams = await context.TblLoanSettingParameters
             .Where(p => p.LoanProductId == command.LoanProductId)
             .ToListAsync(cancellationToken);
+
+        var lockedError = FindLockedChange(existingParams, command.Parameters);
+        if (lockedError is not null)
+        {
+            return new ValidationError(lockedError);
+        }
+
+        ApplyEffectedTo(command.Parameters);
 
         var matchedIds = new HashSet<Guid>();
 
@@ -198,6 +216,89 @@ internal sealed class UpdateLoanSettingParametersCommandHandler(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Ok($"Parameters saved successfully for '{product.Name}'.");
+    }
+
+    private static string? FindLockedChange(
+        List<TblLoanSettingParameter> existingParams,
+        List<LoanSettingParameterRequest> requests)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var incomingIds = requests.Where(r => r.Id.HasValue).Select(r => r.Id!.Value).ToHashSet();
+
+        if (existingParams.Any(p => !incomingIds.Contains(p.Id) && p.EffectedFrom <= today))
+        {
+            return "A parameter that has already started cannot be removed. End it instead.";
+        }
+
+        foreach (var req in requests)
+        {
+            var existing = req.Id.HasValue ? existingParams.FirstOrDefault(p => p.Id == req.Id.Value) : null;
+
+            if (existing is null)
+            {
+                if (req.EffectedFrom < today)
+                {
+                    return "A new parameter cannot start before today.";
+                }
+
+                continue;
+            }
+
+            if (existing.EffectedFrom <= today)
+            {
+                if (HasChangedTerms(existing, req))
+                {
+                    return "A parameter that has already started cannot be changed. Add a new version instead.";
+                }
+
+                continue;
+            }
+
+            if (req.EffectedFrom < today)
+            {
+                return "An upcoming parameter cannot start before today.";
+            }
+        }
+
+        return null;
+    }
+
+    private static bool HasChangedTerms(TblLoanSettingParameter existing, LoanSettingParameterRequest req) =>
+        !string.Equals(existing.TenureUnit?.Trim(), req.TenureUnit?.Trim(), StringComparison.OrdinalIgnoreCase)
+        || existing.Tenure != req.Tenure
+        || existing.MinLoanAmount != req.MinLoanAmount
+        || existing.MaxLoanAmount != req.MaxLoanAmount
+        || existing.MinInterestRate != req.MinInterestRate
+        || existing.MaxInterestRate != req.MaxInterestRate
+        || existing.DefaultInterestRate != req.DefaultInterestRate
+        || !string.Equals(existing.CalculationMethod?.Trim(), req.CalculationMethod?.Trim(), StringComparison.OrdinalIgnoreCase)
+        || !string.Equals(existing.InterestAccrualFrequency?.Trim(), req.InterestAccrualFrequency?.Trim(), StringComparison.OrdinalIgnoreCase)
+        || existing.ProcessingFeePercent != req.ProcessingFeePercent
+        || existing.ProcessingFeeSgstpercent != req.ProcessingFeeSGSTPercent
+        || existing.ProcessingFeeCgstpercent != req.ProcessingFeeCGSTPercent
+        || existing.ProcessingFeeIgstpercent != req.ProcessingFeeIGSTPercent
+        || existing.InsurancePremiumCharge != req.InsurancePremiumCharge
+        || existing.DocumentationCharge != req.DocumentationCharge
+        || existing.CreditBureauCharges != req.CreditBureauCharges
+        || existing.ValuationCharges != req.ValuationCharges
+        || existing.LegalVerificationCharges != req.LegalVerificationCharges
+        || existing.PenaltyCharge != req.PenaltyCharge
+        || existing.ForeclosureCharge != req.ForeclosureCharge
+        || existing.EffectedFrom != req.EffectedFrom;
+
+    private static void ApplyEffectedTo(List<LoanSettingParameterRequest> parameters)
+    {
+        var series = parameters.GroupBy(p => (Unit: p.TenureUnit.Trim().ToUpperInvariant(), p.Tenure));
+
+        foreach (var versions in series.Select(s => s.OrderBy(p => p.EffectedFrom).ToList()))
+        {
+            for (var i = 0; i < versions.Count - 1; i++)
+            {
+                var closesOn = versions[i + 1].EffectedFrom.AddDays(-1);
+                var current = versions[i].EffectedTo;
+                versions[i].EffectedTo = current.HasValue && current.Value < closesOn ? current : closesOn;
+            }
+        }
     }
 
 }

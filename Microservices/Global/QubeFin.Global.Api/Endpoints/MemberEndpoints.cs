@@ -43,21 +43,6 @@ public class MemberEndpoints : IEndpoint
        .WithTags("Members")
        .RequireAuthorization();
 
-        app.MapGet("members/sourcing-summary", async (ISender sender, ClaimsPrincipal principal) =>
-        {
-            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
-            {
-                return Results.Unauthorized();
-            }
-
-            var result = await sender.Send(new GetMemberSourcingSummaryQuery(principal.Identity.GetUserId(), principal.Identity.GetEmployeeId()));
-            return Results.Ok(result);
-        })
-       .WithSummary("Business Sourcing: Individual summary")
-       .WithDescription("The members the user can see and how many of them are active borrowers (a disbursed, non-cancelled loan).")
-       .WithTags("Members")
-       .RequireAuthorization();
-
         app.MapPost("members/search", async (ISender sender, ClaimsPrincipal principal, MemberSearchParam searchParam) =>
         {
             if (principal.Identity is null || !principal.Identity.IsAuthenticated)
@@ -221,17 +206,7 @@ public class MemberEndpoints : IEndpoint
         })
         .WithSummary("Verify the member's Voter ID")
         .WithDescription("Verifies the member's voter ID (EPIC) with Cashfree. The number is optional when the member already has a Voter ID document. When it is Valid the Voter ID document is saved as verified with the voter photo as its file. The address is not changed (it comes from the Aadhaar verification). The response has the verification, whether the name matches the member, and what was saved.")
-        .WithTags("Members")
-        .RequireAuthorization();
-
-        app.MapGet("members/{id:guid}/kyc/voter-id", async (Guid id, ISender sender) =>
-        {
-            var result = await sender.Send(new GetMemberVoterVerificationQuery(id));
-            return result.ToHttpResult();
-        })
-        .WithSummary("Get the member's saved Voter ID verification")
-        .WithDescription("The latest Valid Voter ID verification stored for the member (name, relation, age, constituency, part number and the name match), or null when none exists.")
-        .WithTags("Members")
+        .WithTags("Business Sourcing")
         .RequireAuthorization();
 
         app.MapPost("members/{id:guid}/mobile/otp", async (Guid id, MobileOtpSendBody? body, ClaimsPrincipal principal, ISender sender) =>
@@ -247,7 +222,7 @@ public class MemberEndpoints : IEndpoint
         })
         .WithSummary("Send the mobile verification OTP")
         .WithDescription("Sends a 6 digit OTP by SMS to the member's mobile number (an optional MobileNo in the body first corrects the saved number; valid 10 minutes, a new one can be asked after 30 seconds). Refused when the number is already used by 2 other members or is already verified.")
-        .WithTags("Members")
+        .WithTags("Business Sourcing")
         .RequireAuthorization();
 
         app.MapPost("members/{id:guid}/mobile/verify", async (Guid id, MobileOtpVerifyBody body, ClaimsPrincipal principal, ISender sender) =>
@@ -263,22 +238,7 @@ public class MemberEndpoints : IEndpoint
         })
         .WithSummary("Verify the mobile verification OTP")
         .WithDescription("Checks the OTP. When it is right the member's IsMobileVerified is set. 5 wrong attempts need a new OTP.")
-        .WithTags("Members")
-        .RequireAuthorization();
-
-        app.MapGet("members/{id:guid}/kyc-status", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
-        {
-            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
-            {
-                return Results.Unauthorized();
-            }
-
-            var result = await sender.Send(new GetMemberKycStatusQuery(id));
-            return result.ToHttpResult();
-        })
-        .WithSummary("Get the member's KYC status")
-        .WithDescription("Where the member is in the onboarding: signed application form, personal info, Aadhaar eKYC, Voter ID and bank account. Stage is the first step still to do (ApplicationForm, PersonalInfo, Aadhaar, VoterId, BankAccount) or Completed.")
-        .WithTags("Members")
+        .WithTags("Business Sourcing")
         .RequireAuthorization();
 
         app.MapPost("members/{id:guid}/kyc/aadhaar/otp", async (Guid id, AadhaarOtpBody body, ClaimsPrincipal principal, ISender sender) =>
@@ -294,7 +254,7 @@ public class MemberEndpoints : IEndpoint
         })
         .WithSummary("Send the Aadhaar eKYC OTP")
         .WithDescription("Needs the member's consent. Sends an OTP to the Aadhaar-linked mobile and returns the reference id for the verify call. MOCK for now: no call to UIDAI, the OTP 123456 is accepted (isMock is true).")
-        .WithTags("Members")
+        .WithTags("Business Sourcing")
         .RequireAuthorization();
 
         app.MapPost("members/{id:guid}/kyc/aadhaar/verify", async (Guid id, AadhaarVerifyBody body, ClaimsPrincipal principal, ISender sender) =>
@@ -310,7 +270,7 @@ public class MemberEndpoints : IEndpoint
         })
         .WithSummary("Verify the Aadhaar eKYC OTP")
         .WithDescription("Checks the OTP and returns the eKYC details. When verified, the Aadhaar document is saved on the member as verified (number masked to the last 4 digits) and the member is marked Aadhaar verified. MOCK for now: the details come from the member record and the address is not changed.")
-        .WithTags("Members")
+        .WithTags("Business Sourcing")
         .RequireAuthorization();
 
         app.MapGet("members/{id:guid}/bank-account", async (Guid id, ClaimsPrincipal principal, ISender sender) =>
@@ -325,7 +285,7 @@ public class MemberEndpoints : IEndpoint
         })
         .WithSummary("Get the member's bank account")
         .WithDescription("The member's active verified bank account (account number masked), or null when there is none.")
-        .WithTags("Members")
+        .WithTags("Business Sourcing")
         .RequireAuthorization();
 
         app.MapPost("members/{id:guid}/bank-account/verify", async (Guid id, MemberBankVerifyBody body, ClaimsPrincipal principal, ISender sender) =>
@@ -341,7 +301,7 @@ public class MemberEndpoints : IEndpoint
         })
         .WithSummary("Verify the member's bank account (penny drop)")
         .WithDescription("Checks the account with Cashfree Bank Account Verification Sync (Rs 1 credited). Phone defaults to the member's mobile. When the status is Valid the account becomes the member's active bank account and the previous one is deactivated. The response has the verification, Cashfree's name match score, whether the name matches (score 80 or more) and the saved account.")
-        .WithTags("Members")
+        .WithTags("Business Sourcing")
         .RequireAuthorization();
 
         app.MapPost("members/{id:guid}/bank-account/upi-link", async (Guid id, MemberUpiLinkBody? body, ClaimsPrincipal principal, ISender sender) =>
@@ -357,7 +317,7 @@ public class MemberEndpoints : IEndpoint
         })
         .WithSummary("Create a UPI link to verify the member's bank account (reverse penny drop)")
         .WithDescription("Creates a Cashfree reverse penny drop: a UPI link, per-app links (GPay, PhonePe, Paytm, BHIM) and a QR code (base64 PNG). The member pays Rs 1 from their bank app within ExpiresInSeconds (10 minutes); then call the status endpoint. AccountHolderName defaults to the member's name and is matched against the payer's name at the bank.")
-        .WithTags("Members")
+        .WithTags("Business Sourcing")
         .RequireAuthorization();
 
         app.MapPost("members/{id:guid}/bank-account/upi-link/{verificationId:guid}/status", async (Guid id, Guid verificationId, ClaimsPrincipal principal, ISender sender) =>
@@ -373,7 +333,7 @@ public class MemberEndpoints : IEndpoint
         })
         .WithSummary("Check the member's UPI-link bank verification")
         .WithDescription("Reads the reverse penny drop status from Cashfree. Status Pending = not paid yet; Valid = paid, and the account the Rs 1 came from is saved as the member's active bank account (previous one deactivated); Failed = expired or not completed. Same response as bank-account/verify. Safe to call repeatedly.")
-        .WithTags("Members")
+        .WithTags("Business Sourcing")
         .RequireAuthorization();
     }
 }

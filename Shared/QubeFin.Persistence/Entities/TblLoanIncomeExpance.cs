@@ -139,7 +139,7 @@ public partial class TblLoanIncomeExpance
 
     public DateTime? LastModifiedOn { get; set; }
 
-    public virtual TblCreditDatum? CreditData { get; set; }
+    public virtual TblCreditBureauReport? CreditData { get; set; }
 
     public virtual TblLoanApplication? LoanApplication { get; set; }
 

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using QubeFin.Persistence.Models.App;
 using QubeFin.Persistence.Models.Global;
 using QubeFin.Persistence.Models.Hrms;
+using QubeFin.Persistence.Models.Loan;
 using QubeFin.Persistence.Models.External;
 using QubeFin.Persistence.Models.Tracking;
 
@@ -17,6 +18,8 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<VerificationTransactionResult>().HasNoKey().ToView(null);
+        modelBuilder.Entity<IncomeExpenseResult>().HasNoKey().ToView(null);
+        modelBuilder.Entity<CreditCheckResult>().HasNoKey().ToView(null);
         modelBuilder.Entity<MenuHierarchyItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<AdministrativeHierarchyItem>().HasNoKey().ToView(null);
         modelBuilder.Entity<OrganizationUnitHierarchyItem>().HasNoKey().ToView(null);
@@ -123,11 +126,11 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
             .FromSqlInterpolated($"[Payroll].[USP_GetEmployeePayslip] @EmployeeId = {employeeId}")
             .ToListAsync();
     }
-    // Business Sourcing lists: the scope CSVs hold the branch codes / designation ids the user may see (SeesAll = Head Office / super admin)
-    public async Task<List<GroupSearchRowResult>> SP_SearchGroups(bool seesAll, string? branchCodes, string? designationIds, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, CancellationToken cancellationToken = default)
+    // Business Sourcing lists: the procedure works out what the user may see (Head Office / super admin = all, others = their branches and designations)
+    public async Task<List<GroupSearchRowResult>> SP_SearchGroups(Guid userId, Guid employeeId, string? searchText, string? status, string? sortOn, string? sortDirection, int pageIndex, int pageSize, Guid? creditOfficerId = null, Guid? groupId = null, CancellationToken cancellationToken = default)
     {
         return await Set<GroupSearchRowResult>()
-            .FromSqlInterpolated($"[Global].[USP_SearchGroups] @SeesAll = {seesAll}, @BranchCodes = {branchCodes}, @DesignationIds = {designationIds}, @SearchText = {searchText}, @Status = {status}, @SortOn = {sortOn}, @SortDirection = {sortDirection}, @PageIndex = {pageIndex}, @PageSize = {pageSize}")
+            .FromSqlInterpolated($"[Global].[USP_SearchGroups] @UserId = {userId}, @EmployeeId = {employeeId}, @SearchText = {searchText}, @Status = {status}, @SortOn = {sortOn}, @SortDirection = {sortDirection}, @PageIndex = {pageIndex}, @PageSize = {pageSize}, @CreditOfficerId = {creditOfficerId}, @GroupId = {groupId}")
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }
@@ -138,6 +141,72 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }
+    public async Task<CreditCheckResult?> SP_GetCreditCheck(Guid memberId, CancellationToken cancellationToken = default)
+    {
+        return (await Set<CreditCheckResult>()
+            .FromSqlInterpolated($"[Global].[USP_GetCreditCheck] @MemberId = {memberId}")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken))
+            .FirstOrDefault();
+    }
+    public async Task<IncomeExpenseResult?> SP_GetIncomeExpense(Guid memberId, CancellationToken cancellationToken = default)
+    {
+        return (await Set<IncomeExpenseResult>()
+            .FromSqlInterpolated($"[Loan].[USP_GetIncomeExpense] @MemberId = {memberId}")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken))
+            .FirstOrDefault();
+    }
+    // [Loan].[USP_GetBreResult] returns 3 result sets (summary, rules, score), so it is read with a data reader.
+    public async Task<BreResult?> SP_GetBreResult(Guid memberId, CancellationToken cancellationToken = default)
+    {
+        var connection = Database.GetDbConnection();
+        var wasClosed = connection.State != System.Data.ConnectionState.Open;
+        if (wasClosed) await connection.OpenAsync(cancellationToken);
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "[Loan].[USP_GetBreResult]";
+            command.CommandType = System.Data.CommandType.StoredProcedure;
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "@MemberId";
+            parameter.Value = memberId;
+            command.Parameters.Add(parameter);
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            var summary = ReadRows<BreResult>(reader).FirstOrDefault();
+            if (summary is null) return null;
+            await reader.NextResultAsync(cancellationToken);
+            summary.Rules = ReadRows<BreRule>(reader);
+            await reader.NextResultAsync(cancellationToken);
+            summary.ScoreDetails = ReadRows<BreScoreItem>(reader);
+            return summary;
+        }
+        finally
+        {
+            if (wasClosed) await connection.CloseAsync();
+        }
+    }
+
+    // Fills T from the current result set: a column goes to the property of the same name.
+    private static List<T> ReadRows<T>(System.Data.Common.DbDataReader reader) where T : new()
+    {
+        var properties = typeof(T).GetProperties().ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+        var rows = new List<T>();
+        while (reader.Read())
+        {
+            var row = new T();
+            for (var i = 0; i < reader.FieldCount; i++)
+            {
+                if (reader.IsDBNull(i) || !properties.TryGetValue(reader.GetName(i), out var property) || !property.CanWrite) continue;
+                var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+                property.SetValue(row, Convert.ChangeType(reader.GetValue(i), type));
+            }
+            rows.Add(row);
+        }
+        return rows;
+    }
+
     public async Task<List<TrackingViewerResult>> SP_GetTrackingViewer(Guid userId, CancellationToken cancellationToken = default)
     {
         return await Set<TrackingViewerResult>()

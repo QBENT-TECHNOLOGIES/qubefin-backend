@@ -129,6 +129,7 @@ namespace QubeFin.Finance.Persistence.Repositories
             entity.Code = accountGroup.Code;
             entity.AccHeadId = accountGroup.AccHeadId;
             entity.ParentId = accountGroup.ParentId;
+            entity.IsSystemDefined = accountGroup.IsSystemDefined;
             entity.LastModifiedBy = accountGroup.LastModifiedBy;
             entity.LastModifiedOn = accountGroup.LastModifiedOn;
         }

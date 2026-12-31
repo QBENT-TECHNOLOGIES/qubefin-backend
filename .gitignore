@@ -84,3 +84,7 @@ nunit-*.xml
 /Microservices/Loan/QubeFin.Loan.Api/Properties/PublishProfiles
 /Microservices/Loan/QubeFin.Loan.Api/appsettings.json
 /Microservices/External/QubeFin.External.Api/appsettings.json
+
+# Visual Studio per-user files
+*.user
+/Microservices/Finance/QubeFin.Finance.Api/Properties/PublishProfiles

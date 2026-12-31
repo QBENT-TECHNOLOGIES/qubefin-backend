@@ -204,5 +204,40 @@ public class LoanProductEndpoints : IEndpoint
         .WithSummary("Save Loan Product Rules")
         .WithTags("LoanProducts")
         .RequireAuthorization();
+
+        app.MapGet("loan-products/{id:guid}/credit-assessment", async (
+            Guid id,
+            bool? defaults,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await sender.Send(new GetLoanCreditAssessmentQuery(id, defaults ?? false), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Get Loan Product Credit Assessment")
+        .WithDescription("Returns the assessment parameters (R/O/N), risk score answers with points, and the loan ceiling by risk grade. " +
+                         "A product with nothing saved gets the policy defaults (isDefault = true); defaults=true forces them.")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
+
+        app.MapPut("loan-products/{id:guid}/credit-assessment", async (
+            Guid id,
+            LoanCreditAssessmentRequest request,
+            ClaimsPrincipal principal,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            if (principal.Identity is null || !principal.Identity.IsAuthenticated)
+            {
+                return Results.Forbid();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new SaveLoanCreditAssessmentCommand(id, request, userId), cancellationToken);
+            return result.ToHttpResult();
+        })
+        .WithSummary("Save Loan Product Credit Assessment")
+        .WithTags("LoanProducts")
+        .RequireAuthorization();
     }
 }
