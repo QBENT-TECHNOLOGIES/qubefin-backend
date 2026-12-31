@@ -38,14 +38,13 @@ internal sealed class GetLopFinalizationByQueryQueryHandler(QubeFinDataContext c
         var filterEntitiesQuery = context.TblEmployeeLops
             .Include(e => e.TblEmployeeLopDetails).ThenInclude(e => e.LeaveType)
             .Include(e => e.OrganizationUnit)
-            .ThenInclude(e => e.Company)
-            .Include(e => e.Employee)
+            .Include(e => e.Employee.Company)
             .Where(e => e.LopYear == request.SearchParam.Year && e.LopMonth == request.SearchParam.Month)
         .AsNoTracking().AsQueryable();
 
         if (request.SearchParam.CompanyId != null && request.SearchParam.CompanyId != Guid.Empty)
         {
-            filterEntitiesQuery = filterEntitiesQuery.Where(m => m.OrganizationUnit.CompanyId == request.SearchParam.CompanyId);
+            filterEntitiesQuery = filterEntitiesQuery.Where(m => m.Employee.CompanyId == request.SearchParam.CompanyId);
         }
         //if (organizationUnitIds.Any() || hasSelectedOrganizationId)
         //{
@@ -102,10 +101,10 @@ internal sealed class GetLopFinalizationByQueryQueryHandler(QubeFinDataContext c
 
     private static LopFinalizationReportResponse MapToResult(TblEmployeeLop m) => new()
     {
-        CompanyName = m.OrganizationUnit.Company != null ? m.OrganizationUnit.Company.Name : null,
-        EmployeeCode = m.Employee.Code,
-        EmployeeName = m.Employee.FullName,
-        OrganizationUnitName = m.OrganizationUnit.Name,
+        CompanyName = m.Employee?.Company?.Name,
+        EmployeeCode = m.Employee?.Code,
+        EmployeeName = m.Employee?.FullName,
+        OrganizationUnitName = m.OrganizationUnit?.Name,
         HoliDays = m.HoliDays,
         WorkingDays = m.WorkingDays,
         LeaveDays = m.LeaveDays,
