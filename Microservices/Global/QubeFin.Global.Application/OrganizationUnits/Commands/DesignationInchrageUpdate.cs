@@ -34,11 +34,15 @@ internal sealed class DesignationInchargeUpdateCommandHandler(IUnitOfWork unitOf
         if (!designation.HasEmployee) return new ValidationError("A designation without an employee cannot be incharge.");
 
         var previousIds = await organizationUnitRepository.SetInchargeAsync(request.DesignationId, request.UserId, cancellationToken);
-        var moved = await organizationUnitRepository.ReassignPendingApprovalsAsync(previousIds, request.DesignationId, cancellationToken);
+        var reassignment = await organizationUnitRepository.ReassignPendingApprovalsAsync(previousIds, request.DesignationId, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Ok($"Designation incharge updated successfully. {moved} pending approval(s) reassigned.");
+        var message = $"Designation incharge updated successfully. {reassignment.Moved} pending approval(s) reassigned.";
+        if (reassignment.Unassigned > 0)
+            message += $" {reassignment.Unassigned} of the new incharge's own request(s) could not be reassigned: no approver found above.";
+
+        return Result.Ok(message);
     }
 }
 #endregion
