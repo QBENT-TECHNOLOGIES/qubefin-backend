@@ -128,6 +128,21 @@ public class LeaveEndpoints : IEndpoint
         .WithSummary("Leave Request Cancel")
         .WithTags("Leave Requests")
         .RequireAuthorization();
+
+        app.MapPost("leaves/requests/cancel-approved/{id}", async (ClaimsPrincipal principal, ISender sender, Guid id) =>
+        {
+            if (principal.Identity is null)
+            {
+                return Results.Forbid();
+            }
+
+            var userId = principal.Identity.GetUserId();
+            var result = await sender.Send(new CancelApprovedRequestCommand(id, userId));
+            return result.ToHttpResult();
+        })
+        .WithSummary("Approved Leave Request Cancel")
+        .WithTags("Leave Requests")
+        .RequireAuthorization();
         #endregion
         #region --- LEAVE APPROVAL ---
 

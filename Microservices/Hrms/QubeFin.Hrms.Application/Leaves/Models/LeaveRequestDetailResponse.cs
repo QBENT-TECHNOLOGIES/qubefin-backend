@@ -18,6 +18,7 @@
         public string? EnclosedDocUrl { get; set; }
         public bool? IsSubmitted { get; set; }
         public bool? IsCancellable { get; set; }
+        public bool? CanReject { get; set; }
         public string? RejectedReason { get; set; }
         public string? ApprovalCategory { get; set; }
         public string? EventButtonText { get; set; }

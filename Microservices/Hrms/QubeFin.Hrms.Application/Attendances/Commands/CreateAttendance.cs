@@ -2,6 +2,7 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using QubeFin.Core.Results;
 using QubeFin.Hrms.Application.Attendances.Models;
 using QubeFin.Hrms.Persistence.Repositories;
@@ -13,7 +14,7 @@ namespace QubeFin.Hrms.Application.Attendances.Commands
 {
 
     #region --- COMMAND ---
-    public record CreateAttendanceCommand(Guid EmployeeId, AttendancePunchRequest Request) : IRequest<Result<string>>;
+    public record CreateAttendanceCommand(Guid EmployeeId, Guid UserId, AttendancePunchRequest Request) : IRequest<Result<string>>;
     #endregion
 
     #region --- VALIDATOR ---
@@ -31,7 +32,7 @@ namespace QubeFin.Hrms.Application.Attendances.Commands
     #endregion
 
     #region --- HANDLER ---
-    internal sealed class CreateAttendanceCommandHandler(IAttendanceRepository attendanceRepository, IFileStorageRepository fileStorageRepository, IUnitOfWork unitOfWork)
+    internal sealed class CreateAttendanceCommandHandler(IAttendanceRepository attendanceRepository, ILeaveRepository leaveRepository, IFileStorageRepository fileStorageRepository, IUnitOfWork unitOfWork, ILogger<CreateAttendanceCommandHandler> logger)
         : IRequestHandler<CreateAttendanceCommand, Result<string>>
     {
         private const string MileageFolder = "Mileage";
@@ -71,6 +72,15 @@ namespace QubeFin.Hrms.Application.Attendances.Commands
             }
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            // Present on an approved leave day: cancel the leave and restore its balance.
+            // The punch is already saved, so a failure is only logged; failing here would make the user punch again and check out.
+            var message = await leaveRepository.RejectApprovedOnAttendanceAsync(command.EmployeeId, command.UserId, DateOnly.FromDateTime(DateTime.Now), cancellationToken);
+            if (!string.IsNullOrEmpty(message))
+            {
+                logger.LogWarning("Attendance saved but approved leave could not be cancelled for Employee {EmployeeId}: {ErrorMessage}", command.EmployeeId, message);
+            }
+
             return Result.Ok(todayAttendance is null ? "Checked In Success" : "Checked Out Success");
         }
 
