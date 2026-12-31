@@ -1,4 +1,6 @@
 using MediatR;
+using QubeFin.Core.Identity;
+using System.Security.Claims;
 using QubeFin.Core.Endpoint;
 using QubeFin.Core.Results;
 using QubeFin.Global.Api.Requests;
@@ -12,13 +14,13 @@ public class SourcingEndpoints : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("groups/{id:guid}/sourcing-members", async (Guid id, SourcingMembersRequest request, ISender sender, CancellationToken cancellationToken) =>
+        app.MapPost("sourcing-members", async (Guid? groupId, SourcingMembersRequest request, ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
         {
-            var result = await sender.Send(new GetSourcingMembersQuery(id, request.Status, request.SearchText, request.PageIndex, request.PageSize), cancellationToken);
+            var result = await sender.Send(new GetSourcingMembersQuery(principal.Identity!.GetEmployeeId(), groupId, request.Status, request.SearchText, request.PageIndex, request.PageSize), cancellationToken);
             return result.ToHttpResult();
         })
         .WithSummary("Business Sourcing: members of a group")
-        .WithDescription("Member List screen. Status: All, Borrower or Pending (a member with a loan application is a Borrower, the rest are Pending). SearchText matches name or code. PageIndex starts at 0; PageSize 0 returns all. Returns the members (status, masked Aadhaar and mobile), TotalRecords for the tab, the counts of the three tabs, and one group object (name, code, branch, total members, active borrowers, pending).")
+        .WithDescription("Member List screen. The logged-in employee (from the token) gets the members of their current designation. Optional query parameter groupId narrows the list to that group; the group object is null when groupId is not sent. Status: All, Borrower or Pending (a member with a loan application is a Borrower, the rest are Pending). SearchText matches name or code. PageIndex starts at 0; PageSize 0 returns all. Returns the members (status, masked Aadhaar and mobile), TotalRecords for the tab, the counts of the three tabs, and one group object (name, code, branch, total members, active borrowers, pending).")
         .WithTags("Business Sourcing")
         .RequireAuthorization();
 

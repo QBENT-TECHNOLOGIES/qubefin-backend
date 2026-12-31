@@ -89,14 +89,14 @@ public static partial class EquifaxReportMapper
         report.TotalOutstandingDelinquentAmount = Dec(overall.Get("OutstandingDelinquentAccounts"));
         report.TotalOutstandingUnsecuredAmount = Dec(overall.Get("TotalOutstandingUnsecured"));
 
-        foreach (var segment in new[] { "Retail", "Microfinance" })
+        foreach (var (segment, storedSegment) in new[] { ("Retail", "RETAIL"), ("Microfinance", "MFI") })   // the tables only allow RETAIL or MFI
         {
             var s = summary.Get(segment);
             if (s.ValueKind != JsonValueKind.Object) continue;
             report.TblCreditBureauReportSummaries.Add(new TblCreditBureauReportSummary
             {
                 Id = Guid.NewGuid(),
-                AccountSegment = segment,
+                AccountSegment = storedSegment,
                 NoOfAccounts = Int(s.Get("NoOfAccounts")),
                 NoOfActiveAccounts = Int(s.Get("NoOfActiveAccounts")),
                 NoOfPastDueAccounts = Int(s.Get("NoOfPastDueAccounts")),
@@ -132,7 +132,7 @@ public static partial class EquifaxReportMapper
             var account = new TblCreditBureauReportAccount
             {
                 Id = Guid.NewGuid(),
-                AccountSegment = "Retail",
+                AccountSegment = "RETAIL",
                 SequenceNo = Int(a.Get("seq")),
                 Institution = Str(a.Get("Institution")),
                 AccountNumber = Str(a.Get("AccountNumber")),
@@ -180,7 +180,7 @@ public static partial class EquifaxReportMapper
             var account = new TblCreditBureauReportAccount
             {
                 Id = Guid.NewGuid(),
-                AccountSegment = "Microfinance",
+                AccountSegment = "MFI",
                 SequenceNo = Int(a.Get("seq")),
                 Institution = Str(a.Get("Institution")),
                 InstitutionType = Str(a.Get("InstitutionType")),

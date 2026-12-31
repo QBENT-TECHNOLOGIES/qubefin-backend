@@ -278,6 +278,8 @@ Used by the mobile app, step 4 of Business Sourcing. All routes are tagged **Bus
 | `POST loan-applications/requirement` | Saves the requirement. The first save creates `Tbl_LoanApplication` (number `WGLA/yy/000001`; sequence restarts every year). Later saves change it until it is submitted. |
 | `GET loan-applications/requirement/{memberId}` | Returns the member's saved requirement, or null. `isLocked` is true once the application is submitted. |
 
+`processingFeeAmount` in the response is worked out from the requested amount and the saved fee percent. The table column of the same name is a computed column on the approved amount (empty until approval), so it is not read at this step. `totalCharges` = fee + GST + documentation charge.
+
 Save rules:
 - Rate, amount limits and fees come from the product parameters (`loan-products/parameters/{id}`) in force today for the tenure. Tenure is in months; a tenure in years is converted.
 - Caller sends only member, product, purpose, sub-purpose, amount and tenure.

@@ -26,9 +26,9 @@ public record SourcingStepFlags(
 public interface ISourcingRepository
 {
     Task<SourcingGroupRow?> GetGroupAsync(Guid groupId, CancellationToken cancellationToken);
-    // The members of the group filtered by tab (All / Borrower / Pending) and text, one page.
-    Task<(List<SourcingMemberRow> Rows, int Total)> SearchGroupMembersAsync(Guid groupId, string? filter, string? searchText, int pageIndex, int pageSize, CancellationToken cancellationToken);
-    Task<SourcingMemberCounts> GetCountsAsync(Guid groupId, CancellationToken cancellationToken);
+    // The members of the logged-in employee's current designation (and of one group when groupId is given) filtered by tab (All / Borrower / Pending) and text, one page.
+    Task<(List<SourcingMemberRow> Rows, int Total)> SearchGroupMembersAsync(Guid employeeId, Guid? groupId, string? filter, string? searchText, int pageIndex, int pageSize, CancellationToken cancellationToken);
+    Task<SourcingMemberCounts> GetCountsAsync(Guid employeeId, Guid? groupId, CancellationToken cancellationToken);
     Task<List<SourcingStepFlags>> GetStepFlagsAsync(IReadOnlyCollection<Guid> memberIds, CancellationToken cancellationToken);
 }
 
@@ -63,9 +63,9 @@ public class SourcingRepository(QubeFinDataContext context) : ISourcingRepositor
 
     // Borrower: the member has a loan application that is not cancelled. Pending: every other member.
     public async Task<(List<SourcingMemberRow> Rows, int Total)> SearchGroupMembersAsync(
-        Guid groupId, string? filter, string? searchText, int pageIndex, int pageSize, CancellationToken cancellationToken)
+        Guid employeeId, Guid? groupId, string? filter, string? searchText, int pageIndex, int pageSize, CancellationToken cancellationToken)
     {
-        var query = context.TblMembers.AsNoTracking().Where(m => m.GroupId == groupId);
+        var query = await MembersOfAsync(employeeId, groupId, cancellationToken);
         if (!string.IsNullOrWhiteSpace(searchText))
         {
             var text = searchText.Trim();
@@ -87,11 +87,23 @@ public class SourcingRepository(QubeFinDataContext context) : ISourcingRepositor
         return (list, total);
     }
 
-    public async Task<SourcingMemberCounts> GetCountsAsync(Guid groupId, CancellationToken cancellationToken)
+    // Members created under the current designation of the employee; narrowed to one group when groupId is given.
+    private async Task<IQueryable<TblMember>> MembersOfAsync(Guid employeeId, Guid? groupId, CancellationToken cancellationToken)
     {
-        var all = await context.TblMembers.AsNoTracking().CountAsync(m => m.GroupId == groupId, cancellationToken);
-        var borrowers = await context.TblMembers.AsNoTracking()
-            .CountAsync(m => m.GroupId == groupId && context.TblLoanApplications.Any(a => a.BorrowerId == m.Id && !a.IsCancelled), cancellationToken);
+        var designationId = await context.TblEmployeeDesignations.AsNoTracking()
+            .Where(ed => ed.EmployeeId == employeeId && ed.EffectiveTo == null)
+            .Select(ed => (Guid?)ed.DesignationId).FirstOrDefaultAsync(cancellationToken);
+
+        var query = context.TblMembers.AsNoTracking().Where(m => designationId != null && m.DesignationId == designationId);
+        return groupId is { } g ? query.Where(m => m.GroupId == g) : query;
+    }
+
+    public async Task<SourcingMemberCounts> GetCountsAsync(Guid employeeId, Guid? groupId, CancellationToken cancellationToken)
+    {
+        var members = await MembersOfAsync(employeeId, groupId, cancellationToken);
+        var all = await members.CountAsync(cancellationToken);
+        var borrowers = await members
+            .CountAsync(m => context.TblLoanApplications.Any(a => a.BorrowerId == m.Id && !a.IsCancelled), cancellationToken);
         return new SourcingMemberCounts(all, borrowers, all - borrowers);
     }
 

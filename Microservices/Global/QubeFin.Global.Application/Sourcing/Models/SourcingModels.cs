@@ -14,7 +14,7 @@ public record SourcingMemberCountsInfo(int All, int Borrower, int Pending);
 public record SourcingGroupInfo(Guid Id, string Name, string? Code, string? BranchName, int TotalMembers, int ActiveBorrowers, int Pending);
 
 // TotalRecords is the count for the chosen tab and text (for "Showing 8 of 12"); Counts are the numbers on the three tabs.
-public record SourcingMembersResponse(List<SourcingMemberItem> Members, int TotalRecords, SourcingMemberCountsInfo Counts, SourcingGroupInfo Group);
+public record SourcingMembersResponse(List<SourcingMemberItem> Members, int TotalRecords, SourcingMemberCountsInfo Counts, SourcingGroupInfo? Group);
 
 public static class SourcingStatus
 {

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using QubeFin.Persistence;
 using QubeFin.Persistence.Entities;
 using QubeFin.Persistence.Models.External;
+using QubeFin.Persistence.Models.Loan;
 
 namespace QubeFin.External.Persistence.Repositories;
 
@@ -29,6 +30,7 @@ public interface ICreditBureauRepository
     // loanApplicationId when given, else the member's latest application.
     Task SaveReportAsync(TblCreditBureauReport report, byte[]? pdf, Guid? loanApplicationId, CancellationToken cancellationToken = default);
     Task<CreditCheckResult?> GetLatestReportAsync(Guid memberId, CancellationToken cancellationToken = default);
+    Task<BreResult?> GetBreResultAsync(Guid memberId, CancellationToken cancellationToken = default);
 }
 
 public class CreditBureauRepository(QubeFinDataContext context, IAwsFileStorage files) : ICreditBureauRepository
@@ -100,9 +102,20 @@ public class CreditBureauRepository(QubeFinDataContext context, IAwsFileStorage 
             .FirstOrDefaultAsync(cancellationToken);
         if (application is not null) application.BorrowerCreditDataId = report.Id;
 
-        await context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+        {
+            // the generic EF message hides the real cause (column too long, required value missing ...), so surface it
+            throw new InvalidOperationException("Could not save the credit report: " + (ex.GetBaseException().Message), ex);
+        }
     }
 
     public Task<CreditCheckResult?> GetLatestReportAsync(Guid memberId, CancellationToken cancellationToken = default) =>
         context.SP_GetCreditCheck(memberId, cancellationToken);
+
+    public Task<BreResult?> GetBreResultAsync(Guid memberId, CancellationToken cancellationToken = default) =>
+        context.SP_GetBreResult(memberId, cancellationToken);
 }

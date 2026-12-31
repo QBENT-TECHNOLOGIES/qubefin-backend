@@ -102,6 +102,11 @@ public class LoanApplicationRepository(QubeFinDataContext context) : ILoanApplic
         return $"{prefix}{last + 1:000000}";
     }
 
+    // ProcessingFeeAmount is a computed column on AprovedAmount, which is empty until approval, so it reads NULL here.
+    // The fee is worked out from the requested amount and the saved percent instead (same rule as SaveLoanRequirement).
+    private static decimal? ProcessingFee(TblLoanApplication a) =>
+        a.ApplicationAmount is { } amount ? Math.Round(amount * (a.ProcessingFeePercent ?? 0) / 100, 2, MidpointRounding.AwayFromZero) : null;
+
     public async Task AddAsync(TblLoanApplication application, CancellationToken cancellationToken = default) =>
         await context.TblLoanApplications.AddAsync(application, cancellationToken);
 
@@ -123,6 +128,6 @@ public class LoanApplicationRepository(QubeFinDataContext context) : ILoanApplic
 
         return new LoanRequirementRow(a.Id, a.ApplicationNo, a.BorrowerId, a.LoanProductId, product.Name, product.LoanTypeId,
             a.LoanPurposeId, purpose, a.LoanSubPurposeId, subPurpose, a.ApplicationAmount, a.ApprovedInterestRate, a.ApprovedInstallmentPeriod,
-            a.ProposedEmi, a.ProcessingFeeAmount, a.TotalCharges, submitted);
+            a.ProposedEmi, ProcessingFee(a), a.TotalCharges, submitted);
     }
 }

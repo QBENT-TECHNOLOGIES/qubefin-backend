@@ -9,8 +9,8 @@ using QubeFin.Global.Persistence.Repositories;
 namespace QubeFin.Global.Application.Sourcing.Queries;
 
 #region --- QUERY ---
-// The members of one group with the group they belong to, for the Business Sourcing member list.
-public record GetSourcingMembersQuery(Guid GroupId, string? Status, string? SearchText, int PageIndex, int PageSize) : IRequest<Result<SourcingMembersResponse>>;
+// The members of the logged-in employee's designation, narrowed to one group when GroupId is given, for the Business Sourcing member list.
+public record GetSourcingMembersQuery(Guid EmployeeId, Guid? GroupId, string? Status, string? SearchText, int PageIndex, int PageSize) : IRequest<Result<SourcingMembersResponse>>;
 #endregion
 
 #region --- VALIDATION ---
@@ -18,7 +18,8 @@ public class GetSourcingMembersQueryValidator : AbstractValidator<GetSourcingMem
 {
     public GetSourcingMembersQueryValidator()
     {
-        RuleFor(v => v.GroupId).NotEmpty().WithMessage("Group Id is required.");
+        RuleFor(v => v.EmployeeId).NotEmpty().WithMessage("Employee Id is required.");
+        RuleFor(v => v.GroupId).Must(g => g is null || g != Guid.Empty).WithMessage("Group Id is not valid.");
         RuleFor(v => v.Status).Must(f => string.IsNullOrWhiteSpace(f) || new[] { "All", "Borrower", "Pending" }.Contains(f, StringComparer.OrdinalIgnoreCase))
             .WithMessage("Status must be All, Borrower or Pending.");
         RuleFor(v => v.PageIndex).GreaterThanOrEqualTo(0).WithMessage("Page index cannot be negative.");
@@ -33,17 +34,21 @@ internal sealed class GetSourcingMembersQueryHandler(ISourcingRepository reposit
 {
     public async Task<Result<SourcingMembersResponse>> Handle(GetSourcingMembersQuery request, CancellationToken cancellationToken)
     {
-        var group = await repository.GetGroupAsync(request.GroupId, cancellationToken);
-        if (group is null) return new RecordNotFoundError("Group not found.");
+        SourcingGroupRow? group = null;
+        if (request.GroupId is { } groupId)
+        {
+            group = await repository.GetGroupAsync(groupId, cancellationToken);
+            if (group is null) return new RecordNotFoundError("Group not found.");
+        }
 
-        var (members, total) = await repository.SearchGroupMembersAsync(request.GroupId, request.Status, request.SearchText, request.PageIndex, request.PageSize, cancellationToken);
-        var counts = await repository.GetCountsAsync(request.GroupId, cancellationToken);
+        var (members, total) = await repository.SearchGroupMembersAsync(request.EmployeeId, request.GroupId, request.Status, request.SearchText, request.PageIndex, request.PageSize, cancellationToken);
+        var counts = await repository.GetCountsAsync(request.EmployeeId, request.GroupId, cancellationToken);
         return Result.Ok(new SourcingMembersResponse(
             members.Select(m => new SourcingMemberItem(m.Id, m.Code, m.FullName, m.IsBorrower ? "Borrower" : "Pending",
                 AadhaarText.MaskForView(m.AadharNo), MaskMobile(m.MobileNo))).ToList(),
             total,
             new SourcingMemberCountsInfo(counts.All, counts.Borrower, counts.Pending),
-            new SourcingGroupInfo(group.Id, group.Name, group.Code, group.BranchName, group.TotalMembers, group.ActiveBorrowers, group.PendingMembers)));
+            group is null ? null : new SourcingGroupInfo(group.Id, group.Name, group.Code, group.BranchName, group.TotalMembers, group.ActiveBorrowers, group.PendingMembers)));
     }
 
     // 9876543210 -> 98XXX XX210 (the full number never leaves the server)

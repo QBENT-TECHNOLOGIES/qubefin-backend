@@ -157,6 +157,56 @@ public partial class QubeFinDataContext : DbContext, IUnitOfWork
             .ToListAsync(cancellationToken))
             .FirstOrDefault();
     }
+    // [Loan].[USP_GetBreResult] returns 3 result sets (summary, rules, score), so it is read with a data reader.
+    public async Task<BreResult?> SP_GetBreResult(Guid memberId, CancellationToken cancellationToken = default)
+    {
+        var connection = Database.GetDbConnection();
+        var wasClosed = connection.State != System.Data.ConnectionState.Open;
+        if (wasClosed) await connection.OpenAsync(cancellationToken);
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "[Loan].[USP_GetBreResult]";
+            command.CommandType = System.Data.CommandType.StoredProcedure;
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "@MemberId";
+            parameter.Value = memberId;
+            command.Parameters.Add(parameter);
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            var summary = ReadRows<BreResult>(reader).FirstOrDefault();
+            if (summary is null) return null;
+            await reader.NextResultAsync(cancellationToken);
+            summary.Rules = ReadRows<BreRule>(reader);
+            await reader.NextResultAsync(cancellationToken);
+            summary.ScoreDetails = ReadRows<BreScoreItem>(reader);
+            return summary;
+        }
+        finally
+        {
+            if (wasClosed) await connection.CloseAsync();
+        }
+    }
+
+    // Fills T from the current result set: a column goes to the property of the same name.
+    private static List<T> ReadRows<T>(System.Data.Common.DbDataReader reader) where T : new()
+    {
+        var properties = typeof(T).GetProperties().ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+        var rows = new List<T>();
+        while (reader.Read())
+        {
+            var row = new T();
+            for (var i = 0; i < reader.FieldCount; i++)
+            {
+                if (reader.IsDBNull(i) || !properties.TryGetValue(reader.GetName(i), out var property) || !property.CanWrite) continue;
+                var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+                property.SetValue(row, Convert.ChangeType(reader.GetValue(i), type));
+            }
+            rows.Add(row);
+        }
+        return rows;
+    }
+
     public async Task<List<TrackingViewerResult>> SP_GetTrackingViewer(Guid userId, CancellationToken cancellationToken = default)
     {
         return await Set<TrackingViewerResult>()

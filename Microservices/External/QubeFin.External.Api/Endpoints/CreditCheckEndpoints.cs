@@ -41,16 +41,17 @@ public class CreditCheckEndpoints : IEndpoint
         .WithTags("Business Sourcing")
         .RequireAuthorization();
 
-        // Placeholder: the BRE (business rule engine) rules are not defined yet.
-        app.MapGet("credit-check/{memberId:guid}/bre-result", (Guid memberId, ClaimsPrincipal principal) =>
+        app.MapGet("credit-check/{memberId:guid}/bre-result", async (Guid memberId, ClaimsPrincipal principal, ISender sender, CancellationToken cancellationToken) =>
         {
             if (principal.Identity is null || !principal.Identity.IsAuthenticated)
             {
                 return Results.Unauthorized();
             }
-            return Results.Problem(statusCode: StatusCodes.Status501NotImplemented, title: "Not implemented", detail: "The credit check BRE rules are not available yet.");
+            var result = await sender.Send(new GetBreResultQuery(memberId), cancellationToken);
+            return result.ToHttpResult();
         })
-        .WithSummary("Get the credit check BRE result (not implemented yet)")
+        .WithSummary("Get the BRE (business rules engine) result of a member")
+        .WithDescription("CIC Result screen. Worked out by [Loan].[USP_GetBreResult] from the rules of the member's loan product and the credit report. Decision: APPROVED, REFER, HOLD, REJECTED or PENDING. Returns the score, risk grade, requested and eligible amount, passed / warning (data missing) / failed counts, every rule with its result, and the Part K score rows.")
         .WithTags("Business Sourcing")
         .RequireAuthorization();
     }
